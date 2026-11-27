@@ -10,6 +10,7 @@
  *     several sections.                                                      *
  ******************************************************************************/
 
+#include <Cosserat/mapping/CosseratBiasForceField.h>
 #include <Cosserat/mapping/DiscreteCosseratMapping.h>
 #include <Cosserat/mapping/Strain2FramesCosseratMapping.h>
 
@@ -24,6 +25,8 @@
 #include <sofa/simulation/Node.h>
 #include <sofa/simulation/Simulation.h>
 #include <sofa/testing/BaseTest.h>
+
+#include <Cosserat/mapping/RigidBodyMass.h> // needs MechanicalParams.h before it
 
 #include <algorithm>
 #include <cmath>
@@ -252,6 +255,38 @@ TYPED_TEST(CosseratMappingKinematicsTest, VelocityIsTheDerivativeOfThePositions)
     }
 }
 
+TYPED_TEST(CosseratMappingKinematicsTest, BiasAccelerationIsTheDerivativeOfTheVelocities)
+{
+    for (const auto &layout : layouts())
+    {
+        SCOPED_TRACE(layout.name);
+        Rig<TypeParam> rig(layout);
+        rig.setRandomVelocities();
+        rig.applyJ();
+        Rigid3Types::VecDeriv bias;
+        rig.mapping->computeBiasAcceleration(bias);
+        ASSERT_EQ(bias.size(), rig.nbFrames);
+
+        const auto q0 = rig.strain->read(vec_id::read_access::position)->getValue();
+        const auto x0 = rig.base->read(vec_id::read_access::position)->getValue()[0];
+        constexpr double DT = 1e-5;
+        rig.move(q0, x0, DT);
+        const auto after = rig.applyJ();
+        rig.move(q0, x0, -DT);
+        const auto before = rig.applyJ();
+
+        double largest = 0.0;
+        for (std::size_t i = 0; i < rig.nbFrames; ++i)
+            for (unsigned int j = 0; j < 6; ++j)
+            {
+                const double expected = (after[i][j] - before[i][j]) / (2 * DT);
+                EXPECT_NEAR(bias[i][j], expected, 1e-6) << "frame " << i << " component " << j;
+                largest = std::max(largest, std::abs(expected));
+            }
+        EXPECT_GT(largest, 0.1);
+    }
+}
+
 TYPED_TEST(CosseratMappingKinematicsTest, PartialGeometricStiffnessIsOptIn)
 {
     Rig<TypeParam> rig(layouts()[1]);
@@ -280,6 +315,56 @@ TYPED_TEST(CosseratMappingKinematicsTest, PartialGeometricStiffnessIsOptIn)
     EXPECT_EQ(largestProduct(), 0.0);
     rig.mapping->d_geometricStiffness.setValue(true);
     EXPECT_GT(largestProduct(), 1e-6);
+}
+
+TYPED_TEST(CosseratMappingKinematicsTest, BiasForceFieldUsesTheMassesOfTheFrames)
+{
+    using Cosserat::mapping::CosseratBiasForceField;
+    using Cosserat::mapping::RigidBodyMass;
+    Rig<TypeParam> rig(layouts()[1]);
+    rig.setRandomVelocities();
+    rig.applyJ();
+
+    // one mass beside the force field and one in a child node, both on the frames
+    auto *frameNode = dynamic_cast<sofa::simulation::Node *>(rig.frames->getContext());
+    ASSERT_NE(frameNode, nullptr);
+    const auto beside = sofa::core::objectmodel::New<RigidBodyMass>();
+    frameNode->addObject(beside);
+    const auto below = sofa::core::objectmodel::New<RigidBodyMass>();
+    frameNode->createChild("mass")->addObject(below);
+    sofa::core::objectmodel::BaseObjectDescription description;
+    const std::string framesPath = "@" + rig.frames->getPathName();
+    description.setAttribute("mstate", framesPath.c_str());
+    below->parse(&description);
+    below->d_mass.setValue({3.0});
+    const auto field = sofa::core::objectmodel::New<CosseratBiasForceField>();
+    frameNode->addObject(field);
+    beside->init();
+    below->init();
+    field->init();
+    field->bwdInit();
+    ASSERT_TRUE(field->isComponentStateValid());
+    EXPECT_EQ(field->l_masses.size(), 2u);
+
+    const auto *parameters = sofa::core::mechanicalparams::defaultInstance();
+    sofa::Data<Rigid3Types::VecDeriv> force, expected, bias;
+    force.setValue(Rigid3Types::VecDeriv(rig.nbFrames));
+    expected.setValue(Rigid3Types::VecDeriv(rig.nbFrames));
+    rig.mapping->computeBiasAcceleration(*bias.beginEdit());
+    bias.endEdit();
+    field->addForce(parameters, force, *rig.frames->read(vec_id::read_access::position),
+                    *rig.frames->read(vec_id::read_access::velocity));
+    beside->addMDx(parameters, expected, bias, -1.0);
+    below->addMDx(parameters, expected, bias, -1.0);
+
+    double largest = 0.0;
+    for (std::size_t i = 0; i < rig.nbFrames; ++i)
+        for (unsigned int j = 0; j < 6; ++j)
+        {
+            EXPECT_NEAR(force.getValue()[i][j], expected.getValue()[i][j], 1e-12);
+            largest = std::max(largest, std::abs(force.getValue()[i][j]));
+        }
+    EXPECT_GT(largest, 0.1);
 }
 
 TYPED_TEST(CosseratMappingKinematicsTest, FramePoseDoesNotDependOnTheOtherFrames)

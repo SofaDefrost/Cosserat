@@ -823,6 +823,99 @@ namespace Cosserat::mapping {
 	// displayMappingState, displayVelocities) live in a separate _debug.inl included
 	// at the bottom of this file — see Strain2FramesCosseratMapping_debug.inl.
 
+	// Time derivative of applyJ at constant strain rates and constant world velocity of the base:
+	//   etadot_k = Ad_k (etadot_{k-1} + Tdot_k xidot_k) - ad(zeta_k) eta_k,   zeta_k = Ad_k T_k xidot_k
+	// with eta the body twists of applyJ and Ad_k the adjoint of the inverse of the section transformation.
+	template<class TIn1, class TIn2, class TOut>
+	void Strain2FramesCosseratMapping<TIn1, TIn2, TOut>::computeBiasAcceleration(FrameVecDeriv &bias) {
+		bias.clear();
+		if (this->d_componentState.getValue() != sofa::core::objectmodel::ComponentState::Valid)
+			return;
+
+		const sofa::VecDeriv_t<In1> &strain_vel =
+				m_strain_state->read(sofa::core::vec_id::read_access::velocity)->getValue();
+		const sofa::VecDeriv_t<In2> &base_vel =
+				m_rigid_base->read(sofa::core::vec_id::read_access::velocity)->getValue();
+		const sofa::VecCoord_t<Out> &framePositions =
+				m_frames->read(sofa::core::vec_id::read_access::position)->getValue();
+		const auto base_index = d_baseIndex.getValue();
+		const auto frame_count = d_curv_abs_frames.getValue().size();
+		bias.resize(frame_count);
+
+		this->updateTangExpSE3();
+
+		constexpr int N = std::is_same_v<Deriv1, sofa::type::Vec3> ? 3 : 6;
+		struct Motion {
+			TangentVector velocity;
+			TangentVector acceleration;
+		};
+
+		// Motion at the end of a piece of section of the given length, from the motion at its start
+		const auto transport = [&](const Motion &start, const AdjointMatrix &Ad, const AdjointMatrix &T,
+								   const double length, const std::size_t section) -> Motion {
+			TangentVector rate = TangentVector::Zero();
+			for (int j = 0; j < N; ++j)
+				rate[j] = strain_vel[section][j];
+			TangentVector strain = m_section_properties[section + 1].getStrainsVec();
+			strain[3] += 1.0;
+
+			const TangentVector tangentRate = tangentRateTimesStrainRate(strain, rate, [&](const TangentVector &xi) {
+				AdjointMatrix tangent;
+				this->computeTangExpImplementation(length, xi, tangent);
+				return tangent;
+			});
+
+			const TangentVector relative = Ad * (T * rate);
+			Motion end;
+			end.velocity = Ad * (start.velocity + T * rate);
+			AdjointMatrix adRelative;
+			this->buildAdjoint(this->getTildeMatrix(Vector3(relative.template head<3>())),
+							   this->getTildeMatrix(Vector3(relative.template tail<3>())), adRelative);
+			end.acceleration = Ad * (start.acceleration + tangentRate) - adRelative * end.velocity;
+			return end;
+		};
+
+		// Base, in its own frame
+		TangentVector base_world = TangentVector::Zero();
+		for (int u = 0; u < 6; ++u)
+			base_world[u] = base_vel[base_index][u];
+		const SE3Types base_inverse = rigidCoordToSE3(framePositions[0]).inverse();
+		std::vector<Motion> nodes(m_section_properties.size());
+		nodes[0].velocity = base_inverse.buildProjectionMatrix(base_inverse.rotation().matrix()) * base_world;
+		const Vector3 omega = nodes[0].velocity.template head<3>();
+		const Vector3 speed = nodes[0].velocity.template tail<3>();
+		nodes[0].acceleration.setZero();
+		nodes[0].acceleration.template tail<3>() = -omega.cross(speed);
+
+		for (std::size_t i = 1; i < m_section_properties.size(); ++i) {
+			const auto &section = m_section_properties[i];
+			nodes[i] = transport(nodes[i - 1], section.inverse().getAdjoint(), section.getTangAdjointMatrix(),
+								 section.getLength(), i - 1);
+		}
+
+		for (std::size_t i = 0; i < frame_count; ++i) {
+			const auto &frame = m_frame_properties[i];
+			const std::size_t section = m_frame_to_section_indices[i] - 1;
+			const AdjointMatrix Ad = frame.getInverseTransformation().adjoint();
+			const Motion motion = transport(nodes[section], Ad, frame.getTangAdjointMatrix(),
+											frame.getDistanceToSectionStart(), section);
+
+			// Body twist rates -> accelerations of the frame origin and angular accelerations, in the world
+			const Vector3 angularVelocity = motion.velocity.template head<3>();
+			const Vector3 linearVelocity = motion.velocity.template tail<3>();
+			const Vector3 linear = motion.acceleration.template tail<3>() + angularVelocity.cross(linearVelocity);
+			const Vector3 angular = motion.acceleration.template head<3>();
+			const auto &orientation = framePositions[i].getOrientation();
+			const sofa::type::Vec3 worldLinear = orientation.rotate(sofa::type::Vec3(linear[0], linear[1], linear[2]));
+			const sofa::type::Vec3 worldAngular =
+					orientation.rotate(sofa::type::Vec3(angular[0], angular[1], angular[2]));
+			for (int k = 0; k < 3; ++k) {
+				bias[i][k] = worldLinear[k];
+				bias[i][k + 3] = worldAngular[k];
+			}
+		}
+	}
+
 	// applyDJT — PARTIAL geometric stiffness contribution (child wrench frozen).
 	//
 	// ⚠ SCOPE — read before relying on this for Newton convergence analysis.

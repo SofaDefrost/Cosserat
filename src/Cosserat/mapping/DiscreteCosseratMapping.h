@@ -23,6 +23,7 @@
 #include <Cosserat/config.h>
 
 #include <Cosserat/mapping/BaseCosseratMapping.h>
+#include <Cosserat/mapping/FrameBiasAcceleration.h>
 #include <sofa/helper/ColorMap.h>
 
 namespace Cosserat::mapping
@@ -52,7 +53,7 @@ using sofa::Data;
  * @tparam TOut The output type for the mapping
  */
 template <class TIn1, class TIn2, class TOut>
-class DiscreteCosseratMapping : public BaseCosseratMapping<TIn1, TIn2, TOut> {
+class DiscreteCosseratMapping : public BaseCosseratMapping<TIn1, TIn2, TOut>, public FrameBiasAcceleration {
 public:
     SOFA_CLASS(SOFA_TEMPLATE3(DiscreteCosseratMapping, TIn1, TIn2, TOut),
                SOFA_TEMPLATE3(Cosserat::mapping::BaseCosseratMapping, TIn1, TIn2, TOut));
@@ -132,6 +133,9 @@ public:
     void applyDJT(const sofa::core::MechanicalParams* mparams,
                   sofa::core::MultiVecDerivId inForce,
                   sofa::core::ConstMultiVecDerivId outForce) override;
+
+    /// Jdot qdot of the frames, used by CosseratBiasForceField
+    void computeBiasAcceleration(FrameVecDeriv &bias) override;
 
     /// Support for constraints.
     void applyJT(

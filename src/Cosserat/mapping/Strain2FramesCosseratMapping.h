@@ -19,6 +19,7 @@
 
 #include <Cosserat/config.h>
 #include <Cosserat/mapping/CosseratGeometryMapping.h>
+#include <Cosserat/mapping/FrameBiasAcceleration.h>
 #include <liegroups/CosseratBodyJacobian.h>
 #include <sofa/helper/ColorMap.h>
 
@@ -52,7 +53,8 @@ namespace Cosserat::mapping {
 	 * @tparam TOut The output type for the mapping (frames)
 	 */
 	template<class TIn1, class TIn2, class TOut>
-	class Strain2FramesCosseratMapping : public CosseratGeometryMapping<TIn1, TIn2, TOut> {
+	class Strain2FramesCosseratMapping : public CosseratGeometryMapping<TIn1, TIn2, TOut>,
+										 public FrameBiasAcceleration {
 	public:
 		SOFA_CLASS(SOFA_TEMPLATE3(Strain2FramesCosseratMapping
 	, TIn1, TIn2, TOut),
@@ -215,6 +217,9 @@ namespace Cosserat::mapping {
 		//////////////////////////////////////////////////////////////////////
 
 		void computeBBox(const sofa::core::ExecParams *params, bool onlyVisible) override;
+
+		/// Jdot qdot of the frames, used by CosseratBiasForceField
+		void computeBiasAcceleration(FrameVecDeriv &bias) override;
 
 		// Note (P2 cleanup, 2026-06-05):
 		// The following methods were previously declared here but never
