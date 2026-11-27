@@ -630,15 +630,17 @@ namespace Cosserat::mapping {
 		SectionIndexResult findSectionIndex(double frame_curv_abs,
 											const sofa::type::vector<double> &sections_curv_abs,
 											size_t current_index, double tolerance) {
-			if (current_index < sections_curv_abs.size()) {
-				const double section_curv_abs = sections_curv_abs[current_index];
-				if (std::abs(frame_curv_abs - section_curv_abs) < tolerance) {
-					return {current_index, current_index + 1, true};
-				} else if (frame_curv_abs > section_curv_abs) {
-					return {current_index + 1, current_index + 1, false};
-				}
+			// The frames are sorted, so the index only moves forward; it may advance by SEVERAL sections
+			// between two consecutive frames (fewer frames than sections), hence the loop.
+			const size_t last = sections_curv_abs.size() - 1;
+			size_t index = std::min(current_index, last);
+			while (index < last && frame_curv_abs > sections_curv_abs[index] + tolerance)
+				++index;
+
+			if (std::abs(frame_curv_abs - sections_curv_abs[index]) < tolerance) {
+				return {index, std::min(index + 1, last), true};
 			}
-			return {current_index, current_index, false};
+			return {index, index, false};
 		}
 
 		void updateFrameData(size_t frame_idx, size_t section_idx, double frame_curv_absc,
