@@ -101,6 +101,7 @@ public:  // public so the static checkApplyDJT_FD helper can access member funct
         outputNode->addObject(outputFrames);
 
         mapping = sofa::core::objectmodel::New<Mapping>();
+        mapping->d_geometricStiffness.setValue(true); // off by default
         outputNode->addObject(mapping);
         // Multi2Mapping API — no setModels() in DiscreteCosseratMapping
         mapping->addInputModel1(strainState.get());

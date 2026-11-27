@@ -80,6 +80,8 @@ public:
     Data<sofa::type::RGBAColor> d_color;
     Data<vector<int>>  d_index;
     Data<unsigned int> d_baseIndex;
+    /// Enables the PARTIAL geometric stiffness of applyDJT (off by default).
+    Data<bool>  d_geometricStiffness;
     /// @}
     //////////////////////////////////////////////////////////////////////
 
@@ -124,7 +126,8 @@ public:
     /// where F_tot_k is the accumulated wrench at section k, T_k is the tangent
     /// exponential, and B is the strain selector (angular-only for Vec3, identity for Vec6).
     ///
-    /// Without this term, Newton convergence degrades for large rotations (>~30°).
+    /// This is only part of the exact derivative, and it makes implicit dynamics diverge at time steps
+    /// that are stable without it: it is added only if the Data `geometricStiffness` is true.
     /// See docs/geometric_stiffness_mapping.md for the full derivation.
     void applyDJT(const sofa::core::MechanicalParams* mparams,
                   sofa::core::MultiVecDerivId inForce,

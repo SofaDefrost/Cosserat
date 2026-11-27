@@ -369,6 +369,7 @@ sofa::type::vector<Vec3Types::Deriv> runStrain2FramesApplyDJT(
     const sofa::type::vector<Vec3Types::Deriv>& dx,
     double kFactor)
 {
+    mapping->d_geometricStiffness.setValue(true); // off by default
     sofa::core::MechanicalParams mp;
     mp.setKFactor(kFactor);
 

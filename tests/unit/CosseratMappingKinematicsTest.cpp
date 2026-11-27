@@ -252,6 +252,36 @@ TYPED_TEST(CosseratMappingKinematicsTest, VelocityIsTheDerivativeOfThePositions)
     }
 }
 
+TYPED_TEST(CosseratMappingKinematicsTest, PartialGeometricStiffnessIsOptIn)
+{
+    Rig<TypeParam> rig(layouts()[1]);
+    sofa::core::MechanicalParams parameters;
+    parameters.setKFactor(1.0);
+    rig.frames->write(vec_id::write_access::force)->setValue(rig.randomFrameForces());
+    {
+        auto dx = sofa::helper::getWriteAccessor(*rig.strain->write(vec_id::write_access::dx));
+        dx.resize(rig.nbSections);
+        for (std::size_t i = 0; i < rig.nbSections; ++i)
+            for (unsigned int j = 0; j < Rig<TypeParam>::N; ++j)
+                dx[i][j] = rig.random(1.0);
+    }
+    const auto largestProduct = [&]()
+    {
+        rig.strain->write(vec_id::write_access::force)->setValue(typename TypeParam::In1::VecDeriv(rig.nbSections));
+        rig.mapping->applyDJT(&parameters, vec_id::write_access::force, vec_id::read_access::force);
+        double largest = 0.0;
+        for (const auto &f : rig.strain->read(vec_id::read_access::force)->getValue())
+            for (unsigned int j = 0; j < Rig<TypeParam>::N; ++j)
+                largest = std::max(largest, std::abs(f[j]));
+        return largest;
+    };
+    rig.setRandomVelocities();
+    rig.applyJ();
+    EXPECT_EQ(largestProduct(), 0.0);
+    rig.mapping->d_geometricStiffness.setValue(true);
+    EXPECT_GT(largestProduct(), 1e-6);
+}
+
 TYPED_TEST(CosseratMappingKinematicsTest, FramePoseDoesNotDependOnTheOtherFrames)
 {
     const std::vector<double> sections{0., 0.5, 1.0, 1.5, 2.0, 2.5, 3.0};

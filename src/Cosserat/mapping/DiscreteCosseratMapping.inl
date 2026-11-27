@@ -73,7 +73,9 @@ namespace Cosserat::mapping {
                             "This parameter defines the index of the rigid "
                             "base of Cosserat models, 0 by default this can"
                             "take another value if the rigid base is given "
-                            "by another body.")) {
+                            "by another body.")),
+        d_geometricStiffness(initData(&d_geometricStiffness, false, "geometricStiffness",
+                            "Add the partial geometric stiffness of applyDJT (coAdjoint variation only). Off by default: it is not the derivative of applyJT and makes the dynamics diverge at time steps where it is otherwise stable.")) {
     this->addUpdateCallback(
         "updateFrames", {&d_curv_abs_section, &d_curv_abs_frames, &d_debug},
         [this](const sofa::core::DataTracker &t) {
@@ -832,7 +834,7 @@ void DiscreteCosseratMapping<TIn1, TIn2, TOut>::applyDJT(
         return;
 
     const SReal kFactor = mparams->kFactor();
-    if (kFactor == 0.0)
+    if (!d_geometricStiffness.getValue() || kFactor == 0.0)
         return;
 
     // ---- Inputs --------------------------------------------------------------

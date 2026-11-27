@@ -30,6 +30,9 @@ cosseratInSofaFrameNode.addObject(
 )
 ```
 
+The partial geometric stiffness of both mappings (`applyDJT`) is off by default (`geometricStiffness=True` to
+add it): it makes implicit dynamics diverge at time steps that are stable without it.
+
 ### Using Mappings in the CosseratBase Prefab
 
 ```python

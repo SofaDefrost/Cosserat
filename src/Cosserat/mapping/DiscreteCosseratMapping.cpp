@@ -388,7 +388,7 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
         return;
 
     const SReal kFactor = mparams->kFactor();
-    if (kFactor == 0.0)
+    if (!d_geometricStiffness.getValue() || kFactor == 0.0)
         return;
 
     // ---- Inputs --------------------------------------------------------------

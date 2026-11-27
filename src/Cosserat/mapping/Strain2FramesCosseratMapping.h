@@ -138,6 +138,9 @@ namespace Cosserat::mapping {
 		/// Units: [1/m]² (strain = curvature/elongation per unit length).
 		/// 0 disables uncertainty propagation (returns zero covariances).
 		sofa::Data<double> d_strainNoiseLevel;
+
+		/// Enables the PARTIAL geometric stiffness of applyDJT (off by default, see applyDJT).
+		sofa::Data<bool> d_geometricStiffness;
 		/// @}
 		//////////////////////////////////////////////////////////////////////
 
@@ -175,6 +178,9 @@ namespace Cosserat::mapping {
 		 * Accumulates an approximation of ∂/∂ξ [J(ξ)ᵀ f_x] · δξ into the strain
 		 * force vector, weighted by `kFactor`, with the child wrenches f_x held
 		 * constant at the current configuration.
+		 *
+		 * Disabled unless the Data `geometricStiffness` is true: the partial term makes implicit dynamics
+		 * diverge at time steps that are stable without it (cantilever under gravity, dt = 10 ms).
 		 *
 		 * ⚠ This is NOT the exact mapping tangent. Of the three terms of the
 		 * exact derivative (tangent-map variation ∂T/∂ξ, coAdjoint variation,

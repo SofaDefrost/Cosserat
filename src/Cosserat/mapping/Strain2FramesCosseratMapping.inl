@@ -78,7 +78,9 @@ namespace Cosserat::mapping {
 							 "Isotropic strain noise variance σ² for uncertainty propagation.\n"
 							 "Σ_ξ = σ²·I₆ for each rod section (units: [1/m]²).\n"
 							 "Set to 0 to disable (returns zero covariances).\n"
-							 "Used by computeUncertainties().")) {
+							 "Used by computeUncertainties().")),
+		d_geometricStiffness(initData(&d_geometricStiffness, false, "geometricStiffness",
+							 "Add the partial geometric stiffness of applyDJT (coAdjoint variation only). Off by default: it is not the derivative of applyJT and makes the dynamics diverge at time steps where it is otherwise stable.")) {
 
 		// Register callback for updating frame transformations when geometry changes
 		this->addUpdateCallback("updateFrames", {&d_curv_abs_section, &d_curv_abs_frames, &d_debug},
@@ -842,8 +844,8 @@ namespace Cosserat::mapping {
 	//   - It is strictly more information than the previous zero stub, and the
 	//     structural properties hold: zero for f_x = 0, linear in kFactor,
 	//     mirrors applyJT's backward sweep (same coAdjoint / tangent sources).
-	//   - Implicit solvers remain stable in our scene tests, but quadratic
-	//     Newton convergence is NOT guaranteed by this term alone.
+	//   - It destabilizes implicit dynamics: a cantilever under gravity (16 sections, dt = 10 ms)
+	//     diverges with it and not without it. Hence the Data `geometricStiffness`, false by default.
 	//
 	// Sweep structure (identical index handling to applyJT), with the geometric
 	// factor ad(v)ᵀ where v = T · δξ is the local twist from the strain increment:
@@ -863,7 +865,7 @@ namespace Cosserat::mapping {
 			return;
 
 		const SReal kFactor = mparams->kFactor();
-		if (kFactor == 0.0)
+		if (!d_geometricStiffness.getValue() || kFactor == 0.0)
 			return;
 
 		// δξ : strain displacement (In1). f_x : child wrenches (Out), held constant.
