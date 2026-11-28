@@ -120,8 +120,9 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
     msg_info() << " ########## ApplyJT force R Function ########";
     const sofa::VecDeriv_t<Out>& in = dataVecInForce[0]->getValue();
 
-    sofa::VecDeriv_t<In1> out1 = sofa::helper::getWriteAccessor(*dataVecOut1Force[0]);
-    sofa::VecDeriv_t<In2> out2 = sofa::helper::getWriteAccessor(*dataVecOut2Force[0]);
+    // Accessors, not copies: the forces must be accumulated in the parent states.
+    auto out1 = sofa::helper::getWriteAccessor(*dataVecOut1Force[0]);
+    auto out2 = sofa::helper::getWriteAccessor(*dataVecOut2Force[0]);
     const auto baseIndex = d_baseIndex.getValue();
 
     const sofa::VecCoord_t<Out>& frame =

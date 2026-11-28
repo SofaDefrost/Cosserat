@@ -141,7 +141,7 @@ namespace Cosserat::mapping {
 													  const vector<const sofa::DataVecCoord_t<In2> *> &dataVecIn2Pos) {
 
 
-		msg_info("Strain2FramesCosseratMapping") << "Strain2FramesCosseratMapping::apply called";
+		msg_info() << "Strain2FramesCosseratMapping::apply called";
 
 		if (dataVecOutPos.empty() || dataVecIn1Pos.empty() || dataVecIn2Pos.empty())
 			return;
@@ -541,7 +541,7 @@ namespace Cosserat::mapping {
 			Eigen::Matrix<double, N, 1>  f = matB_trans * temp * currentLocalForce;
 
 			// Handle section change - propagate accumulated force
-			if (lastSectionIndex != currentSectionIndex) {
+			while (static_cast<int>(lastSectionIndex) > currentSectionIndex) { // several sections may separate two frames
 				lastSectionIndex--;
 				// Transform accumulated force to new section reference
 				
@@ -944,7 +944,7 @@ namespace Cosserat::mapping {
 			}
 
 			// Section boundary: transport accumulated wrench + (b) node term
-			if (lastSectionIndex != m_frame_to_section_indices[s]) {
+			while (lastSectionIndex > m_frame_to_section_indices[s]) { // several sections may separate two frames
 				lastSectionIndex--;
 				const SectionInfo &section = m_section_properties[lastSectionIndex];
 				totalForce = section.getCoAdjoint() * totalForce;
