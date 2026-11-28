@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "python")
 from introduction_and_setup import (
     _add_cosserat_frame,
     _add_cosserat_state,
+    _add_rigid_base,
     add_mini_header,
 )
 
