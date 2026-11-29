@@ -24,9 +24,13 @@
 #include <Cosserat/types.h>
 
 #include <sofa/core/Multi2Mapping.h>
+#include <Cosserat/mapping/SofaLieGroupsUtils.h>
 
 namespace Cosserat::mapping
 {
+
+/// 6x6 operator of the liegroups library, as in CosseratBeamGeometry
+using AdjointMatrix = SE3Lie::AdjointMatrix;
 
 // Use a private namespace so we are not polluting the Cosserat::mapping.
 namespace
@@ -34,7 +38,6 @@ namespace
 using namespace std;
 using namespace Eigen;
 using sofa::defaulttype::SolidTypes;
-using sofa::type::Mat6x6;
 using sofa::type::Mat4x4;
 using sofa::type::Mat3x3;
 
@@ -98,20 +101,20 @@ public:
     vector<double> m_framesLengthVectors;
 
     vector<Vec6> m_nodesVelocityVectors;
-    vector<Mat6x6> m_nodesTangExpVectors;
-    vector<Mat6x6> m_framesTangExpVectors;
+    vector<TangentTransform> m_nodesTangExpVectors;
+    vector<TangentTransform> m_framesTangExpVectors;
     vector<Vec6> m_totalBeamForceVectors;
 
-    vector<Mat6x6> m_nodeAdjointVectors;
+    vector<TangentTransform> m_nodeAdjointVectors;
 
     // TODO(dmarchal:2024/06/07): explain why these attributes are unused
     // : yadagolo: Need for the dynamic function, which is not working yet. But the component is in this folder
     // : dmarchal: don't add something that will be used "one day"
     // : dmarchal: it look like as if you should be working in a branch for making new feature and merge it when it is ready.
-    [[maybe_unused]] vector<Mat6x6> m_nodeAdjointEtaVectors;
-    [[maybe_unused]] vector<Mat6x6> m_frameAdjointEtaVectors;
-    [[maybe_unused]] vector<Mat6x6> m_node_coAdjointEtaVectors;
-    [[maybe_unused]] vector<Mat6x6> m_frame_coAdjointEtaVectors;
+    [[maybe_unused]] vector<TangentTransform> m_nodeAdjointEtaVectors;
+    [[maybe_unused]] vector<TangentTransform> m_frameAdjointEtaVectors;
+    [[maybe_unused]] vector<TangentTransform> m_node_coAdjointEtaVectors;
+    [[maybe_unused]] vector<TangentTransform> m_frame_coAdjointEtaVectors;
 
 public:
     /********************** Inhertited from BaseObject   **************/
@@ -123,14 +126,14 @@ public:
     void update_geometry_info();
 
     double computeTheta(const double &x, const Mat4x4 &gX);
-    void printMatrix(const Mat6x6 R);
+    void printMatrix(const TangentTransform R);
 
     sofa::type::Mat3x3 extractRotMatrix(const Frame &frame);
     TangentTransform buildProjector(const Frame &T);
     Mat3x3 getTildeMatrix(const Vec3 &u);
 
-    void buildAdjoint(const Mat3x3 &A, const Mat3x3 &B, Mat6x6 &Adjoint);
-    void buildCoAdjoint(const Mat3x3 &A, const Mat3x3 &B, Mat6x6 &coAdjoint);
+    void buildAdjoint(const Mat3x3 &A, const Mat3x3 &B, TangentTransform &Adjoint);
+    void buildCoAdjoint(const Mat3x3 &A, const Mat3x3 &B, TangentTransform &coAdjoint);
 
     Mat4x4 convertTransformToMatrix4x4(const Frame &T);
     Vec6 piecewiseLogmap(const _SE3 &g_x);
@@ -194,17 +197,17 @@ protected:
 
     // TODO(dmarchal: 2024/06/07):
     //   - clarify the difference between computeAdjoing and buildAdjoint ...
-    //   - clarify why we need Transform and Vec6 and TangentTransform & Mat6x6
+    //   - clarify why we need Transform and Vec6
     void computeAdjoint(const Frame &frame, TangentTransform &adjoint);
-    void computeAdjoint(const Vec6 &frame, Mat6x6 &adjoint);
+    void computeAdjoint(const Vec6 &frame, TangentTransform &adjoint);
 
-    void computeCoAdjoint(const Frame &frame, Mat6x6 &coAdjoint);
+    void computeCoAdjoint(const Frame &frame, TangentTransform &coAdjoint);
 
     void updateExponentialSE3(const vector<Coord1> &strain_state);
     void updateTangExpSE3(const vector<Coord1> &inDeform);
 
-    void computeTangExp(double &x, const Coord1 &k, Mat6x6 &TgX);
-    void computeTangExpImplementation(double &x, const Vec6 &k, Mat6x6 &TgX);
+    void computeTangExp(double &x, const Coord1 &k, AdjointMatrix &TgX);
+    void computeTangExpImplementation(double &x, const Vec6 &k, AdjointMatrix &TgX);
 
     [[maybe_unused]] Vec6
     computeETA(const Vec6 &baseEta, const vector<Deriv1> &k_dot, double abs_input);

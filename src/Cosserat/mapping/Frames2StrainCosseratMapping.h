@@ -28,11 +28,6 @@
 
 namespace Cosserat::mapping {
 
-	namespace {
-		using Mat3x6 = sofa::type::Mat<3, 6, SReal>;
-		using Mat6x6 = sofa::type::Mat6x6;
-	}
-
 	/**
 	 * @brief SOFA Mapping computing per-section Cosserat strains from absolute
 	 *        Rigid3 frames along a rod.

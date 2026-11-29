@@ -136,6 +136,12 @@ namespace Cosserat::mapping {
 	}
 
 	template<class TIn1, class TIn2, class TOut>
+	auto Strain2FramesCosseratMapping<TIn1, TIn2, TOut>::getBasePose() const -> SE3Types {
+		const auto &base = m_rigid_base->read(sofa::core::vec_id::read_access::position)->getValue();
+		return rigidCoordToSE3(base[d_baseIndex.getValue()]);
+	}
+
+	template<class TIn1, class TIn2, class TOut>
 	void
 	Strain2FramesCosseratMapping<TIn1, TIn2, TOut>::apply(const sofa::core::MechanicalParams * /* mparams */,
 													  const vector<sofa::DataVecCoord_t<Out> *> &dataVecOutPos,
@@ -345,10 +351,9 @@ namespace Cosserat::mapping {
 
 		// 2.2 Apply the local transform from SOFA's frame to Cosserat's frame.
 		// Project global velocity into the base body frame.
-		const SE3Types absoluteFrame0     = rigidCoordToSE3(framePositions[0]);
-		const SE3Types absoluteFrame0_inv = absoluteFrame0.inverse();
+		const SE3Types base_inv = getBasePose().inverse();
 		const AdjointMatrix base_projector =
-			absoluteFrame0_inv.buildProjectionMatrix(absoluteFrame0_inv.rotation().matrix());
+			base_inv.buildProjectionMatrix(base_inv.rotation().matrix());
 
 
 		// 3. Compute velocity at each section node
@@ -527,6 +532,27 @@ namespace Cosserat::mapping {
 		for (int k=0; k<N; k++)
 			matB_trans(k, k) = 1.0;
 		
+		// Brings totalForce down to the first node of section `target`, loading the strains of the
+		// sections it crosses. Several sections may separate two frames.
+		const auto transportTo = [&](const int target) {
+			while (static_cast<int>(lastSectionIndex) > target) {
+				lastSectionIndex--;
+				// Transform accumulated force to new section reference
+				const SectionInfo &section = m_section_properties[lastSectionIndex];
+				totalForce = section.getCoAdjoint() * totalForce;
+
+				AdjointMatrix tempSection = section.getTangAdjointMatrix().transpose();
+
+				// apply F_tot to the new beam
+				Eigen::Matrix<double, N, 1>  temp_f = matB_trans * tempSection * totalForce;
+
+				// Add accumulated force to strain outpute
+				for (int j=0; j<N; j++){
+					strainForces[lastSectionIndex-1][j] +=temp_f[j];
+				}
+			}
+		};
+
 		// Process frames in reverse order to accumulate forces
 		for (auto s = sz; s--;) {
 
@@ -543,25 +569,7 @@ namespace Cosserat::mapping {
 			Eigen::Matrix<double, N, 1>  f = matB_trans * temp * currentLocalForce;
 
 			// Handle section change - propagate accumulated force
-			while (static_cast<int>(lastSectionIndex) > currentSectionIndex) { // several sections may separate two frames
-				lastSectionIndex--;
-				// Transform accumulated force to new section reference
-				
-				const SectionInfo &section = m_section_properties[lastSectionIndex];
-				AdjointMatrix coAdjoint = section.getCoAdjoint();
-				totalForce = coAdjoint * totalForce;
-
-				AdjointMatrix tempSection = section.getTangAdjointMatrix().transpose();
-
-				// apply F_tot to the new beam
-				Eigen::Matrix<double, N, 1>  temp_f = matB_trans * tempSection * totalForce;
-								
-				// Add accumulated force to strain outpute
-				for (int j=0; j<N; j++){
-					strainForces[lastSectionIndex-1][j] +=temp_f[j];
-				}
-				
-			}
+			transportTo(currentSectionIndex);
 
 			totalForce += currentLocalForce;
 			for (int j=0; j<N; j++){
@@ -569,10 +577,13 @@ namespace Cosserat::mapping {
 			}
 		}
 		
+		// The first output frame is not necessarily in the first section
+		transportTo(1);
+
 		// Propagate accumulated body wrench through base frame projector
-		const SE3Types absoluteFrame0 = rigidCoordToSE3(framePositions[0]);
+		const SE3Types basePose = getBasePose();
 		const AdjointMatrix M =
-			absoluteFrame0.buildProjectionMatrix(absoluteFrame0.rotation().matrix());
+			basePose.buildProjectionMatrix(basePose.rotation().matrix());
 		const TangentVector toAdd = M * totalForce;
 		
 		for (int j=0; j<6; j++)
@@ -717,9 +728,9 @@ namespace Cosserat::mapping {
 					i--;
 				}
 				
-				const SE3Types absoluteFrame0 = rigidCoordToSE3(framePositions[0]);
+				const SE3Types basePose = getBasePose();
 				const AdjointMatrix M =
-					absoluteFrame0.buildProjectionMatrix(absoluteFrame0.rotation().matrix());
+					basePose.buildProjectionMatrix(basePose.rotation().matrix());
 				const TangentVector base_force = M * CumulativeF;
 
 
@@ -1019,6 +1030,24 @@ namespace Cosserat::mapping {
 		auto lastSectionIndex = m_frame_to_section_indices[sz - 1];
 		TangentVector totalForce = TangentVector::Zero();
 
+		// Section boundaries down to section `target`: transport of the accumulated wrench + (b) node term
+		const auto transportTo = [&](const int target) {
+			while (static_cast<int>(lastSectionIndex) > target) { // several sections may separate two frames
+				lastSectionIndex--;
+				const SectionInfo &section = m_section_properties[lastSectionIndex];
+				totalForce = section.getCoAdjoint() * totalForce;
+
+				const int k_node = static_cast<int>(lastSectionIndex) - 1;
+				const AdjointMatrix &T_node = section.getTangAdjointMatrix();
+				const TangentVector v_node  = T_node * embedStrainDelta(k_node);
+				const AdjointMatrix adv_n   = littleAdjoint(v_node);
+				const Eigen::Matrix<double, N, 1> delta_fn =
+					kFactor * (matB_trans * (T_node.transpose() * (adv_n.transpose() * totalForce)));
+				for (int j = 0; j < N; ++j)
+					out1[k_node][j] += delta_fn[j];
+			}
+		};
+
 		for (auto s = sz; s--;) {
 			const int currentSectionIndex = static_cast<int>(m_frame_to_section_indices[s]);
 			const FrameInfo &frame = m_frame_properties[s];
@@ -1038,24 +1067,11 @@ namespace Cosserat::mapping {
 					out1[k_s][j] += delta_f[j];
 			}
 
-			// Section boundary: transport accumulated wrench + (b) node term
-			while (lastSectionIndex > m_frame_to_section_indices[s]) { // several sections may separate two frames
-				lastSectionIndex--;
-				const SectionInfo &section = m_section_properties[lastSectionIndex];
-				totalForce = section.getCoAdjoint() * totalForce;
-
-				const int k_node = static_cast<int>(lastSectionIndex) - 1;
-				const AdjointMatrix &T_node = section.getTangAdjointMatrix();
-				const TangentVector v_node  = T_node * embedStrainDelta(k_node);
-				const AdjointMatrix adv_n   = littleAdjoint(v_node);
-				const Eigen::Matrix<double, N, 1> delta_fn =
-					kFactor * (matB_trans * (T_node.transpose() * (adv_n.transpose() * totalForce)));
-				for (int j = 0; j < N; ++j)
-					out1[k_node][j] += delta_fn[j];
-			}
+			transportTo(currentSectionIndex);
 
 			totalForce += node_F;
 		}
+		transportTo(1); // the first output frame is not necessarily in the first section
 
 		out1Data.endEdit();
 	}

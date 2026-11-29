@@ -36,11 +36,6 @@
 //   #include <liegroups/LieGroupIntegrators.h>
 
 namespace Cosserat::mapping {
-	namespace{
-		using Mat3x6 = sofa::type::Mat<3, 6, SReal>;
-		using Mat6x6 = sofa::type::Mat6x6;
-	}
-
 	/**
 	 * @brief Discrete implementation of CosseratGeometryMapping using liegroups library
 	 *
@@ -232,6 +227,11 @@ namespace Cosserat::mapping {
 		// The associated Data fields d_integrationMethod / d_smoothPathSamples /
 		// d_strainNoiseLevel are kept as XML-stable placeholders for the
 		// eventual re-introduction.
+
+	protected:
+		/// Pose of the rigid base. Its rotation takes the base velocity and force from the world frame to
+		/// the frame of the first node; the first output frame is not necessarily at that node.
+		SE3Types getBasePose() const;
 
 	public:
 		////////////////////////// Inherited attributes ////////////////////////////
