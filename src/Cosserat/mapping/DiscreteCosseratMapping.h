@@ -32,7 +32,6 @@ namespace
 using Mat3x6 = sofa::type::Mat<3, 6, SReal>;
 using Mat6x3 = sofa::type::Mat<6, 3, SReal>;
 using sofa::type::Mat4x4;
-using sofa::type::Mat6x6;
 using sofa::type::Vec3;
 using sofa::type::Vec6;
 using sofa::type::Quat;

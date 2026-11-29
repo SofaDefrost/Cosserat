@@ -288,7 +288,7 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeAdjoint(const Frame &frame,
 
 template <class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeCoAdjoint(const Frame &frame,
-                                                             Mat6x6 &co_adjoint) {
+                                                             TangentTransform &co_adjoint) {
     Mat3x3 R = extractRotMatrix(frame);
     Vec3 u = frame.getOrigin();
     Mat3x3 tilde_u = getTildeMatrix(u);
@@ -298,7 +298,7 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeCoAdjoint(const Frame &frame,
 
 template <class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeAdjoint(const Vec6 &eta,
-                                                           Mat6x6 &adjoint)
+                                                           TangentTransform &adjoint)
 {
     Mat3x3 tildeMat1 = getTildeMatrix(Vec3(eta[0], eta[1], eta[2]));
     Mat3x3 tildeMat2 = getTildeMatrix(Vec3(eta[3], eta[4], eta[5]));
@@ -387,7 +387,7 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
 template <class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExp(double &curv_abs_n,
                                                            const Coord1 &strain_i,
-                                                           Mat6x6 &TgX)
+                                                           TangentTransform &TgX)
 {
     // The tangent operator needs the full generator of the section, xi + [0 ; e_x], the same one as
     // computeExponentialSE3 integrates: the strain state is measured from the straight rod at unit stretch.
@@ -401,20 +401,20 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExp(double &curv_abs_n,
 template <class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExpImplementation(double &curv_abs_n,
                                                                          const Vec6 &strain_i,
-                                                                         Mat6x6 &TgX)
+                                                                         TangentTransform &TgX)
 {
     SReal theta = Vec3(strain_i(0), strain_i(1), strain_i(2)).norm();
     Mat3x3 tilde_k = getTildeMatrix(Vec3(strain_i(0), strain_i(1), strain_i(2)));
     Mat3x3 tilde_q = getTildeMatrix(Vec3(strain_i(3), strain_i(4), strain_i(5)));
 
-    Mat6x6 ad_Xi;
+    TangentTransform ad_Xi;
     buildAdjoint(tilde_k, tilde_q, ad_Xi);
 
-    Mat6x6 Id6 = Mat6x6::Identity();
+    TangentTransform Id6 = TangentTransform::Identity();
     // For small angles the closed form below cancels catastrophically (its last coefficient divides by
     // theta^5): use the Taylor series  T = sum_k s^(k+1) / (k+1)! ad^k  instead.
     if (std::abs(curv_abs_n) * theta < 0.05) {
-        Mat6x6 term = curv_abs_n * Id6;
+        TangentTransform term = curv_abs_n * Id6;
         TgX = term;
         for (int k = 1; k <= 7; ++k) {
             term = term * ad_Xi * (curv_abs_n / (k + 1));
@@ -498,7 +498,7 @@ double BaseCosseratMapping<TIn1, TIn2, TOut>::computeTheta(const double &x,
 }
 
 template <class TIn1, class TIn2, class TOut>
-void BaseCosseratMapping<TIn1, TIn2, TOut>::printMatrix(const Mat6x6 R) {
+void BaseCosseratMapping<TIn1, TIn2, TOut>::printMatrix(const TangentTransform R) {
     // TODO(dmarchal: 2024/06/07): Remove the use of printf in addition to
     // reconsider the implementation of common utility functions in instance
     // method.
@@ -562,7 +562,7 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::getTildeMatrix(const Vec3 &u)
 template <class TIn1, class TIn2, class TOut>
 auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildAdjoint(const Mat3x3 &A,
                                                          const Mat3x3 &B,
-                                                         Mat6x6 &Adjoint) -> void {
+                                                         TangentTransform &Adjoint) -> void {
     Adjoint.clear();
     for (unsigned int i = 0; i < 3; ++i)
     {
@@ -578,7 +578,7 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildAdjoint(const Mat3x3 &A,
 template <class TIn1, class TIn2, class TOut>
 auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildCoAdjoint(const Mat3x3 &A,
                                                            const Mat3x3 &B,
-                                                           Mat6x6 &coAdjoint) -> void {
+                                                           TangentTransform &coAdjoint) -> void {
     coAdjoint.clear();
     for (unsigned int i = 0; i < 3; ++i)
     {

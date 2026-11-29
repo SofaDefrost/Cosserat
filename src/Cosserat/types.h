@@ -47,11 +47,15 @@ namespace Cosserat
         typedef typename Eigen::Matrix3d RotMat;
         typedef typename Eigen::Matrix<SReal, 6, 1> Vector6d;
 
-        //using TangentTransform = sofa::type::Mat6x6;
+        /// 6x6 operator on twists and wrenches: adjoint, co-adjoint, tangent exponential, projector
         class TangentTransform : public sofa::type::Mat<6, 6, SReal>
         {
         public:
-            //TangentTransform(SReal v=0) : sofa::type::Mat6x6(v){}
+            using Matrix = sofa::type::Mat<6, 6, SReal>;
+
+            TangentTransform() = default;
+            /// So that the result of an operation between matrices can be stored in a TangentTransform
+            TangentTransform(const Matrix &matrix) : Matrix(matrix) {}
         };
 
     }
