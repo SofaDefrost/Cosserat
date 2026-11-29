@@ -165,7 +165,7 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
         while (index > target) {   // several sections may separate two frames
             index--;
             //bring F_tot to the reference of the new beam
-            Mat6x6 coAdjoint;
+            TangentTransform coAdjoint;
             this->computeCoAdjoint(m_nodesExponentialSE3Vectors[index],coAdjoint);  //m_nodesExponentialSE3Vectors computed in apply
             F_tot = coAdjoint * F_tot;
             Mat6x6 temp_mat = m_nodesTangExpVectors[index];
