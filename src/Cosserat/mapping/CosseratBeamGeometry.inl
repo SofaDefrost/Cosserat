@@ -66,20 +66,18 @@ namespace Cosserat::mapping {
 
 	template<class TStrain>
 	void CosseratBeamGeometry<TStrain>::initializeFrameProperties() {
-		const auto &curv_abs_section = d_curv_abs_section.getValue();
 		const auto &curv_abs_frames  = d_curv_abs_frames.getValue();
 
 		for (size_t i = 0; i + 1 < curv_abs_frames.size(); ++i) {
 			if (i < m_frame_to_section_indices.size()) {
+				// Zero when two frames share an abscissa
 				double frame_length = curv_abs_frames[i + 1] - curv_abs_frames[i];
 
-				if (frame_length <= 0) {
+				if (frame_length < 0) {
 					msg_warning("CosseratBeamGeometry")
-						<< "Frame " << i << " has non-positive length " << frame_length
-						<< ". Frame pos: " << curv_abs_frames[i]
-						<< ", Section pos: " << curv_abs_section[m_frame_to_section_indices[i] - 1]
-						<< ". Using curv_abs_frames[i] instead.";
-					frame_length = curv_abs_frames[i];
+						<< "The abscissae of the frames must not decrease: frame " << i + 1 << " is at "
+						<< curv_abs_frames[i + 1] << ", after " << curv_abs_frames[i] << ".";
+					frame_length = 0;
 				}
 				m_frame_properties[i + 1].setLength(frame_length);
 			}

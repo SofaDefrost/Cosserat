@@ -257,8 +257,8 @@ namespace Cosserat::mapping {
 
 		double getLength() const { return frames_sect_length_; }
 		void setLength(double length) {
-			if (length <= 0)
-				throw std::invalid_argument("Frame length must be positive");
+			if (length < 0)
+				throw std::invalid_argument("Frame length must be non-negative");
 			frames_sect_length_ = length;
 		}
 
