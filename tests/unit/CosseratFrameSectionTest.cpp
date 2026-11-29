@@ -8,10 +8,14 @@
  * Strain2FramesCosseratMapping and DiscreteCosseratMapping, Vec3 and Vec6    *
  * strains. The layouts go from long sections to sub-millimetre ones, with    *
  * frames close to the section nodes: the result must not depend on the       *
- * length unit.                                                               *
+ * length unit, nor on the abscissa of the base.                              *
+ *                                                                            *
+ * Frames2StrainCosseratMapping, the inverse mapping, shares the section       *
+ * lengths: its velocities are checked against finite differences.             *
  ******************************************************************************/
 
 #include <Cosserat/mapping/DiscreteCosseratMapping.h>
+#include <Cosserat/mapping/Frames2StrainCosseratMapping.h>
 #include <Cosserat/mapping/Strain2FramesCosseratMapping.h>
 
 #include <gtest/gtest.h>
@@ -72,6 +76,8 @@ const std::vector<Layout> &layouts()
         {"two frames just before a node", {0., 1., 2.}, {0., 0.9995, 0.9998, 2.}},
         // 0.1 + 0.2 > 0.3, 0.2 + 0.4 > 0.6 and 0.3 + 0.6 < 0.9 in floating point
         {"rounding noise on the nodes", {0., 0.3, 0.6, 0.9}, {0., 0.1 + 0.2, 0.2 + 0.4, 0.3 + 0.6}},
+        {"base abscissa not zero", {1., 2., 3.}, {1., 1.5, 3.}},
+        {"1 mm sections, base abscissa at 5 mm", {0.005, 0.006, 0.007}, {0.005, 0.0055, 0.0065, 0.007}},
     };
     return list;
 }
@@ -212,6 +218,141 @@ TYPED_TEST(CosseratFrameSectionTest, FramesMatchTheExactComposition)
     {
         SCOPED_TRACE(layout.name);
         this->checkLayout(layout);
+    }
+}
+
+/// Frames2Strain: one frame on each section end, placed by the exact composition of the section exponentials
+class Frames2StrainSectionLengthTest : public sofa::testing::BaseTest
+{
+public:
+    using Mapping = Cosserat::mapping::Frames2StrainCosseratMapping<Rigid3Types, Vec6Types>;
+
+    void checkSections(const std::vector<double> &sections)
+    {
+        const std::size_t nbSections = sections.size() - 1;
+
+        auto root = sofa::simulation::getSimulation()->createNewNode("root");
+        auto frames = sofa::core::objectmodel::New<MechanicalObject<Rigid3Types>>();
+        auto strain = sofa::core::objectmodel::New<MechanicalObject<Vec6Types>>();
+        auto mapping = sofa::core::objectmodel::New<Mapping>();
+        root->addObject(frames);
+        auto strainNode = root->createChild("strain");
+        strainNode->addObject(strain);
+        strainNode->addObject(mapping);
+        mapping->setModels(frames.get(), strain.get());
+
+        for (const char *name : {"curv_abs_input", "curv_abs_output"})
+        {
+            auto *data = dynamic_cast<sofa::Data<sofa::type::vector<double>> *>(mapping->findData(name));
+            ASSERT_NE(data, nullptr) << name;
+            data->setValue(sofa::type::vector<double>(sections.begin(), sections.end()));
+        }
+
+        frames->resize(sections.size());
+        strain->resize(nbSections);
+        Rigid3Types::VecCoord poses(sections.size());
+        Eigen::Isometry3d g = Eigen::Isometry3d::Identity();
+        g.linear() = Eigen::Quaterniond(0.8, 0.2, -0.4, 0.3).normalized().toRotationMatrix();
+        g.translation() = Eigen::Vector3d(0.3, -0.2, 0.5);
+        for (std::size_t i = 0; i <= nbSections; ++i)
+        {
+            const Eigen::Quaterniond q(g.linear());
+            poses[i] = Rigid3Types::Coord({g.translation().x(), g.translation().y(), g.translation().z()},
+                                          {q.x(), q.y(), q.z(), q.w()});
+            if (i < nbSections)
+            {
+                const double h = sections[i + 1] - sections[i];
+                g = g * sectionExponential(sectionStrain(i, h, true), h);
+            }
+        }
+        frames->write(vec_id::write_access::position)->setValue(poses);
+        mapping->init();
+
+        const auto *params = sofa::core::mechanicalparams::defaultInstance();
+        const auto strainsAt = [&](const Rigid3Types::VecCoord &x) {
+            sofa::Data<Rigid3Types::VecCoord> in;
+            sofa::Data<Vec6Types::VecCoord> out;
+            in.setValue(x);
+            mapping->apply(params, out, in);
+            return out.getValue();
+        };
+
+        const auto strains = strainsAt(poses);
+        ASSERT_EQ(strains.size(), nbSections);
+        for (std::size_t i = 0; i < nbSections; ++i)
+        {
+            const double h = sections[i + 1] - sections[i];
+            // this mapping returns the full twist, unit stretch along e_x included
+            Eigen::Matrix<double, 6, 1> xi = sectionStrain(i, h, true);
+            xi[3] += 1.0;
+            for (unsigned int j = 0; j < 6; ++j)
+                EXPECT_NEAR(strains[i][j], xi[j], 1e-9 / h) << "section " << i << ", component " << j;
+        }
+        strain->write(vec_id::write_access::position)->setValue(strains);
+
+        // Velocity of each frame: linear velocity of its center and angular velocity, both in the world frame.
+        // The linear part is scaled with the rod, so that both parts weigh the same in the strain rate.
+        const double length = sections.back() - sections.front();
+        Rigid3Types::VecDeriv velocity(poses.size());
+        for (std::size_t f = 0; f < poses.size(); ++f)
+        {
+            const double k = static_cast<double>(f);
+            for (unsigned int j = 0; j < 3; ++j)
+            {
+                velocity[f][j] = std::sin(1.0 + 3.0 * k + j) * length;
+                velocity[f][j + 3] = std::cos(2.0 + k + 2.0 * j);
+            }
+        }
+
+        const auto moved = [&](const double step) {
+            Rigid3Types::VecCoord x = poses;
+            for (std::size_t f = 0; f < x.size(); ++f)
+            {
+                const Eigen::Vector3d v(velocity[f][0], velocity[f][1], velocity[f][2]);
+                const Eigen::Vector3d w(velocity[f][3], velocity[f][4], velocity[f][5]);
+                const auto &q = poses[f].getOrientation();
+                const Eigen::Quaterniond rotated =
+                        Eigen::Quaterniond(Eigen::AngleAxisd(step * w.norm(), w.normalized())) *
+                        Eigen::Quaterniond(q[3], q[0], q[1], q[2]);
+                for (unsigned int j = 0; j < 3; ++j)
+                    x[f].getCenter()[j] += step * v[j];
+                x[f].getOrientation() = {rotated.x(), rotated.y(), rotated.z(), rotated.w()};
+            }
+            return x;
+        };
+
+        sofa::Data<Rigid3Types::VecDeriv> in;
+        sofa::Data<Vec6Types::VecDeriv> out;
+        in.setValue(velocity);
+        mapping->applyJ(params, out, in);
+
+        const double step = 1e-6;
+        const auto plus = strainsAt(moved(step));
+        const auto minus = strainsAt(moved(-step));
+        const auto &rate = out.getValue();
+        ASSERT_EQ(rate.size(), nbSections);
+        for (std::size_t i = 0; i < nbSections; ++i)
+        {
+            const double h = sections[i + 1] - sections[i];
+            for (unsigned int j = 0; j < 6; ++j)
+                EXPECT_NEAR(rate[i][j], (plus[i][j] - minus[i][j]) / (2 * step), 1e-5 / h)
+                        << "section " << i << ", component " << j;
+        }
+        sofa::simulation::node::unload(root);
+    }
+};
+
+TEST_F(Frames2StrainSectionLengthTest, VelocitiesMatchFiniteDifferences)
+{
+    const std::vector<Layout> list{
+        {"base abscissa at zero", {0., 1., 2.}, {}},
+        {"base abscissa not zero", {1., 2., 3.}, {}},
+        {"1 mm sections, base abscissa at 5 mm", {0.005, 0.006, 0.007}, {}},
+    };
+    for (const auto &layout : list)
+    {
+        SCOPED_TRACE(layout.name);
+        this->checkSections(layout.sections);
     }
 }
 

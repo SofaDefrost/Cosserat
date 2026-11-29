@@ -6,8 +6,6 @@
 #pragma once
 
 #include <Cosserat/mapping/CosseratBeamGeometry.h>
-#include <iterator>
-#include <numeric>
 
 namespace Cosserat::mapping {
 
@@ -53,12 +51,12 @@ namespace Cosserat::mapping {
 
 		TangentVector strain_0 = TangentVector::Zero();
 
-		// Compute per-section lengths via adjacent_difference on curvilinear abscissas
-		std::adjacent_difference(curv_abs_section.begin() + 1, curv_abs_section.end(),
-								 std::back_inserter(m_section_length_vectors));
+		m_section_length_vectors.clear();
 
-		for (size_t i = 0; i < node_count - 1; ++i) {
-			double length = m_section_length_vectors[i];
+		// The first abscissa is the one of the base: it is not necessarily zero.
+		for (size_t i = 0; i + 1 < node_count; ++i) {
+			const double length = curv_abs_section[i + 1] - curv_abs_section[i];
+			m_section_length_vectors.push_back(length);
 			SectionInfo node(length, strain_0, i, SE3Type::Identity());
 			node.setIndices(i);
 			node.setStrain(strain[i]);
