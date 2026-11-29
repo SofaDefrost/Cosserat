@@ -160,6 +160,22 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
     TangentTransform matB_trans; matB_trans.clear();
     for(unsigned int k=0; k<6; k++) matB_trans[k][k] = 1.0;
 
+    // Brings F_tot down to the first node of section `target`, loading the sections it crosses
+    const auto transportTo = [&](const auto target) {
+        while (index > target) {   // several sections may separate two frames
+            index--;
+            //bring F_tot to the reference of the new beam
+            Mat6x6 coAdjoint;
+            this->computeCoAdjoint(m_nodesExponentialSE3Vectors[index],coAdjoint);  //m_nodesExponentialSE3Vectors computed in apply
+            F_tot = coAdjoint * F_tot;
+            Mat6x6 temp_mat = m_nodesTangExpVectors[index];
+            temp_mat.transpose();
+            //apply F_tot to the new beam
+            const Vec6 temp_f = matB_trans * temp_mat * F_tot;
+            out1[index-1] += temp_f;
+        }
+    };
+
     for (auto s = sz ; s-- ; ) {
         TangentTransform coAdjoint;
 
@@ -169,17 +185,7 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
         temp.transpose();
         Vec6 f = matB_trans * temp * node_F_Vec;
 
-        while (index > m_indicesVectors[s]) {   // several sections may separate two frames
-            index--;
-            //bring F_tot to the reference of the new beam
-            this->computeCoAdjoint(m_nodesExponentialSE3Vectors[index],coAdjoint);  //m_nodesExponentialSE3Vectors computed in apply
-            F_tot = coAdjoint * F_tot;
-            Mat6x6 temp_mat = m_nodesTangExpVectors[index];
-            temp_mat.transpose();
-            //apply F_tot to the new beam
-            const Vec6 temp_f = matB_trans * temp_mat * F_tot;
-            out1[index-1] += temp_f;
-        }
+        transportTo(m_indicesVectors[s]);
 
         msg_info() << "f at s ="<< s <<" and index"<< index <<  " is : "<< f;
 
@@ -187,10 +193,9 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
         F_tot += node_F_Vec;
         out1[m_indicesVectors[s]-1] += f;
     }
+    transportTo(1u); // the first output frame is not necessarily in the first section
 
-    const auto frame0 = Frame(frame[0].getCenter(),frame[0].getOrientation());
-    const Mat6x6 M = this->buildProjector(frame0);
-    out2[baseIndex] += M * F_tot;
+    out2[baseIndex] += buildBaseProjector() * F_tot;
 
     msg_info()
             << "Node forces "<< out1 << msgendl
@@ -355,10 +360,7 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
                 i--;
             }
 
-            const auto frame0 = Frame(frame[0].getCenter(),frame[0].getOrientation());
-            const Mat6x6 M = this->buildProjector(frame0);
-
-            Vec6 base_force = M * CumulativeF;
+            Vec6 base_force = buildBaseProjector() * CumulativeF;
             o2.addCol(baseIndex, base_force);
         }
     }
@@ -432,32 +434,9 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
     Vec6 F_tot;
     F_tot.clear();
 
-    for (auto s = sz; s--;) {
-        TangentTransform coAdj_frame;
-        this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdj_frame);
-        const Vec6 node_F = coAdj_frame * local_F[s];
-
-        const unsigned int k_s = m_indicesVectors[s] - 1;
-
-        // ---- (a) Direct frame geometric contribution -------------------------
-        {
-            const Vec6 xi_dot = dx[k_s];                     // Vec6 directly
-            const Vec6 v_s = m_framesTangExpVectors[s] * xi_dot;
-
-            Mat6x6 adv;
-            this->computeAdjoint(v_s, adv);
-            adv.transpose();                                  // ad(v_s)^T
-            const Vec6 adT_node_F = adv * node_F;
-
-            Mat6x6 Ts = m_framesTangExpVectors[s];
-            Ts.transpose();
-            const Vec6 delta_f =
-                static_cast<SReal>(kFactor) * (matB_trans * (Ts * adT_node_F));
-            out1[k_s] += delta_f;
-        }
-
-        // ---- Section boundary: transport F_tot ------------------------------
-        while (index > m_indicesVectors[s]) {   // several sections may separate two frames
+    // Brings F_tot down to the first node of section `target`, loading the sections it crosses
+    const auto transportTo = [&](const auto target) {
+        while (index > target) {   // several sections may separate two frames
             index--;
 
             TangentTransform coAdj_node;
@@ -483,9 +462,38 @@ void DiscreteCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Ri
                 out1[k_node] += delta_f;
             }
         }
+    };
+
+    for (auto s = sz; s--;) {
+        TangentTransform coAdj_frame;
+        this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdj_frame);
+        const Vec6 node_F = coAdj_frame * local_F[s];
+
+        const unsigned int k_s = m_indicesVectors[s] - 1;
+
+        // ---- (a) Direct frame geometric contribution -------------------------
+        {
+            const Vec6 xi_dot = dx[k_s];                     // Vec6 directly
+            const Vec6 v_s = m_framesTangExpVectors[s] * xi_dot;
+
+            Mat6x6 adv;
+            this->computeAdjoint(v_s, adv);
+            adv.transpose();                                  // ad(v_s)^T
+            const Vec6 adT_node_F = adv * node_F;
+
+            Mat6x6 Ts = m_framesTangExpVectors[s];
+            Ts.transpose();
+            const Vec6 delta_f =
+                static_cast<SReal>(kFactor) * (matB_trans * (Ts * adT_node_F));
+            out1[k_s] += delta_f;
+        }
+
+        // ---- Section boundary: transport F_tot ------------------------------
+        transportTo(m_indicesVectors[s]);
 
         F_tot += node_F;
     }
+    transportTo(1u); // the first output frame is not necessarily in the first section
 
     out1Data.endEdit();
 }

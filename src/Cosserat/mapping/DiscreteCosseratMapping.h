@@ -173,6 +173,10 @@ protected:
 
     sofa::helper::ColorMap m_colorMap;
 protected:
+    /// Projector taking a wrench from the frame of the first node to the world frame, from the rotation of
+    /// the rigid base: the first output frame is not necessarily at that node.
+    TangentTransform buildBaseProjector();
+
     DiscreteCosseratMapping();
     ~DiscreteCosseratMapping() override = default;
 };

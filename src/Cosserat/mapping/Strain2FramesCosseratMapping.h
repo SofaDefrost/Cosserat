@@ -222,6 +222,11 @@ namespace Cosserat::mapping {
 		// d_strainNoiseLevel are kept as XML-stable placeholders for the
 		// eventual re-introduction.
 
+	protected:
+		/// Pose of the rigid base. Its rotation takes the base velocity and force from the world frame to
+		/// the frame of the first node; the first output frame is not necessarily at that node.
+		SE3Types getBasePose() const;
+
 	public:
 		////////////////////////// Inherited attributes ////////////////////////////
 		/// Bring inherited attributes into the current lookup context
