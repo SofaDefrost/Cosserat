@@ -48,8 +48,8 @@ namespace sofa::component::forcefield {
 		if (d_useInertiaParams.getValue()) {
 			msg_info() << "Pre-calculated inertia parameters are used for the computation of the stiffness matrix.";
 			m_K_section66(0, 0) = d_GI.getValue();
-			m_K_section66(1, 1) = d_EIy.getValue();
-			m_K_section66(2, 2) = d_EIz.getValue();
+			m_K_section66(1, 1) = d_EI.getValue();
+			m_K_section66(2, 2) = d_EI.getValue();
 			m_K_section66(3, 3) = d_EA.getValue();
 			m_K_section66(4, 4) = d_GA.getValue();
 			m_K_section66(5, 5) = d_GA.getValue();
