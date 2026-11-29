@@ -23,8 +23,12 @@
 
 #include <Cosserat/config.h>
 #include <Cosserat/mapping/CosseratBeamGeometry.h>
+#include <Cosserat/mapping/TwoNodeElement.h>
 #include <sofa/core/Mapping.h>
 #include <sofa/helper/ColorMap.h>
+
+#include <optional>
+#include <vector>
 
 namespace Cosserat::mapping {
 
@@ -41,7 +45,10 @@ namespace Cosserat::mapping {
 	 *
 	 *   ξ_k = log( g_a⁻¹ · g_b ) / h_k          for each section k
 	 *
-	 * where g_a, g_b are the two boundary frames of the k-th section. The
+	 * where g_a, g_b are the two boundary frames of the k-th section: this is the
+	 * linear strain element of liegroups/LinearStrainElement.h with a zero strain
+	 * slope, which gives the strain and its Jacobians. With a Vec3 output only the
+	 * angular strain is kept. The
 	 * rigid base that used to be a second input is geometrically *invariant*
 	 * (strain is local), so this class inherits from a single-input
 	 * `sofa::core::Mapping<TIn, TOut>` rather than the historical
@@ -126,10 +133,6 @@ namespace Cosserat::mapping {
 
 		void computeBBox(const sofa::core::ExecParams *params, bool onlyVisible) override;
 
-		// Note: the exact SE(3) exp-map Jacobians (Jr⁻¹ etc.) now live in
-		// liegroups/SE3.h as SE3::computeRightJacobianInverse(...); the mapping
-		// calls them directly (no local dexp helpers).
-
 	public:
 		// Re-export geometry state for convenience inside .inl
 		using Geometry::m_section_properties;
@@ -146,6 +149,29 @@ namespace Cosserat::mapping {
 		sofa::core::State<Out> *m_output = nullptr; ///< Vec3 / Vec6 strains
 
 	protected:
+		using Element = TwoNodeElement;
+
+		/// Strain of a section and its linearisation.
+		struct Section {
+			Element::Vec6 strain;
+			Element element;
+		};
+		/// One entry per section, empty when a frame bounding it is missing.
+		using Sections = std::vector<std::optional<Section>>;
+
+		/// Sections evaluated at the given frame positions.
+		Sections computeSections(const sofa::VecCoord_t<In> &frames) const;
+
+		/// Same as computeSections, evaluated again only when the frames or the abscissae change:
+		/// iterative solvers call applyJ and applyJT many times at the same positions.
+		const Sections &sectionsAt(const sofa::VecCoord_t<In> &frames);
+
+		/// Last result of sectionsAt, with the values it was computed from.
+		Sections m_sections;
+		sofa::VecCoord_t<In> m_sectionsFrames;
+		sofa::type::vector<double> m_sectionsCurvAbsInput;
+		sofa::type::vector<double> m_sectionsCurvAbsOutput;
+
 		Frames2StrainCosseratMapping();
 		~Frames2StrainCosseratMapping() override = default;
 	};

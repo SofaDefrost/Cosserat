@@ -28,39 +28,6 @@
 
 namespace Cosserat::mapping {
 
-	namespace lse_detail {
-		using Vec6 = Eigen::Matrix<double, 6, 1>;
-		using Matrix3 = Eigen::Matrix3d;
-
-		/// SOFA world-frame rigid velocity [v ; ω] -> body twist [ω_b ; v_b] = P(R)ᵀ [v ; ω],
-		/// with P(R) = [[0 R],[R 0]] (same projector as the other Cosserat mappings).
-		template<class Deriv>
-		inline Vec6 worldToBodyTwist(const Matrix3 &R, const Deriv &d) {
-			const Eigen::Vector3d v(d[0], d[1], d[2]);
-			const Eigen::Vector3d w(d[3], d[4], d[5]);
-			Vec6 twist;
-			twist.template head<3>() = R.transpose() * w;
-			twist.template tail<3>() = R.transpose() * v;
-			return twist;
-		}
-
-		/// Body-frame generalised force [a ; b] -> SOFA world-frame [R b ; R a] = P(R) [a ; b].
-		inline Vec6 bodyToWorldForce(const Matrix3 &R, const Vec6 &x) {
-			Vec6 f;
-			f.template head<3>() = R * x.template tail<3>();
-			f.template tail<3>() = R * x.template head<3>();
-			return f;
-		}
-
-		template<class T>
-		inline Vec6 toEigen(const T &v) {
-			Vec6 e;
-			for (int k = 0; k < 6; ++k)
-				e[k] = v[k];
-			return e;
-		}
-	} // namespace lse_detail
-
 	// ──────────────────────────────────────────────────────────────────────────
 	// Constructor
 	// ──────────────────────────────────────────────────────────────────────────
@@ -141,7 +108,7 @@ namespace Cosserat::mapping {
 		if (this->d_componentState.getValue() != sofa::core::objectmodel::ComponentState::Valid)
 			return false;
 		const std::size_t n = getNbElements();
-		if (m_lengths.size() != n || m_kinematics.size() != n || m_nodeRotations.size() != nbNodes) {
+		if (m_lengths.size() != n || m_elements.size() != n || m_nbNodes != nbNodes) {
 			msg_error() << caller << ": the cached kinematics do not match the current state sizes "
 						<< "(apply() must run first).";
 			return false;
@@ -171,26 +138,26 @@ namespace Cosserat::mapping {
 			return;
 
 		std::vector<SE3Lie> g(poses.size());
-		m_nodeRotations.resize(poses.size());
-		for (std::size_t i = 0; i < poses.size(); ++i) {
+		for (std::size_t i = 0; i < poses.size(); ++i)
 			g[i] = rigidCoordToSE3(poses[i]);
-			m_nodeRotations[i] = g[i].rotation().matrix();
-		}
+		m_nbNodes = poses.size();
 
-		m_kinematics.resize(n);
+		m_elements.resize(n);
+		m_slopeJacobians.resize(n);
 		auto &strains = *dataVecOutPos[0]->beginEdit();
 		strains.resize(n);
 		for (std::size_t e = 0; e < n; ++e) {
-			const Vec6 beta = lse_detail::toEigen(slopes[e]);
-			m_kinematics[e] = LSE::evaluate(g[elements[e][0]], g[elements[e][1]], beta, m_lengths[e]);
-			for (int k = 0; k < 6; ++k)
-				strains[e][k] = m_kinematics[e].xiBar[k];
+			const unsigned int a = elements[e][0], b = elements[e][1];
+			const LSE::Kinematics k = LSE::evaluate(g[a], g[b], toVec6(slopes[e]), m_lengths[e]);
+			m_elements[e] = TwoNodeElement::make(a, b, k, g[a].rotation().matrix(), g[b].rotation().matrix());
+			m_slopeJacobians[e] = k.J3;
+			fromVec6(k.xiBar, strains[e]);
 		}
 		dataVecOutPos[0]->endEdit();
 	}
 
 	// ──────────────────────────────────────────────────────────────────────────
-	// applyJ — ξ̄̇_e = J₁ η_a + J₂ η_b + J₃ β̇_e
+	// applyJ — ξ̄̇_e = J_a v_a + J_b v_b + J₃ β̇_e
 	// ──────────────────────────────────────────────────────────────────────────
 	template<class TIn1, class TIn2, class TOut>
 	void LinearStrainElementMapping<TIn1, TIn2, TOut>::applyJ(
@@ -206,28 +173,19 @@ namespace Cosserat::mapping {
 		if (!isReady(v1.size(), "applyJ"))
 			return;
 
-		const auto &elements = d_elements.getValue();
-		const std::size_t n = elements.size();
+		const std::size_t n = getNbElements();
 		if (v2.size() != n)
 			return;
 
 		auto &out = *dataVecOutVel[0]->beginEdit();
 		out.resize(n);
-		for (std::size_t e = 0; e < n; ++e) {
-			const unsigned int a = elements[e][0], b = elements[e][1];
-			const LSE::Kinematics &k = m_kinematics[e];
-			const Vec6 etaA = lse_detail::worldToBodyTwist(m_nodeRotations[a], v1[a]);
-			const Vec6 etaB = lse_detail::worldToBodyTwist(m_nodeRotations[b], v1[b]);
-			const Vec6 betaDot = lse_detail::toEigen(v2[e]);
-			const Vec6 xiDot = k.J1 * etaA + k.J2 * etaB + k.J3 * betaDot;
-			for (int j = 0; j < 6; ++j)
-				out[e][j] = xiDot[j];
-		}
+		for (std::size_t e = 0; e < n; ++e)
+			fromVec6(m_elements[e].strainRate(v1) + m_slopeJacobians[e] * toVec6(v2[e]), out[e]);
 		dataVecOutVel[0]->endEdit();
 	}
 
 	// ──────────────────────────────────────────────────────────────────────────
-	// applyJT (forces) — f_a += P J₁ᵀ λ, f_b += P J₂ᵀ λ, f_β += J₃ᵀ λ
+	// applyJT (forces) — f_a += J_aᵀ λ, f_b += J_bᵀ λ, f_β += J₃ᵀ λ
 	// ──────────────────────────────────────────────────────────────────────────
 	template<class TIn1, class TIn2, class TOut>
 	void LinearStrainElementMapping<TIn1, TIn2, TOut>::applyJT(
@@ -242,21 +200,14 @@ namespace Cosserat::mapping {
 		auto &f2 = *dataVecOut2Force[0]->beginEdit();
 		const auto &lambdas = dataVecInForce[0]->getValue();
 
-		const auto &elements = d_elements.getValue();
-		const std::size_t n = elements.size();
+		const std::size_t n = getNbElements();
 		if (isReady(f1.size(), "applyJT") && f2.size() == n && lambdas.size() == n) {
 			for (std::size_t e = 0; e < n; ++e) {
-				const unsigned int a = elements[e][0], b = elements[e][1];
-				const LSE::Kinematics &k = m_kinematics[e];
-				const Vec6 lambda = lse_detail::toEigen(lambdas[e]);
-				const Vec6 fa = lse_detail::bodyToWorldForce(m_nodeRotations[a], k.J1.transpose() * lambda);
-				const Vec6 fb = lse_detail::bodyToWorldForce(m_nodeRotations[b], k.J2.transpose() * lambda);
-				const Vec6 fBeta = k.J3.transpose() * lambda;
-				for (int j = 0; j < 6; ++j) {
-					f1[a][j] += fa[j];
-					f1[b][j] += fb[j];
+				const Vec6 lambda = toVec6(lambdas[e]);
+				m_elements[e].addForces(lambda, f1);
+				const Vec6 fBeta = m_slopeJacobians[e].transpose() * lambda;
+				for (int j = 0; j < 6; ++j)
 					f2[e][j] += fBeta[j];
-				}
 			}
 		}
 		dataVecOut1Force[0]->endEdit();
@@ -281,8 +232,7 @@ namespace Cosserat::mapping {
 		sofa::MatrixDeriv_t<In2> &out2 = *dataMatOut2Const[0]->beginEdit();
 		const sofa::MatrixDeriv_t<Out> &in = dataMatInConst[0]->getValue();
 
-		const auto &elements = d_elements.getValue();
-		if (isReady(m_nodeRotations.size(), "applyJT(constraint)")) {
+		if (isReady(m_nbNodes, "applyJT(constraint)")) {
 			for (auto rowIt = in.begin(); rowIt != in.end(); ++rowIt) {
 				auto colIt = rowIt.begin();
 				if (colIt == rowIt.end())
@@ -293,25 +243,13 @@ namespace Cosserat::mapping {
 
 				for (; colIt != rowIt.end(); ++colIt) {
 					const std::size_t e = colIt.index();
-					if (e >= elements.size())
+					if (e >= m_elements.size())
 						continue;
-					const unsigned int a = elements[e][0], b = elements[e][1];
-					const LSE::Kinematics &k = m_kinematics[e];
-					const Vec6 lambda = lse_detail::toEigen(colIt.val());
-
-					const Vec6 fa = lse_detail::bodyToWorldForce(m_nodeRotations[a], k.J1.transpose() * lambda);
-					const Vec6 fb = lse_detail::bodyToWorldForce(m_nodeRotations[b], k.J2.transpose() * lambda);
-					const Vec6 fBeta = k.J3.transpose() * lambda;
-
-					sofa::type::Vec<6, double> faVec, fbVec, fBetaVec;
-					for (int j = 0; j < 6; ++j) {
-						faVec[j] = fa[j];
-						fbVec[j] = fb[j];
-						fBetaVec[j] = fBeta[j];
-					}
-					o1.addCol(a, faVec);
-					o1.addCol(b, fbVec);
-					o2.addCol(e, fBetaVec);
+					const Vec6 lambda = toVec6(colIt.val());
+					m_elements[e].addConstraint(lambda, o1);
+					sofa::type::Vec<6, SReal> fBeta;
+					fromVec6(m_slopeJacobians[e].transpose() * lambda, fBeta);
+					o2.addCol(e, fBeta);
 				}
 			}
 		}

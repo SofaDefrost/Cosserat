@@ -18,6 +18,7 @@
 #pragma once
 
 #include <Cosserat/config.h>
+#include <Cosserat/mapping/TwoNodeElement.h>
 #include <liegroups/LinearStrainElement.h>
 #include <sofa/core/Multi2Mapping.h>
 #include <sofa/defaulttype/RigidTypes.h>
@@ -59,7 +60,8 @@ namespace Cosserat::mapping {
 	 *
 	 * Jacobians (Eq. 7-10) are expressed in the body frame of each node; SOFA's world-frame
 	 * `[v ; ω]` velocities are converted with the projector P(R) = [[0 R],[R 0]], as in the other
-	 * Cosserat mappings. The kernel is liegroups/LinearStrainElement.h.
+	 * Cosserat mappings. The kernel is liegroups/LinearStrainElement.h; the products involving the
+	 * nodal poses are shared with Frames2StrainCosseratMapping in TwoNodeElement.h.
 	 *
 	 * Tangent: `applyDJT` is deliberately not provided. The paper's tangent is the Gauss–Newton
 	 * one (Eq. 30), Jᵀ(hK)J with Jacobians frozen, which is what the assembled mapping pull-back
@@ -83,7 +85,6 @@ namespace Cosserat::mapping {
 		using LSE = sofa::component::cosserat::liegroups::LinearStrainElement<double>;
 		using Vec6 = LSE::Vec6;
 		using Mat6 = LSE::Mat6;
-		using Matrix3 = Eigen::Matrix3d;
 		using Edge = sofa::type::fixed_array<unsigned int, 2>;
 
 		static_assert(std::is_same_v<TIn1, sofa::defaulttype::Rigid3Types>,
@@ -134,11 +135,12 @@ namespace Cosserat::mapping {
 		LinearStrainElementMapping();
 		~LinearStrainElementMapping() override = default;
 
-		/// Kinematics of the last `apply`, reused by applyJ / applyJT (like most SOFA mappings).
-		using KinematicsVector = std::vector<LSE::Kinematics, Eigen::aligned_allocator<LSE::Kinematics>>;
-		KinematicsVector m_kinematics;
-		/// Rotation matrix of every node at the last `apply` (world-frame <-> body-frame projector).
-		std::vector<Matrix3> m_nodeRotations;
+		/// Elements linearised at the last `apply`, reused by applyJ / applyJT (like most SOFA mappings).
+		std::vector<TwoNodeElement> m_elements;
+		/// J₃ = ∂ξ̄/∂β of every element at the last `apply`.
+		std::vector<Mat6, Eigen::aligned_allocator<Mat6>> m_slopeJacobians;
+		/// Number of nodal poses at the last `apply`.
+		std::size_t m_nbNodes = 0;
 		/// Element lengths actually used (d_lengths, or chord lengths computed at init).
 		std::vector<double> m_lengths;
 

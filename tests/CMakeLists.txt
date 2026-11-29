@@ -17,6 +17,7 @@ set(SOURCE_FILES
     unit/LogExpRoundTripTest.cpp
     unit/CosseratNeedleSlidingConstraintTest.cpp
     unit/CosseratSlidingConstraintResolutionTest.cpp
+    unit/Frames2StrainCosseratMappingTest.cpp
 )
 
     add_executable(${PROJECT_NAME} ${HEADER_FILES} ${SOURCE_FILES})
