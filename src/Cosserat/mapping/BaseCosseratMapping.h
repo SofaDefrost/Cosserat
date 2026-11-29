@@ -24,9 +24,13 @@
 #include <Cosserat/types.h>
 
 #include <sofa/core/Multi2Mapping.h>
+#include <Cosserat/mapping/SofaLieGroupsUtils.h>
 
 namespace Cosserat::mapping
 {
+
+/// 6x6 operator of the liegroups library, as in CosseratBeamGeometry
+using AdjointMatrix = SE3Lie::AdjointMatrix;
 
 // Use a private namespace so we are not polluting the Cosserat::mapping.
 namespace
@@ -202,8 +206,8 @@ protected:
     void updateExponentialSE3(const vector<Coord1> &strain_state);
     void updateTangExpSE3(const vector<Coord1> &inDeform);
 
-    void computeTangExp(double &x, const Coord1 &k, TangentTransform &TgX);
-    void computeTangExpImplementation(double &x, const Vec6 &k, TangentTransform &TgX);
+    void computeTangExp(double &x, const Coord1 &k, AdjointMatrix &TgX);
+    void computeTangExpImplementation(double &x, const Vec6 &k, AdjointMatrix &TgX);
 
     [[maybe_unused]] Vec6
     computeETA(const Vec6 &baseEta, const vector<Deriv1> &k_dot, double abs_input);

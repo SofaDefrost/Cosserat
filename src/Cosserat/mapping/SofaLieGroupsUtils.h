@@ -6,6 +6,7 @@
  ******************************************************************************/
 #pragma once
 
+#include <Cosserat/types.h>
 #include <Eigen/Geometry>
 #include <liegroups/SE3.h>
 #include <sofa/defaulttype/RigidTypes.h>
@@ -92,6 +93,18 @@ namespace Cosserat::mapping {
 			static_cast<SReal>(t[1]),
 			static_cast<SReal>(t[2]));
 		out.getOrientation() = eigenToSofaQuat(Eigen::Quaternion<double>(g.rotation().matrix()));
+	}
+
+	/**
+	 * @brief Copie un opérateur 6x6 de liegroups dans la matrice SOFA de DiscreteCosseratMapping.
+	 */
+	[[nodiscard]] inline Cosserat::type::TangentTransform
+	toTangentTransform(const SE3Lie::AdjointMatrix& m) noexcept {
+		Cosserat::type::TangentTransform result;
+		for (unsigned int i = 0; i < 6; ++i)
+			for (unsigned int j = 0; j < 6; ++j)
+				result[i][j] = static_cast<SReal>(m(i, j));
+		return result;
 	}
 
 } // namespace Cosserat::mapping

@@ -354,13 +354,13 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
     // Compute tangExpo at frame points
     for (unsigned int i = 0; i < sz; i++)
     {
-        TangentTransform temp;
+        AdjointMatrix temp;
 
         Coord1 strain_frame_i = inDeform[m_indicesVectors[i] - 1];
         double curv_abs_x_i = m_framesLengthVectors[i];
         computeTangExp(curv_abs_x_i, strain_frame_i, temp);
 
-        m_framesTangExpVectors[i] = temp;
+        m_framesTangExpVectors[i] = toTangentTransform(temp);
 
         msg_info()
                 <<  "x :" << curv_abs_x_i << "; k :" << strain_frame_i << msgendl
@@ -376,10 +376,9 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
     for (size_t j = 1; j < curv_abs_section.size(); j++) {
         Coord1 strain_node_i = inDeform[j - 1];
         double x = m_beamLengthVectors[j - 1];
-        TangentTransform temp;
-        temp.clear();
+        AdjointMatrix temp;
         computeTangExp(x, strain_node_i, temp);
-        m_nodesTangExpVectors.push_back(temp);
+        m_nodesTangExpVectors.push_back(toTangentTransform(temp));
     }
     msg_info() << "Node TangExpo : " << m_nodesTangExpVectors;
 }
@@ -387,7 +386,7 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
 template <class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExp(double &curv_abs_n,
                                                            const Coord1 &strain_i,
-                                                           TangentTransform &TgX)
+                                                           AdjointMatrix &TgX)
 {
     // The tangent operator needs the full generator of the section, xi + [0 ; e_x], the same one as
     // computeExponentialSE3 integrates: the strain state is measured from the straight rod at unit stretch.
@@ -401,23 +400,22 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExp(double &curv_abs_n,
 template <class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExpImplementation(double &curv_abs_n,
                                                                          const Vec6 &strain_i,
-                                                                         TangentTransform &TgX)
+                                                                         AdjointMatrix &TgX)
 {
-    SReal theta = Vec3(strain_i(0), strain_i(1), strain_i(2)).norm();
-    Mat3x3 tilde_k = getTildeMatrix(Vec3(strain_i(0), strain_i(1), strain_i(2)));
-    Mat3x3 tilde_q = getTildeMatrix(Vec3(strain_i(3), strain_i(4), strain_i(5)));
+    SE3Lie::TangentVector xi;
+    for (unsigned int k = 0; k < 6; ++k)
+        xi[k] = strain_i[k];
 
-    TangentTransform ad_Xi;
-    buildAdjoint(tilde_k, tilde_q, ad_Xi);
-
-    TangentTransform Id6 = TangentTransform::Identity();
+    const SReal theta = xi.head<3>().norm();
+    const AdjointMatrix ad_Xi = SE3Lie::ad(xi);
+    const AdjointMatrix Id6 = AdjointMatrix::Identity();
     // For small angles the closed form below cancels catastrophically (its last coefficient divides by
     // theta^5): use the Taylor series  T = sum_k s^(k+1) / (k+1)! ad^k  instead.
     if (std::abs(curv_abs_n) * theta < 0.05) {
-        TangentTransform term = curv_abs_n * Id6;
+        AdjointMatrix term = curv_abs_n * Id6;
         TgX = term;
         for (int k = 1; k <= 7; ++k) {
-            term = term * ad_Xi * (curv_abs_n / (k + 1));
+            term = (term * ad_Xi * (curv_abs_n / (k + 1))).eval();
             TgX += term;
         }
     } else {
@@ -479,10 +477,10 @@ BaseCosseratMapping<TIn1, TIn2, TOut>::computeETA(const Vec6 &baseEta,
     TangentTransform adjointMatrix;
     computeAdjoint(outTransform, adjointMatrix);
 
-    TangentTransform tangentMatrix;
+    AdjointMatrix tangentMatrix;
     computeTangExp(diff0, x1[m_indexInput], tangentMatrix);
 
-    return adjointMatrix * (baseEta + tangentMatrix * Xi_dot);
+    return adjointMatrix * (baseEta + toTangentTransform(tangentMatrix) * Xi_dot);
 }
 
 
