@@ -36,6 +36,20 @@ using namespace sofa::type;
 using namespace sofa::simulation;
 using namespace sofa::component::statecontainer;
 
+/// Strain2FramesCosseratMapping counting the calls of the initialisation hook.
+class HookCountingMapping : public Strain2FramesCosseratMapping<Vec3Types, Rigid3Types, Rigid3Types> {
+   public:
+    SOFA_CLASS(HookCountingMapping,
+               SOFA_TEMPLATE3(Strain2FramesCosseratMapping, Vec3Types, Rigid3Types, Rigid3Types));
+
+    int hookCalls = 0;
+
+    void doBaseCosseratInit() override {
+        ++hookCalls;
+        Inherit1::doBaseCosseratInit();
+    }
+};
+
 /**
  * @brief Test fixture for Strain2FramesCosseratMapping
  */
@@ -145,6 +159,23 @@ TEST_F(Strain2FramesCosseratMappingTest, Initialization) {
     EXPECT_NE(mapping, nullptr);
     EXPECT_EQ(mapping->getNumberOfSections(), 6);  // 5 sections + base
     EXPECT_EQ(mapping->getNumberOfFrames(), 6);
+}
+
+/**
+ * @brief init() runs the hook of the derived class (where the colour map is built)
+ */
+TEST_F(Strain2FramesCosseratMappingTest, InitializationRunsTheDerivedHook) {
+    outputNode->removeObject(mapping);
+    auto counting = sofa::core::objectmodel::New<HookCountingMapping>();
+    outputNode->addObject(counting);
+    counting->addInputModel1(strainState.get());
+    counting->addInputModel2(rigidBase.get());
+    counting->addOutputModel(outputFrames.get());
+    mapping = counting;
+
+    setupStraightBeam(3);
+
+    EXPECT_EQ(counting->hookCalls, 1);
 }
 
 /**

@@ -86,7 +86,8 @@ namespace Cosserat::mapping {
 		m_rigid_base   = this->fromModels2[0];
 		m_frames       = this->toModels[0];
 
-		// Derived-class hook (seed per-frame transforms etc.)
+		// Derived-class hooks (colour map, per-frame transforms etc.)
+		doBaseCosseratInit();
 		initialization();
 
 		// Build geometry from the curvilinear abscissas + current strain.
