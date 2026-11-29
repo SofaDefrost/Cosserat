@@ -28,23 +28,46 @@ cosserat_config = {
 # @dataclass
 
 
+def findIntegrationSchemeNode(node):
+    """Returns the first node, from `node` up to the root, holding a time integrator, or None.
+
+    The integrator is identified by its category ('OdeSolver' before SOFA 26.12), not by its name,
+    which follows the class name: 'EulerImplicitSolver' creates an EulerImplicitIntegrationScheme
+    since SOFA 26.12.
+    """
+    schemes = {"IntegrationScheme", "OdeSolver"}
+    nodes = [node]
+    while nodes:
+        current = nodes.pop(0)
+        # some bindings (e.g. topology modifiers) have no getCategories
+        if any(
+            schemes & set(getattr(obj, "getCategories", list)())
+            for obj in current.objects
+        ):
+            return current
+        nodes.extend(current.parents)
+    return None
+
+
 class Cosserat(Sofa.Prefab):
-    """ActuatedArm is a reusable sofa model of a S90 servo motor and the tripod actuation arm.
-    Parameters:
-        -parent:        node where the ServoArm will be attached
-         - translation the position in space of the structure
-         - eulerRotation the orientation of the structure
-         - attachingTo (MechanicalObject)    a rest shape force field will constraint the object
-                                          to follow arm position
+    """Cosserat rod whose strains (torsion, bending around y and z) are constant in each section.
+
+    Parameters (keyword arguments):
+        parent (Sofa.Node):        node of the rod. The integrator and the linear solver of the scene must be
+                                   in it, or in one of its ancestors, before the prefab is created. Without
+                                   any integrator there, the prefab adds one (and its solvers) to its own node.
+        cosseratGeometry (dict):   init_pos, tot_length, nbSectionS, nbFramesF, beamMass
+        inertialParams (dict):     optional GI, GA, EI, EA, used instead of youngModulus / poissonRatio
+        translation, rotation:     pose of the base of the rod
+        attachingToLink:           a rest shape force field holds the base, to drive it
+
     Structure:
-    Node : {
-         name : 'Cosserat'
-         Node0 MechanicalObject :     // Rigid position of the base of the beam
-         Node1 MechanicalObject :    // Vec3d, The rate angular composed of the twist and the bending along y and z
-         Node1 ForceField          //
-             MechanicalObject     //  The child of the two precedent nodes, Rigid positions
-             Cosserat Mapping  //  it allow the transfer from the local to the global frame
-     }
+        rigidBase                       Rigid3d base of the rod
+        └── cosseratInSofaFrameNode     Rigid3d frames, Strain2FramesCosseratMapping (also a child of
+                                        cosseratCoordinate); with a mass: UniformMass and CosseratBiasForceField
+        cosseratCoordinate              Vec3d section strains, BeamHookeLawForceField
+
+    Strain2FramesCosseratMapping needs a direct solver such as SparseLDLSolver (not the BTD solver).
     """
 
     prefabParameters = [
@@ -134,11 +157,13 @@ class Cosserat(Sofa.Prefab):
             "radius",
         )
 
-        if self.parent.hasObject("EulerImplicitSolver") is False:
-            print("The code does not have parent EulerImplicite")
+        self.solverNode = findIntegrationSchemeNode(self.parent)
+        if self.solverNode is None:
+            Sofa.msg_info(
+                "Cosserat",
+                "No integration scheme in the parent nodes: adding one to the prefab node.",
+            )
             self.solverNode = self.addSolverNode()
-        else:
-            self.solverNode = self.parent
 
         if "inertialParams" in kwargs:
             self.useInertiaParams = True
@@ -200,15 +225,15 @@ class Cosserat(Sofa.Prefab):
         return slidingPoint
 
     def addSolverNode(self):
-        solverNode = self.addChild("solverNode")
-        solverNode.addObject(
+        """Adds an integrator and its solvers to the prefab node, parent of all the states of the rod."""
+        self.addObject(
             "EulerImplicitSolver", rayleighStiffness="0.2", rayleighMass="0.1"
         )
-        solverNode.addObject(
+        self.addObject(
             "SparseLDLSolver", name="solver", template="CompressedRowSparseMatrixd"
         )
-        solverNode.addObject("GenericConstraintCorrection")
-        return solverNode
+        self.addObject("GenericConstraintCorrection")
+        return self
 
     def addRigidBaseNode(self):
         rigidBaseNode = self.addChild("rigidBase")
@@ -308,7 +333,7 @@ class Cosserat(Sofa.Prefab):
             )
 
         cosseratInSofaFrameNode.addObject(
-            "DiscreteCosseratMapping",
+            "Strain2FramesCosseratMapping",
             curv_abs_input=curv_abs_inputS,
             curv_abs_output=curv_abs_outputF,
             name="cosseratMapping",
@@ -318,6 +343,12 @@ class Cosserat(Sofa.Prefab):
             debug=0,
             radius=self.radius.value,
         )
+        # SOFA does not provide the velocity-dependent part of the accelerations of mapped
+        # frames: this force field adds -M (Jdot qdot). It requires a mass on the frames.
+        if self.beamMass != 0.0:
+            cosseratInSofaFrameNode.addObject(
+                "CosseratBiasForceField", name="biasForceField"
+            )
         return cosseratInSofaFrameNode
 
 
