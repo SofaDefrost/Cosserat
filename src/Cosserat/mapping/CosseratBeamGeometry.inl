@@ -28,14 +28,12 @@ namespace Cosserat::mapping {
 		const auto frame_count = curv_abs_frames.size();
 		reserveContainers(frame_count);
 
-		size_t current_section_index = 1;
-		constexpr double TOLERANCE = 1e-3;
+		size_t section_index = 1;
 
 		for (size_t i = 0; i < frame_count; ++i) {
 			const auto frame_pos = curv_abs_frames[i];
-			auto result = findSectionIndex(frame_pos, curv_abs_section, current_section_index, TOLERANCE);
-			updateFrameData(i, result.index_for_frame, frame_pos, curv_abs_section);
-			current_section_index = result.index_for_next;
+			section_index = findSectionIndex(frame_pos, curv_abs_section, section_index);
+			updateFrameData(i, section_index, frame_pos, curv_abs_section);
 		}
 		logCompletionInfo();
 	}
