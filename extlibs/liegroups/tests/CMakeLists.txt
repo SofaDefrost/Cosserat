@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.12)
-project(Cosserat_liegroups_tests VERSION 1.4)
+
+project(liegroups_tests VERSION 26.12)
+
+find_package(liegroups REQUIRED)
 find_package(Sofa.Testing REQUIRED)
 sofa_find_package(Sofa.SimpleApi REQUIRED)
-
-# Set project for liegroups tests
-
 
 # Add test sources
 set(LIEGROUPS_TEST_FILES
@@ -64,20 +64,18 @@ if(COSSERAT_WITH_AUTODIFF)
 endif()
 
 # If unit tests are enabled
-message("=======> Buildin Cosserat lieGroup test", ${UNIT_TEST})
+message("=======> Buildin lieGroup test", ${UNIT_TEST})
 
     # Create test executable
-    message("=======> Buildin Cosserat lieGroup test" )
+    message("=======> Buildin lieGroup test" )
     add_executable(${PROJECT_NAME} ${LIEGROUPS_TEST_FILES})
     # Link against required libraries
-    target_link_libraries(${PROJECT_NAME}
+    target_link_libraries(${PROJECT_NAME} PUBLIC
         Sofa.Testing
         Cosserat
-        Sofa.SimpleApi
-        #gtest
-        #gtest_main
-        #SofaGTestMain
-    )
+        Sofa.SimpleApi)
+
+    target_link_libraries(${PROJECT_NAME} PRIVATE liegroups)
 
     # Include directories
     target_include_directories(${PROJECT_NAME} PRIVATE
@@ -87,8 +85,6 @@ message("=======> Buildin Cosserat lieGroup test", ${UNIT_TEST})
 
     # Add test
     add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME})
-
-
 
 # Add benchmarks subdirectory if benchmarks are enabled
 if(COSSERAT_BUILD_BENCHMARKS)

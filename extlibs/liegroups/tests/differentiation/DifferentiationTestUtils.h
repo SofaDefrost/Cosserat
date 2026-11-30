@@ -4,7 +4,7 @@
 #include <functional>
 #include <iostream>
 #include <Eigen/Dense>
-#include "../../Types.h"
+#include <liegroups/Types.h>
 
 namespace sofa::component::cosserat::liegroups::testing {
 

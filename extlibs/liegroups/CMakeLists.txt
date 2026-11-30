@@ -53,3 +53,5 @@ install(FILES
 )
 
 install(DIRECTORY src/ DESTINATION include)
+
+add_subdirectory(tests)
