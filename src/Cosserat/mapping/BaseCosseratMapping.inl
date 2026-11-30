@@ -389,10 +389,13 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExp(double &curv_abs_n,
                                                            const Coord1 &strain_i,
                                                            Mat6x6 &TgX)
 {
-    if constexpr( Coord1::static_size == 3 )
-        computeTangExpImplementation(curv_abs_n, Vec6(strain_i(0),strain_i(1),strain_i(2),0,0,0), TgX);
-    else
-        computeTangExpImplementation(curv_abs_n, strain_i, TgX);
+    // The tangent operator needs the full generator of the section, xi + [0 ; e_x], the same one as
+    // computeExponentialSE3 integrates: the strain state is measured from the straight rod at unit stretch.
+    Vec6 full;
+    for (unsigned int k = 0; k < Coord1::static_size; ++k)
+        full[k] = strain_i[k];
+    full[3] += 1.0;
+    computeTangExpImplementation(curv_abs_n, full, TgX);
 }
 
 template <class TIn1, class TIn2, class TOut>
@@ -408,9 +411,15 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExpImplementation(double 
     buildAdjoint(tilde_k, tilde_q, ad_Xi);
 
     Mat6x6 Id6 = Mat6x6::Identity();
-    if (theta <= std::numeric_limits<double>::epsilon()) {
-        double scalar0 = std::pow(curv_abs_n, 2) / 2.0;
-        TgX = curv_abs_n * Id6 + scalar0 * ad_Xi;
+    // For small angles the closed form below cancels catastrophically (its last coefficient divides by
+    // theta^5): use the Taylor series  T = sum_k s^(k+1) / (k+1)! ad^k  instead.
+    if (std::abs(curv_abs_n) * theta < 0.05) {
+        Mat6x6 term = curv_abs_n * Id6;
+        TgX = term;
+        for (int k = 1; k <= 7; ++k) {
+            term = term * ad_Xi * (curv_abs_n / (k + 1));
+            TgX += term;
+        }
     } else {
         double scalar1 = (4.0 - 4.0 * cos(curv_abs_n * theta) -
                           curv_abs_n * theta * sin(curv_abs_n * theta)) /
