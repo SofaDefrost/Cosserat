@@ -13,7 +13,6 @@ Key concepts:
 - Clean, reusable beam creation functions
 """
 
-import importlib.util
 import os
 import sys
 
@@ -27,7 +26,7 @@ from introduction_and_setup import (
     add_mini_header,
 )
 
-from cosserat import BeamGeometryParameters, BeamPhysicsBaseParameters, CosseratGeometry
+from cosserat import BeamGeometryParameters, CosseratGeometry
 
 
 def createScene(root_node):
