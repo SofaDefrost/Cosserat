@@ -25,9 +25,9 @@
 
 #include <gtest/gtest.h>
 #include <Eigen/Dense>
-#include "../../SE3.h"
-#include "../../SO3.h"
-#include "../../optimization/CosseratTrajectoryOptimizer.h"
+#include <liegroups/SE3.h>
+#include <liegroups/SO3.h>
+#include <liegroups/optimization/CosseratTrajectoryOptimizer.h>
 #include "DifferentiationTestUtils.h"
 
 using namespace sofa::component::cosserat::liegroups;

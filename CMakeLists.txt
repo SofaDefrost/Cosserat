@@ -5,15 +5,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(cmake/environment.cmake)
 
+add_subdirectory(extlibs/liegroups)
+sofa_find_package(liegroups REQUIRED)
+
 find_package(Sofa.Config REQUIRED)
 sofa_find_package(Sofa.Component.Constraint.Lagrangian.Model REQUIRED)
 sofa_find_package(Sofa.Component.StateContainer REQUIRED)
 sofa_find_package(Sofa.Component.Mapping.NonLinear REQUIRED)
 sofa_find_package(Sofa.GL QUIET)
 sofa_find_package(Sofa.Component.Topology.Container.Dynamic REQUIRED)
-
 sofa_find_package(STLIB QUIET)
-
 if(STLIB_FOUND)
     message("-- Found dependency : 'STLIB' plugin .")
 else()
@@ -21,27 +22,8 @@ else()
 endif()
 
 set(SRC_ROOT_DIR src/${PROJECT_NAME})
-set(SRC_ROOT_LIE_GROUPE src/liegroups)
-# set(SRC_TEST_UNIT tests/unit)
 
 set(HEADER_FILES
-  # Lie group implementations
-  ${SRC_ROOT_LIE_GROUPE}/Types.h
-  ${SRC_ROOT_LIE_GROUPE}/LieGroupBase.h
-  ${SRC_ROOT_LIE_GROUPE}/RealSpace.h
-  ${SRC_ROOT_LIE_GROUPE}/SO2.h
-  ${SRC_ROOT_LIE_GROUPE}/SE2.h
-  ${SRC_ROOT_LIE_GROUPE}/SO3.h
-  ${SRC_ROOT_LIE_GROUPE}/SE3.h
-  ${SRC_ROOT_LIE_GROUPE}/SE23.h
-  ${SRC_ROOT_LIE_GROUPE}/SGal3.h
-  ${SRC_ROOT_LIE_GROUPE}/Bundle.h
-  ${SRC_ROOT_LIE_GROUPE}/LieGroupBase.inl
-  ${SRC_ROOT_LIE_GROUPE}/SO3.inl
-  ${SRC_ROOT_LIE_GROUPE}/SE3.inl
-  ${SRC_ROOT_LIE_GROUPE}/SE23.inl
-  ${SRC_ROOT_LIE_GROUPE}/SGal3.inl
-
   ${SRC_ROOT_DIR}/config.h.in
   ${SRC_ROOT_DIR}/fwd.h
   ${SRC_ROOT_DIR}/types.h
@@ -57,8 +39,6 @@ set(HEADER_FILES
   ${SRC_ROOT_DIR}/mapping/BaseCosseratMapping.inl
   ${SRC_ROOT_DIR}/mapping/DiscreteCosseratMapping.h
   ${SRC_ROOT_DIR}/mapping/DiscreteCosseratMapping.inl
-  # ${SRC_ROOT_DIR}/mapping/DiscreteDynamicCosseratMapping.h
-  # ${SRC_ROOT_DIR}/mapping/DiscreteDynamicCosseratMapping.inl
   ${SRC_ROOT_DIR}/engine/ProjectionEngine.h
   ${SRC_ROOT_DIR}/engine/ProjectionEngine.inl
   ${SRC_ROOT_DIR}/mapping/DifferenceMultiMapping.h
@@ -77,18 +57,14 @@ set(HEADER_FILES
   ${SRC_ROOT_DIR}/forcefield/base/HookeSeratBaseForceField.inl
   ${SRC_ROOT_DIR}/forcefield/standard/HookeSeratPCSForceField.h
   ${SRC_ROOT_DIR}/forcefield/standard/HookeSeratPCSForceField.inl
-  # ${SRC_ROOT_DIR}/forcefield/experimental/CosseratInternalActuation.h
-  # ${SRC_ROOT_DIR}/forcefield/experimental/CosseratInternalActuation.inl
   ${SRC_ROOT_DIR}/constraint/CosseratSlidingConstraint.h
   ${SRC_ROOT_DIR}/constraint/CosseratSlidingConstraint.inl
   ${SRC_ROOT_DIR}/mapping/LegendrePolynomialsMapping.h
   ${SRC_ROOT_DIR}/mapping/LegendrePolynomialsMapping.inl
   ${SRC_ROOT_DIR}/constraint/CosseratNeedleSlidingConstraint.h
   ${SRC_ROOT_DIR}/constraint/CosseratNeedleSlidingConstraint.inl
-  # Lie-group controllers
   ${SRC_ROOT_DIR}/controller/CosseratILQRController.h
   ${SRC_ROOT_DIR}/controller/CosseratILQRController.inl
-  # Painless / Staggered Cosserat
   ${SRC_ROOT_DIR}/engine/CosseratBeamGeometryEngine.h
   ${SRC_ROOT_DIR}/engine/CosseratTopologyBuilder.h
   ${SRC_ROOT_DIR}/engine/CosseratIntrinsicState.h
@@ -107,7 +83,6 @@ set(SOURCE_FILES
     ${SRC_ROOT_DIR}/mapping/Frames2StrainCosseratMapping.cpp
 
     ${SRC_ROOT_DIR}/mapping/DiscreteCosseratMapping.cpp
-    # ${SRC_ROOT_DIR}/mapping/DiscreteDynamicCosseratMapping.cpp
     ${SRC_ROOT_DIR}/engine/ProjectionEngine.cpp
     ${SRC_ROOT_DIR}/mapping/DifferenceMultiMapping.cpp
     ${SRC_ROOT_DIR}/mapping/RigidDistanceMapping.cpp
@@ -121,9 +96,7 @@ set(SOURCE_FILES
     ${SRC_ROOT_DIR}/constraint/CosseratSlidingConstraint.cpp
     ${SRC_ROOT_DIR}/mapping/LegendrePolynomialsMapping.cpp
     ${SRC_ROOT_DIR}/constraint/CosseratNeedleSlidingConstraint.cpp
-    # Lie-group controllers
     ${SRC_ROOT_DIR}/controller/CosseratILQRController.cpp
-    # Painless / Staggered Cosserat
     ${SRC_ROOT_DIR}/engine/CosseratBeamGeometryEngine.cpp
     ${SRC_ROOT_DIR}/engine/CosseratTopologyBuilder.cpp
     ${SRC_ROOT_DIR}/engine/CosseratIntrinsicState.cpp
@@ -162,23 +135,22 @@ if(WIN32)
   add_definitions(-D_WINSOCKAPI_)
 endif()
 
-
 add_library(${PROJECT_NAME} SHARED ${HEADER_FILES} ${SOURCE_FILES} ${DOC_FILES} )
-target_link_libraries(${PROJECT_NAME}
+target_link_libraries(${PROJECT_NAME} PUBLIC
     Sofa.Component.Constraint.Lagrangian.Model
     Sofa.Component.StateContainer
     Sofa.Component.Mapping.NonLinear
     Sofa.GL
-    Sofa.Component.Topology.Container.Dynamic
-)
+    Sofa.Component.Topology.Container.Dynamic)
 
+target_link_libraries(${PROJECT_NAME} PRIVATE liegroups)
 
 if(Sofa.GL_FOUND)
-  target_link_libraries(${PROJECT_NAME} Sofa.GL)
+  target_link_libraries(${PROJECT_NAME} PUBLIC Sofa.GL)
 endif()
 
 if(SoftRobots_FOUND)
-  target_link_libraries(${PROJECT_NAME} SoftRobots)
+  target_link_libraries(${PROJECT_NAME} PUBLIC SoftRobots)
 endif()
 
 find_package(SofaPython3 REQUIRED)
@@ -197,7 +169,6 @@ sofa_create_package_with_targets(
     RELOCATABLE "plugins"
 )
 
-
 # Tests
 # If SOFA_BUILD_TESTS exists and is OFF, then these tests will be auto-disabled
 
@@ -205,25 +176,9 @@ cmake_dependent_option(COSSERAT_BUILD_TESTS "Compile the tests" ON "SOFA_BUILD_T
 if(COSSERAT_BUILD_TESTS)
   message(STATUS "Building Cosserat tests")
   enable_testing()
-
-  # Tests for liegroups are in their own directory
-  add_subdirectory(src/liegroups/Tests)
   add_subdirectory(tests)
-
 else()
   message(STATUS "Cosserat tests will be disabled")
-
-endif()
-
-# Benchmarks
-# Only build benchmarks if Google Benchmark is available
-find_package(benchmark QUIET)
-if(benchmark_FOUND)
-  message(STATUS "Google Benchmark found, enabling benchmark support")
-  cmake_dependent_option(COSSERAT_BUILD_BENCHMARKS "Compile the benchmarks" ON "COSSERAT_BUILD_TESTS" OFF)
-else()
-  message(STATUS "Google Benchmark not found, benchmarks will be disabled")
-  set(COSSERAT_BUILD_BENCHMARKS OFF CACHE BOOL "Compile the benchmarks" FORCE)
 endif()
 
 # Examples

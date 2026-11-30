@@ -3,7 +3,7 @@
  ******************************************************************************/
 
 #include <gtest/gtest.h>
-#include "../../control/CosseratILQRController.h"
+#include <liegroups/control/CosseratILQRController.h>
 
 using namespace sofa::component::cosserat::liegroups;
 using namespace sofa::component::cosserat::liegroups::control;

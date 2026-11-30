@@ -12,8 +12,8 @@
 
 #include <gtest/gtest.h>
 #include "DifferentiationTestUtils.h"
-#include "../../SO3.h"
-#include "../../SE3.h"
+#include <liegroups/SO3.h>
+#include <liegroups/SE3.h>
 
 using namespace sofa::component::cosserat::liegroups;
 using namespace sofa::component::cosserat::liegroups::testing;

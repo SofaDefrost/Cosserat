@@ -3,7 +3,7 @@
  ******************************************************************************/
 
 #include <gtest/gtest.h>
-#include "../../calibration/CosseratParameterEstimator.h"
+#include <liegroups/calibration/CosseratParameterEstimator.h>
 
 using namespace sofa::component::cosserat::liegroups;
 using namespace sofa::component::cosserat::liegroups::calibration;

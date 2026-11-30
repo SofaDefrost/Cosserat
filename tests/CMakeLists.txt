@@ -1,7 +1,21 @@
 cmake_minimum_required(VERSION 3.12)
 project(Cosserat_tests VERSION 1.0)
-find_package(Sofa.Testing REQUIRED)
+
+sofa_find_package(Sofa.Testing REQUIRED)
 sofa_find_package(Sofa.SimpleApi REQUIRED)
+sofa_find_package(Cosserat REQUIRED)
+find_package(liegroups REQUIRED)
+
+# Benchmarks
+# Only build benchmarks if Google Benchmark is available
+find_package(benchmark QUIET)
+if(benchmark_FOUND)
+  message(STATUS "Google Benchmark found, enabling benchmark support")
+  set(COSSERAT_BUILD_BENCHMARKS ON CACHE BOOL "Compile the benchmarks" FORCE)
+else()
+  message(STATUS "Google Benchmark not found, benchmarks will be disabled")
+  set(COSSERAT_BUILD_BENCHMARKS OFF CACHE BOOL "Compile the benchmarks" FORCE)
+endif()
 
 set(
     HEADER_FILES
@@ -24,7 +38,7 @@ set(SOURCE_FILES
 )
 
     add_executable(${PROJECT_NAME} ${HEADER_FILES} ${SOURCE_FILES})
-    target_link_libraries(${PROJECT_NAME} Sofa.Testing Sofa.SimpleApi Cosserat)
+    target_link_libraries(${PROJECT_NAME} Sofa.Testing Sofa.SimpleApi Cosserat liegroups)
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
     # target_link_libraries(${PROJECT_NAME} gtest gtest_main)
     # target_link_libraries(${PROJECT_NAME} SofaGTestMain)
@@ -76,26 +90,5 @@ endif()
 
 # Add benchmarks subdirectory if benchmarks are enabled
 if(COSSERAT_BUILD_BENCHMARKS)
-    # Create benchmarks CMakeLists.txt if it doesn't exist
-    if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/CMakeLists.txt)
-        file(WRITE ${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/CMakeLists.txt
-"cmake_minimum_required(VERSION 3.12)
-
-project(Cosserat_benchmarks)
-
-set(SOURCE_FILES
-    LieGroupBenchmark.cpp
-)
-
-add_executable(${PROJECT_NAME} ${SOURCE_FILES})
-target_link_libraries(${PROJECT_NAME} Cosserat_SRC)
-target_link_libraries(${PROJECT_NAME} benchmark::benchmark_main)
-
-if(APPLE)
-    target_link_libraries(${PROJECT_NAME} \"-framework Cocoa\")
-endif()
-")
-    endif()
-
     add_subdirectory(benchmarks)
 endif()
