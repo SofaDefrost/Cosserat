@@ -26,10 +26,9 @@ femPos = [" 0.0 0 0 15 0 0 30 0 0 45 0 0 60 0 0 66 0 0 81 0.0 0.0"]
 
 
 def createScene(rootNode):
+    addHeader(rootNode, is_constrained=False)
     rootNode.addObject('BackgroundSetting', color='0 0.168627 0.211765')
     addVisual(rootNode)
-
-    addHeader(rootNode, is_constrained=False)
     rootNode.addObject('FreeMotionAnimationLoop', parallelCollisionDetectionAndFreeMotion=False,
                        parallelODESolving=False)
     rootNode.addObject('BlockGaussSeidelConstraintSolver', name='ConstraintSolver', tolerance=1e-20, maxIterations=1000,

@@ -8,7 +8,6 @@ import Sofa
 
 import numpy as np
 import Sofa
-import Cosserat
 from cosserat.needle.params import ConstraintsParams
 from useful.utils import (
     computePositiveAlongXDistanceBetweenPoints,
