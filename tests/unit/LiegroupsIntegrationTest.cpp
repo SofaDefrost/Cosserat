@@ -61,6 +61,8 @@
 #include <sofa/simulation/graph/DAGSimulation.h>
 #include <sofa/simulation/graph/init.h>
 
+#include <sofa/simpleapi/SimpleApi.h>
+
 using namespace sofa::component::cosserat::liegroups;
 using namespace sofa::defaulttype;
 using namespace sofa::type;
@@ -535,20 +537,34 @@ protected:
     static constexpr int N = 3;
 
     void SetUp() override {
-        root         = sofa::simulation::getSimulation()->createNewNode("root");
+        root         = sofa::simulation::MainSimulation::getSimulation()->createNewNode("root");
         strainState  = sofa::core::objectmodel::New<StrainMO>();
         rigidBase    = sofa::core::objectmodel::New<RigidMO>();
         outputFrames = sofa::core::objectmodel::New<RigidMO>();
         mapping      = sofa::core::objectmodel::New<MappingT>();
         controller   = sofa::core::objectmodel::New<ControllerT>();
 
-        root->addObject(strainState);
-        root->addObject(rigidBase);
-        root->addObject(outputFrames);
-        root->addObject(mapping);
-        root->addObject(controller);
+        strainState->name.setValue("strainState");
+        rigidBase->name.setValue("rigidBase");
+        outputFrames->name.setValue("outputFrames");
+        mapping->name.setValue("mapping");
+        controller->name.setValue("controller");
 
         mapping->setModels(strainState.get(), rigidBase.get(), outputFrames.get());
+        mapping->addInputModel1(strainState.get());
+        mapping->addInputModel2(rigidBase.get());
+        mapping->addOutputModel(outputFrames.get());
+
+        root->addObject(rigidBase);
+        auto strain = root->createChild("Strain");
+        strain->addObject(strainState);
+
+        auto child = root->createChild("Child");
+        child->addObject(outputFrames);
+        child->addObject(mapping);
+
+        root->addObject(controller);
+
         controller->l_mapping.set(mapping.get());
 
         // Straight beam, N sections of length 1
@@ -572,6 +588,7 @@ protected:
         outputFrames->resize(N + 1);
 
         mapping->init();
+
         controller->init();
 
         // Run apply() once so body Jacobian is built
