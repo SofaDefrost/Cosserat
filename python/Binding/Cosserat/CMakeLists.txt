@@ -16,8 +16,8 @@ set(HEADER_FILES
 if (NOT TARGET SofaPython3::Plugin)
     find_package(SofaPython3 REQUIRED COMPONENTS Plugin Bindings.Sofa)
 endif()
-message("t===> " ${SOURCE_FILES}, " <===", )
-message("t===> " ${HEADER_FILES}, " <===", )
+message("t===> " ${SOURCE_FILES}, " <===")
+message("t===> " ${HEADER_FILES}, " <===")
 SP3_add_python_module(
     TARGET       ${PROJECT_NAME}
     PACKAGE      Cosserat.Python
