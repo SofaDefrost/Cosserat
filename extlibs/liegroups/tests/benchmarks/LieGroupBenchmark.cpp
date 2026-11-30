@@ -51,6 +51,7 @@ public:
 		return v.normalized();
 	}
 
+    double random(){ return vec_dist(gen); }
 	double randomAngle() { return angle_dist(gen); }
 };
 
@@ -105,9 +106,11 @@ static void BM_SE23_Operations(benchmark::State &state) {
 	RandomGenerator rng;
 	SE23<double> extended_pose(SE3<double>(SO3<double>(rng.randomAngle(), rng.randomUnitVector()), rng.randomVector()),
 							   rng.randomVector());
-	Vector3 point = rng.randomVector();
+    SE23<double>::ActionVector point;
+    for(unsigned int i=0;i<point.size();i++)
+        point << rng.random();
 
-	for (auto _: state) {
+    for (auto _: state) {
 		// Test common operations
 		auto result1 = extended_pose.act(point);
 		auto result2 = extended_pose.inverse();

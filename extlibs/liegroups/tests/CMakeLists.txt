@@ -6,6 +6,17 @@ find_package(liegroups REQUIRED)
 find_package(Sofa.Testing REQUIRED)
 sofa_find_package(Sofa.SimpleApi REQUIRED)
 
+# Benchmarks
+# Only build benchmarks if Google Benchmark is available
+find_package(benchmark QUIET)
+if(benchmark_FOUND)
+  message(STATUS "Google Benchmark found, enabling benchmark for liegroups target")
+  set(LIEGROUPS_BUILD_BENCHMARKS ON CACHE BOOL "Compile the benchmarks" FORCE)
+else()
+  message(STATUS "Google Benchmark not found, benchmarks will be disabled for liegroups target")
+  set(LIEGROUPS_BUILD_BENCHMARKS OFF CACHE BOOL "Compile the benchmarks" FORCE)
+endif()
+
 # Add test sources
 set(LIEGROUPS_TEST_FILES
         integration/SO2Test.cpp
@@ -86,8 +97,9 @@ message("=======> Buildin lieGroup test", ${UNIT_TEST})
     # Add test
     add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME})
 
+
 # Add benchmarks subdirectory if benchmarks are enabled
-if(COSSERAT_BUILD_BENCHMARKS)
+if(LIEGROUPS_BUILD_BENCHMARKS)
     add_subdirectory(benchmarks)
 endif()
 

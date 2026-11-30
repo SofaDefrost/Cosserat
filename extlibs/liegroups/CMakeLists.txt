@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.12)
 project(liegroups VERSION 26.12)
 
 find_package(Sofa.Config REQUIRED)
+find_package(Eigen3 REQUIRED)
 
 set(HEADER_FILES
   src/liegroups/Types.h
@@ -22,6 +23,7 @@ set(HEADER_FILES
 )
 
 add_library(${PROJECT_NAME} INTERFACE ${HEADER_FILES})
+target_link_libraries(${PROJECT_NAME} INTERFACE Eigen3::Eigen)
 
 target_compile_features(${PROJECT_NAME} INTERFACE cxx_std_20)
 target_include_directories(${PROJECT_NAME} INTERFACE
