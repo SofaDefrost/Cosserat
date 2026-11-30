@@ -6,8 +6,6 @@
 #pragma once
 
 #include <Cosserat/mapping/CosseratBeamGeometry.h>
-#include <iterator>
-#include <numeric>
 
 namespace Cosserat::mapping {
 
@@ -28,14 +26,12 @@ namespace Cosserat::mapping {
 		const auto frame_count = curv_abs_frames.size();
 		reserveContainers(frame_count);
 
-		size_t current_section_index = 1;
-		constexpr double TOLERANCE = 1e-3;
+		size_t section_index = 1;
 
 		for (size_t i = 0; i < frame_count; ++i) {
 			const auto frame_pos = curv_abs_frames[i];
-			auto result = findSectionIndex(frame_pos, curv_abs_section, current_section_index, TOLERANCE);
-			updateFrameData(i, result.index_for_frame, frame_pos, curv_abs_section);
-			current_section_index = result.index_for_next;
+			section_index = findSectionIndex(frame_pos, curv_abs_section, section_index);
+			updateFrameData(i, section_index, frame_pos, curv_abs_section);
 		}
 		logCompletionInfo();
 	}
@@ -55,12 +51,12 @@ namespace Cosserat::mapping {
 
 		TangentVector strain_0 = TangentVector::Zero();
 
-		// Compute per-section lengths via adjacent_difference on curvilinear abscissas
-		std::adjacent_difference(curv_abs_section.begin() + 1, curv_abs_section.end(),
-								 std::back_inserter(m_section_length_vectors));
+		m_section_length_vectors.clear();
 
-		for (size_t i = 0; i < node_count - 1; ++i) {
-			double length = m_section_length_vectors[i];
+		// The first abscissa is the one of the base: it is not necessarily zero.
+		for (size_t i = 0; i + 1 < node_count; ++i) {
+			const double length = curv_abs_section[i + 1] - curv_abs_section[i];
+			m_section_length_vectors.push_back(length);
 			SectionInfo node(length, strain_0, i, SE3Type::Identity());
 			node.setIndices(i);
 			node.setStrain(strain[i]);
@@ -70,20 +66,18 @@ namespace Cosserat::mapping {
 
 	template<class TStrain>
 	void CosseratBeamGeometry<TStrain>::initializeFrameProperties() {
-		const auto &curv_abs_section = d_curv_abs_section.getValue();
 		const auto &curv_abs_frames  = d_curv_abs_frames.getValue();
 
 		for (size_t i = 0; i + 1 < curv_abs_frames.size(); ++i) {
 			if (i < m_frame_to_section_indices.size()) {
+				// Zero when two frames share an abscissa
 				double frame_length = curv_abs_frames[i + 1] - curv_abs_frames[i];
 
-				if (frame_length <= 0) {
+				if (frame_length < 0) {
 					msg_warning("CosseratBeamGeometry")
-						<< "Frame " << i << " has non-positive length " << frame_length
-						<< ". Frame pos: " << curv_abs_frames[i]
-						<< ", Section pos: " << curv_abs_section[m_frame_to_section_indices[i] - 1]
-						<< ". Using curv_abs_frames[i] instead.";
-					frame_length = curv_abs_frames[i];
+						<< "The abscissae of the frames must not decrease: frame " << i + 1 << " is at "
+						<< curv_abs_frames[i + 1] << ", after " << curv_abs_frames[i] << ".";
+					frame_length = 0;
 				}
 				m_frame_properties[i + 1].setLength(frame_length);
 			}

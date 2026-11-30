@@ -23,6 +23,7 @@
 #include <Cosserat/config.h>
 
 #include <Cosserat/mapping/BaseCosseratMapping.h>
+#include <Cosserat/mapping/FrameBiasAcceleration.h>
 #include <sofa/helper/ColorMap.h>
 
 namespace Cosserat::mapping
@@ -32,7 +33,6 @@ namespace
 using Mat3x6 = sofa::type::Mat<3, 6, SReal>;
 using Mat6x3 = sofa::type::Mat<6, 3, SReal>;
 using sofa::type::Mat4x4;
-using sofa::type::Mat6x6;
 using sofa::type::Vec3;
 using sofa::type::Vec6;
 using sofa::type::Quat;
@@ -52,7 +52,7 @@ using sofa::Data;
  * @tparam TOut The output type for the mapping
  */
 template <class TIn1, class TIn2, class TOut>
-class DiscreteCosseratMapping : public BaseCosseratMapping<TIn1, TIn2, TOut> {
+class DiscreteCosseratMapping : public BaseCosseratMapping<TIn1, TIn2, TOut>, public FrameBiasAcceleration {
 public:
     SOFA_CLASS(SOFA_TEMPLATE3(DiscreteCosseratMapping, TIn1, TIn2, TOut),
                SOFA_TEMPLATE3(Cosserat::mapping::BaseCosseratMapping, TIn1, TIn2, TOut));
@@ -80,6 +80,8 @@ public:
     Data<sofa::type::RGBAColor> d_color;
     Data<vector<int>>  d_index;
     Data<unsigned int> d_baseIndex;
+    /// Enables the PARTIAL geometric stiffness of applyDJT (off by default).
+    Data<bool>  d_geometricStiffness;
     /// @}
     //////////////////////////////////////////////////////////////////////
 
@@ -124,11 +126,15 @@ public:
     /// where F_tot_k is the accumulated wrench at section k, T_k is the tangent
     /// exponential, and B is the strain selector (angular-only for Vec3, identity for Vec6).
     ///
-    /// Without this term, Newton convergence degrades for large rotations (>~30°).
+    /// This is only part of the exact derivative, and it makes implicit dynamics diverge at time steps
+    /// that are stable without it: it is added only if the Data `geometricStiffness` is true.
     /// See docs/geometric_stiffness_mapping.md for the full derivation.
     void applyDJT(const sofa::core::MechanicalParams* mparams,
                   sofa::core::MultiVecDerivId inForce,
                   sofa::core::ConstMultiVecDerivId outForce) override;
+
+    /// Jdot qdot of the frames, used by CosseratBiasForceField
+    void computeBiasAcceleration(FrameVecDeriv &bias) override;
 
     /// Support for constraints.
     void applyJT(
@@ -173,6 +179,10 @@ protected:
 
     sofa::helper::ColorMap m_colorMap;
 protected:
+    /// Projector taking a wrench from the frame of the first node to the world frame, from the rotation of
+    /// the rigid base: the first output frame is not necessarily at that node.
+    TangentTransform buildBaseProjector();
+
     DiscreteCosseratMapping();
     ~DiscreteCosseratMapping() override = default;
 };
