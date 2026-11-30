@@ -1,2 +1,1 @@
 add_subdirectory(Cosserat)
-add_subdirectory(LieGroups)

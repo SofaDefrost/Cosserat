@@ -1,7 +1,10 @@
 cmake_minimum_required(VERSION 3.12)
 project(Cosserat_tests VERSION 1.0)
 find_package(Sofa.Testing REQUIRED)
+
 sofa_find_package(Sofa.SimpleApi REQUIRED)
+sofa_find_package(Cosserat REQUIRED)
+find_package(liegroups REQUIRED)
 
 set(
     HEADER_FILES
@@ -24,7 +27,7 @@ set(SOURCE_FILES
 )
 
     add_executable(${PROJECT_NAME} ${HEADER_FILES} ${SOURCE_FILES})
-    target_link_libraries(${PROJECT_NAME} Sofa.Testing Sofa.SimpleApi Cosserat)
+    target_link_libraries(${PROJECT_NAME} Sofa.Testing Sofa.SimpleApi Cosserat liegroups)
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
     # target_link_libraries(${PROJECT_NAME} gtest gtest_main)
     # target_link_libraries(${PROJECT_NAME} SofaGTestMain)
