@@ -179,18 +179,6 @@ if(COSSERAT_BUILD_TESTS)
   add_subdirectory(tests)
 else()
   message(STATUS "Cosserat tests will be disabled")
-
-endif()
-
-# Benchmarks
-# Only build benchmarks if Google Benchmark is available
-find_package(benchmark QUIET)
-if(benchmark_FOUND)
-  message(STATUS "Google Benchmark found, enabling benchmark support")
-  cmake_dependent_option(COSSERAT_BUILD_BENCHMARKS "Compile the benchmarks" ON "COSSERAT_BUILD_TESTS" OFF)
-else()
-  message(STATUS "Google Benchmark not found, benchmarks will be disabled")
-  set(COSSERAT_BUILD_BENCHMARKS OFF CACHE BOOL "Compile the benchmarks" FORCE)
 endif()
 
 # Examples

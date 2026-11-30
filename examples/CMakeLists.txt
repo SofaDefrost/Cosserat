@@ -10,7 +10,6 @@ add_executable(simple_trajectory_optimization
     simple_trajectory_optimization.cpp
 )
 
-
 target_include_directories(simple_trajectory_optimization PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${EIGEN3_INCLUDE_DIR}
