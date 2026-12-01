@@ -142,7 +142,7 @@ public:
 
         // Central difference in the tangent space at g(t)
         // ξ ≈ log(g_bwd⁻¹ · g_fwd) / dt
-        return g_bwd.computeInverse().compose(g_fwd).log() / dt;
+        return g_bwd.inverse().compose(g_fwd).log() / dt;
     }
 
     // ── Sampling ──────────────────────────────────────────────────────────────
@@ -248,7 +248,7 @@ public:
         SE3Type prev = evaluate(Scalar(0));
         for (int i = 1; i <= N; ++i) {
             SE3Type cur = evaluate(Scalar(i) / Scalar(N));
-            length += prev.computeInverse().compose(cur).log().norm();
+            length += prev.inverse().compose(cur).log().norm();
             prev = cur;
         }
         return length;
@@ -269,8 +269,8 @@ private:
         const SE3Type& g1,
         Scalar t)
     {
-        const TangentVector xi = g0.computeInverse().compose(g1).log();
-        return g0.compose(SE3Type::computeExp(t * xi));
+        const TangentVector xi = g0.inverse().compose(g1).log();
+        return g0.compose(SE3Type::exp(t * xi));
     }
 
     /**
@@ -374,11 +374,11 @@ makePiecewiseCubicPath(const std::vector<SE3<Scalar>>& waypoints) {
         const SE3Type& P3 = waypoints[i + 1];
 
         // Geodesic from P0 to P3
-        const TangentVector xi = P0.computeInverse().compose(P3).log();
+        const TangentVector xi = P0.inverse().compose(P3).log();
 
         // Inner control poses at 1/3 and 2/3 of the geodesic
-        const SE3Type P1 = P0.compose(SE3Type::computeExp(xi / Scalar(3)));
-        const SE3Type P2 = P0.compose(SE3Type::computeExp(Scalar(2) * xi / Scalar(3)));
+        const SE3Type P1 = P0.compose(SE3Type::exp(xi / Scalar(3)));
+        const SE3Type P2 = P0.compose(SE3Type::exp(Scalar(2) * xi / Scalar(3)));
 
         segments.emplace_back(std::vector<SE3Type>{P0, P1, P2, P3});
     }

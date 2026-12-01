@@ -202,7 +202,7 @@ TEST_F(SE3IntegratorTest, AllMethodsEqualForConstantStrain) {
     TangentVector strain; strain << 0.1, 0.0, 0.0, 0.0, 0.0, 0.0;  // pure bending
     const auto strain_field = [&strain](double) -> TangentVector { return strain; };
 
-    const SE3Type g0 = SE3Type::computeIdentity();
+    const SE3Type g0 = SE3Type::Identity();
     const SE3Type g_euler    = Integrator::integrateEuler(g0, strain_field, 0.0, L);
     const SE3Type g_midpoint = Integrator::integrateMidpoint(g0, strain_field, 0.0, L);
     const SE3Type g_rkmk4   = Integrator::integrateRKMK4(g0, strain_field, 0.0, L);
@@ -210,15 +210,15 @@ TEST_F(SE3IntegratorTest, AllMethodsEqualForConstantStrain) {
 
     // All methods should agree with expCosserat for constant strain
     const double tol = 1e-10;
-    const auto diff_mid  = g0.computeInverse().compose(g_midpoint).compose(g_euler.computeInverse()).log();
-    const auto diff_rk4  = g0.computeInverse().compose(g_rkmk4).compose(g_euler.computeInverse()).log();
+    const auto diff_mid  = g0.inverse().compose(g_midpoint).compose(g_euler.inverse()).log();
+    const auto diff_rk4  = g0.inverse().compose(g_rkmk4).compose(g_euler.inverse()).log();
 
     // Translation part (last 3 components)
     EXPECT_LT(diff_mid.norm(), tol) << "Midpoint differs from Euler for constant strain";
     EXPECT_LT(diff_rk4.norm(), tol) << "RKMK4 differs from Euler for constant strain";
 
     // Compare euler vs expCosserat
-    const TangentVector diff_ref = g_euler.computeInverse().compose(g_ref).log();
+    const TangentVector diff_ref = g_euler.inverse().compose(g_ref).log();
     EXPECT_LT(diff_ref.norm(), tol) << "integrateEuler differs from expCosserat";
 }
 
@@ -230,7 +230,7 @@ TEST_F(SE3IntegratorTest, ZeroStrainGivesPureTranslation) {
     TangentVector zero_strain = TangentVector::Zero();
     const auto strain_field = [&zero_strain](double) -> TangentVector { return zero_strain; };
 
-    const SE3Type g0 = SE3Type::computeIdentity();
+    const SE3Type g0 = SE3Type::Identity();
     const SE3Type g  = Integrator::integrateEuler(g0, strain_field, 0.0, L);
 
     // With zero curvature, the rod should extend L units along x
@@ -248,11 +248,11 @@ TEST_F(SE3IntegratorTest, MultiStepMatchesSingleStep) {
     TangentVector strain; strain << 0.2, 0.1, 0.0, 0.0, 0.0, 0.0;
     const auto sf = [&strain](double) -> TangentVector { return strain; };
 
-    const SE3Type g0 = SE3Type::computeIdentity();
+    const SE3Type g0 = SE3Type::Identity();
     const SE3Type g_single = Integrator::integrateEuler(g0, sf, 0.0, L);
     const SE3Type g_multi  = Integrator::integrate(g0, sf, 0.0, L, 1, Integrator::Method::Euler);
 
-    const TangentVector diff = g_single.computeInverse().compose(g_multi).log();
+    const TangentVector diff = g_single.inverse().compose(g_multi).log();
     EXPECT_LT(diff.norm(), 1e-12);
 }
 
@@ -296,8 +296,8 @@ TEST(TwistWrenchTest, VirtualPower) {
 TEST(TwistWrenchTest, AdjointMapsTwist) {
     // π/2 rotation around z
     EigVec6d xi_rot; xi_rot << 0.0, 0.0, M_PI/2.0, 0.0, 0.0, 0.0;
-    const SE3d g = SE3d::computeExp(xi_rot);
-    const EigMat6d Ad = g.computeAdjoint();
+    const SE3d g = SE3d::exp(xi_rot);
+    const EigMat6d Ad = g.adjoint();
 
     // A twist along x rotated by π/2 should become a twist along y
     EigVec6d t_in; t_in << 1.0, 0.0, 0.0, 0.0, 0.0, 0.0;
@@ -313,9 +313,9 @@ TEST(TwistWrenchTest, AdjointMapsTwist) {
 // ═════════════════════════════════════════════════════════════════════════════
 
 TEST(BezierSE3Test, LinearCurveInterpolatesEndpoints) {
-    const SE3d g0 = SE3d::computeIdentity();
+    const SE3d g0 = SE3d::Identity();
     EigVec6d xi; xi << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0;  // 1m translation
-    const SE3d g1 = SE3d::computeExp(xi);
+    const SE3d g1 = SE3d::exp(xi);
 
     BezierSE3<double> curve({g0, g1});
     EXPECT_EQ(curve.degree(), 1);
@@ -324,27 +324,27 @@ TEST(BezierSE3Test, LinearCurveInterpolatesEndpoints) {
     const auto p0 = curve.evaluate(0.0);
     const auto p1 = curve.evaluate(1.0);
 
-    EXPECT_LT(g0.computeInverse().compose(p0).log().norm(), 1e-12);
-    EXPECT_LT(g1.computeInverse().compose(p1).log().norm(), 1e-12);
+    EXPECT_LT(g0.inverse().compose(p0).log().norm(), 1e-12);
+    EXPECT_LT(g1.inverse().compose(p1).log().norm(), 1e-12);
 }
 
 TEST(BezierSE3Test, CubicCurveInterpolatesEndpoints) {
-    const SE3d g0 = SE3d::computeIdentity();
+    const SE3d g0 = SE3d::Identity();
     EigVec6d xi; xi << 0.3, 0.1, 0.0, 2.0, 0.0, 0.0;
-    const SE3d g3 = g0.compose(SE3d::computeExp(xi));
+    const SE3d g3 = g0.compose(SE3d::exp(xi));
     // Build cubic via makePiecewiseCubicPath
     const auto segments = makePiecewiseCubicPath(std::vector<SE3d>{g0, g3});
     ASSERT_EQ(segments.size(), 1u);
 
     const auto &seg = segments[0];
-    EXPECT_LT(g0.computeInverse().compose(seg.evaluate(0.0)).log().norm(), 1e-12);
-    EXPECT_LT(g3.computeInverse().compose(seg.evaluate(1.0)).log().norm(), 1e-12);
+    EXPECT_LT(g0.inverse().compose(seg.evaluate(0.0)).log().norm(), 1e-12);
+    EXPECT_LT(g3.inverse().compose(seg.evaluate(1.0)).log().norm(), 1e-12);
 }
 
 TEST(BezierSE3Test, SampleCountIsCorrect) {
-    const SE3d g0 = SE3d::computeIdentity();
+    const SE3d g0 = SE3d::Identity();
     EigVec6d xi; xi << 0.1, 0.0, 0.0, 1.0, 0.0, 0.0;
-    const SE3d g1 = g0.compose(SE3d::computeExp(xi));
+    const SE3d g1 = g0.compose(SE3d::exp(xi));
 
     BezierSE3<double> curve({g0, g1});
     const auto samples = curve.sample(10);
@@ -352,9 +352,9 @@ TEST(BezierSE3Test, SampleCountIsCorrect) {
 }
 
 TEST(BezierSE3Test, ArcLengthPositive) {
-    const SE3d g0 = SE3d::computeIdentity();
+    const SE3d g0 = SE3d::Identity();
     EigVec6d xi; xi << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0;
-    const SE3d g1 = g0.compose(SE3d::computeExp(xi));
+    const SE3d g1 = g0.compose(SE3d::exp(xi));
     BezierSE3<double> curve({g0, g1});
     EXPECT_GT(curve.arcLength(50), 0.0);
 }
@@ -369,7 +369,7 @@ protected:
     using CovMatrix = Eigen::Matrix<double, 6, 6>;
 
     Estimator estimator;
-    SE3d identity = SE3d::computeIdentity();
+    SE3d identity = SE3d::Identity();
     CovMatrix I6  = CovMatrix::Identity();
 
     void SetUp() override {
@@ -424,7 +424,7 @@ TEST_F(BeamStateEstimatorTest, UpdateWithExactMeasurementZeroInnovation) {
         << "update() with exact measurement should not increase covariance";
 
     // Mean should not change (r = 0 → no correction)
-    const auto err = mean_before.computeInverse()
+    const auto err = mean_before.inverse()
                          .compose(estimator.getEstimate().getMean()).log();
     EXPECT_LT(err.norm(), 1e-10) << "Mean should be unchanged when innovation is zero";
 }
@@ -456,7 +456,7 @@ TEST_F(BeamStateEstimatorTest, ConfidenceEqualsCovarianceTrace) {
 // ═════════════════════════════════════════════════════════════════════════════
 
 TEST(UncertaintyPropagatorTest, PropagateAlongRodSizeN1) {
-    const SE3d base = SE3d::computeIdentity();
+    const SE3d base = SE3d::Identity();
     GaussianSE3d base_g(base, Eigen::Matrix<double,6,6>::Zero());
 
     constexpr int N = 3;
@@ -472,7 +472,7 @@ TEST(UncertaintyPropagatorTest, PropagateAlongRodSizeN1) {
 }
 
 TEST(UncertaintyPropagatorTest, CovarianceGrowsFromBaseToTip) {
-    const SE3d base = SE3d::computeIdentity();
+    const SE3d base = SE3d::Identity();
     GaussianSE3d base_g(base, Eigen::Matrix<double,6,6>::Zero());
 
     constexpr int N = 5;
@@ -495,7 +495,7 @@ TEST(UncertaintyPropagatorTest, CovarianceGrowsFromBaseToTip) {
 }
 
 TEST(UncertaintyPropagatorTest, ZeroNoiseLeavesZeroCovariance) {
-    const SE3d base = SE3d::computeIdentity();
+    const SE3d base = SE3d::Identity();
     GaussianSE3d base_g(base, Eigen::Matrix<double,6,6>::Zero());
 
     PropagatorD::Section sec;
@@ -509,7 +509,7 @@ TEST(UncertaintyPropagatorTest, ZeroNoiseLeavesZeroCovariance) {
 }
 
 TEST(UncertaintyPropagatorTest, TipConfidenceRadiiPositive) {
-    GaussianSE3d g(SE3d::computeIdentity(), 1e-2 * EigMat6d::Identity());
+    GaussianSE3d g(SE3d::Identity(), 1e-2 * EigMat6d::Identity());
     const auto radii = PropagatorD::tipConfidenceRadii(g);
     EXPECT_EQ(radii.size(), 3);
     for (int i = 0; i < 3; ++i)

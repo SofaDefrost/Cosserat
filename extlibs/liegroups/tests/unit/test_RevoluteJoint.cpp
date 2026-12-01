@@ -152,7 +152,7 @@ TEST(RevoluteJointTest, ChildBodyTwistMatchesFiniteDifference) {
     const double q0 = 0.4, qdot = 1.3, h = 1e-6;
 
     auto childAt = [&](double t) {
-        return joint.childPose(parent0 * SE3d::computeExp(t * Vp), q0 + qdot * t);
+        return joint.childPose(parent0 * SE3d::exp(t * Vp), q0 + qdot * t);
     };
     const Vec6 fd = (childAt(-h).inverse() * childAt(h)).log() / (2 * h);
     EXPECT_LT((fd - joint.childBodyTwist(Vp, q0, qdot)).norm(), 1e-6);

@@ -120,7 +120,7 @@ public:
 
         // ── Covariance propagation ───────────────────────────────────────────
         // 1. Transport of existing pose uncertainty
-        const Matrix6 Ad_g_inv = g.computeAdjoint().inverse();
+        const Matrix6 Ad_g_inv = g.adjoint().inverse();
         const typename GaussianSE3::CovarianceMatrix& Sigma_k = prior.getCovariance();
         const typename GaussianSE3::CovarianceMatrix transport =
             Ad_g_inv * Sigma_k * Ad_g_inv.transpose();

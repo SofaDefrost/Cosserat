@@ -5,7 +5,7 @@
 //     T_child(q) = T_parent * Exp(q * xi) * T_rest
 //
 // where xi = [axis ; -axis x pivot] is the unit screw of the hinge (angular part
-// first, same [phi, rho] layout as SE3::computeExp) expressed in the parent frame,
+// first, same [phi, rho] layout as SE3::exp) expressed in the parent frame,
 // and T_rest is the pose of the child frame in the parent frame at q = 0.
 // The single relative degree of freedom is the joint angle q.
 
@@ -63,7 +63,7 @@ namespace sofa::component::cosserat::liegroups {
 		const TangentVector &screw() const { return m_screw; }
 
 		/// Pose of the child frame in the parent frame for joint angle @p q: Exp(q ξ) · T_rest.
-		SE3Type relativePose(Scalar q) const { return SE3Type::computeExp(q * m_screw) * m_restPose; }
+                SE3Type relativePose(Scalar q) const { return SE3Type::exp(q * m_screw) * m_restPose; }
 
 		/// Forward kinematics: world pose of the child given the parent's world pose and q.
 		SE3Type childPose(const SE3Type &parentPose, Scalar q) const { return parentPose * relativePose(q); }

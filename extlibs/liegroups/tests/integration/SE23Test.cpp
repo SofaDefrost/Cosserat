@@ -68,7 +68,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 
 	/**
 	 * @brief Tests the identity element of the SE23 group.
-	 * Verifies that the `computeIdentity()` method returns an SE23 element with identity pose and zero velocity.
+         * Verifies that the `Identity()` method returns an SE23 element with identity pose and zero velocity.
 	 */
 	TYPED_TEST(SE23Test, Identity) {
 		using SE23 = typename TestFixture::SE23;
@@ -76,7 +76,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector3 = typename TestFixture::Vector3;
 
         SE23 identity = SE23::Identity();
-        EXPECT_TRUE(identity.pose().isApprox(SE3<Scalar>::computeIdentity(), this->eps));
+        EXPECT_TRUE(identity.pose().isApprox(SE3<Scalar>::Identity(), this->eps));
 		EXPECT_TRUE(identity.velocity().isApprox(Vector3::Zero(), this->eps));
 	}
 

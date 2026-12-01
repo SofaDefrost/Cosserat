@@ -58,7 +58,7 @@ TEST(BundleAudit, AdjointIsBlockDiagonalAndActOffsetsFollowActionDim) {
 	a << xa, 0.5, 0.25;
 	const PoseAndJoints g = PoseAndJoints::exp(a);
 	const auto Ad = g.adjoint();
-	EXPECT_LT((Ad.block<6, 6>(0, 0) - SE3d::exp(xa).computeAdjoint()).cwiseAbs().maxCoeff(), 1e-14);
+        EXPECT_LT((Ad.block<6, 6>(0, 0) - SE3d::exp(xa).adjoint()).cwiseAbs().maxCoeff(), 1e-14);
 	EXPECT_LT((Ad.block<2, 2>(6, 6) - Eigen::Matrix2d::Identity()).cwiseAbs().maxCoeff(), 1e-15);
 	const double offBlocks = Ad.block<6, 2>(0, 6).cwiseAbs().maxCoeff() + Ad.block<2, 6>(6, 0).cwiseAbs().maxCoeff();
 	EXPECT_LT(offBlocks, 1e-15);
@@ -90,7 +90,7 @@ TEST(BundleAudit, JacobiansAndBchUseTheBlockDiagonalAlgebra) {
 	PoseAndJoints::TangentVector a;
 	a << xa, 0.5, 0.25;
 	const auto Jl = PoseAndJoints::leftJacobian(a);
-	EXPECT_LT((Jl.block<6, 6>(0, 0) - SE3d::computeLeftJacobian(xa)).cwiseAbs().maxCoeff(), 1e-13);
+        EXPECT_LT((Jl.block<6, 6>(0, 0) - SE3d::leftJacobian(xa)).cwiseAbs().maxCoeff(), 1e-13);
 	EXPECT_LT((Jl.block<2, 2>(6, 6) - Eigen::Matrix2d::Identity()).cwiseAbs().maxCoeff(), 1e-15);
 	PoseAndJoints::TangentVector b = a * 0.02, c = a.reverse() * 0.02;
 	const auto ref = (PoseAndJoints::exp(b) * PoseAndJoints::exp(c)).log();

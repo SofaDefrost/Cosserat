@@ -76,28 +76,23 @@ namespace sofa::component::cosserat::liegroups {
 		 */
 		explicit SO3(const Matrix &mat) : m_quat(Quaternion(mat).normalized()) {}
 
-		/**
-		 * @brief Group composition (rotation composition).
-		 * @param other The other SO3 rotation.
-		 * @return The composed SO3 rotation.
-		 */
-		SO3 operator*(const SO3 &other) const noexcept { return SO3(m_quat * other.m_quat); }
+        private:
+                friend Base;
+                /**
+                 * @brief Composes this rotation with another.
+                 * @param other The other SO3 rotation.
+                 * @return The composed SO3 rotation.
+                 */
+                SO3 computeCompose(const SO3 &other) const noexcept { return SO3(m_quat * other.m_quat); }
 
-		/**
-		 * @brief Composes this rotation with another.
-		 * @param other The other SO3 rotation.
-		 * @return The composed SO3 rotation.
-		 */
-		SO3 computeCompose(const SO3 &other) const noexcept { return SO3(m_quat * other.m_quat); }
+                /**
+                 * @brief Computes the inverse element (opposite rotation).
+                 * This is a CRTP-required method.
+                 * @return The inverse SO3 rotation.
+                 */
+                SO3 computeInverse() const { return SO3(m_quat.conjugate()); }
 
-		/**
-		 * @brief Computes the inverse element (opposite rotation).
-		 * This is a CRTP-required method.
-		 * @return The inverse SO3 rotation.
-		 */
-		SO3 computeInverse() const { return SO3(m_quat.conjugate()); }
 
-	public:
 		/**
 		 * @brief Computes the exponential map from Lie algebra so(3) to SO(3).
 		 * This is a CRTP-required method.
@@ -201,6 +196,54 @@ namespace sofa::component::cosserat::liegroups {
 			return SO3(q);
 		}
 
+                /**
+                 * @brief Adjoint representation of Lie algebra element.
+                 * This is a CRTP-required method (used by LieGroup::ad).
+                 * @param v Element of the Lie algebra in vector form.
+                 * @return Matrix representing the adjoint action.
+                 */
+                static AdjointMatrix computeAd(const TangentVector &v);
+
+                        /// SO(3) Jacobians of the exponential map (Solà et al. 2021, eq. 143-144).
+                        /// CRTP hooks used by LieGroup::leftJacobian / rightJacobian / *Inverse.
+                static AdjointMatrix computeRightJacobian(const TangentVector &omega) noexcept;
+                static AdjointMatrix computeLeftJacobian(const TangentVector &omega) noexcept;
+                static AdjointMatrix computeRightJacobianInverse(const TangentVector &omega) noexcept;
+                static AdjointMatrix computeLeftJacobianInverse(const TangentVector &omega) noexcept;
+
+                /**
+                 * @brief Convert vector to skew-symmetric matrix (hat operator).
+                 * @param v Vector in ℝ³.
+                 * @return 3x3 skew-symmetric matrix.
+                 */
+                static Matrix computeHat(const TangentVector &v) noexcept {
+                    Matrix Omega;
+                    Omega << 0, -v[2], v[1], v[2], 0, -v[0], -v[1], v[0], 0;
+                    return Omega;
+                }
+
+                /**
+                 * @brief Convert skew-symmetric matrix to vector (vee operator).
+                 * @param Omega 3x3 skew-symmetric matrix.
+                 * @return Vector in ℝ³.
+                 */
+                static TangentVector computeVee(const Matrix &Omega) noexcept {
+                    return TangentVector(Omega(2, 1), Omega(0, 2), Omega(1, 0));
+                }
+
+                /**
+                 * @brief Print the SO3 element to an output stream.
+                 * This method is required by the LieGroup CRTP interface.
+                 * @param os Output stream to write to.
+                 * @return Reference to the output stream.
+                 */
+                std::ostream &print(std::ostream &os) const {
+                    os << "SO3(quat=[" << m_quat.w() << ", " << m_quat.x() << ", " << m_quat.y() << ", " << m_quat.z() << "])";
+                    return os;
+                }
+
+
+               public:
 		/**
 		 * @brief Get the dimension of the Lie algebra (3 for SO(3)).
 		 * @return The dimension of the Lie algebra.
@@ -250,23 +293,7 @@ namespace sofa::component::cosserat::liegroups {
 		 */
 		AdjointMatrix dlog() const;
 
-	/**
-	 * @brief Adjoint representation of Lie algebra element.
-	 * This is a CRTP-required method (used by LieGroup::ad).
-	 * @param v Element of the Lie algebra in vector form.
-	 * @return Matrix representing the adjoint action.
-	 */
-	static AdjointMatrix computeAd(const TangentVector &v);
-
-	/// SO(3) Jacobians of the exponential map (Solà et al. 2021, eq. 143-144).
-	/// CRTP hooks used by LieGroup::leftJacobian / rightJacobian / *Inverse.
-	static AdjointMatrix computeRightJacobian(const TangentVector &omega) noexcept;
-	static AdjointMatrix computeLeftJacobian(const TangentVector &omega) noexcept;
-	static AdjointMatrix computeRightJacobianInverse(const TangentVector &omega) noexcept;
-	static AdjointMatrix computeLeftJacobianInverse(const TangentVector &omega) noexcept;
-
-	// ========== NEW: Differentiation Jacobians ==========
-
+       public:
 	/**
 	 * @brief Compute the Jacobian of group composition.
 	 * 
@@ -345,6 +372,8 @@ namespace sofa::component::cosserat::liegroups {
 	Matrix actionJacobianPoint([[maybe_unused]] const Vector &point) const noexcept {
 		return matrix();
 	}
+
+    public:
 		/**
 		 * @brief Get the rotation matrix representation.
 		 * @return The 3x3 rotation matrix.
@@ -363,36 +392,6 @@ namespace sofa::component::cosserat::liegroups {
 		 */
 		Eigen::AngleAxis<Scalar> angleAxis() const { return Eigen::AngleAxis<Scalar>(m_quat); }
 
-		/**
-		 * @brief Convert vector to skew-symmetric matrix (hat operator).
-		 * @param v Vector in ℝ³.
-		 * @return 3x3 skew-symmetric matrix.
-		 */
-		static Matrix computeHat(const TangentVector &v) noexcept {
-			Matrix Omega;
-			Omega << 0, -v[2], v[1], v[2], 0, -v[0], -v[1], v[0], 0;
-			return Omega;
-		}
-
-		/**
-		 * @brief Convert skew-symmetric matrix to vector (vee operator).
-		 * @param Omega 3x3 skew-symmetric matrix.
-		 * @return Vector in ℝ³.
-		 */
-		static TangentVector computeVee(const Matrix &Omega) noexcept {
-			return TangentVector(Omega(2, 1), Omega(0, 2), Omega(1, 0));
-		}
-
-		/**
-		 * @brief Print the SO3 element to an output stream.
-		 * This method is required by the LieGroup CRTP interface.
-		 * @param os Output stream to write to.
-		 * @return Reference to the output stream.
-		 */
-		std::ostream &print(std::ostream &os) const {
-			os << "SO3(quat=[" << m_quat.w() << ", " << m_quat.x() << ", " << m_quat.y() << ", " << m_quat.z() << "])";
-			return os;
-		}
 		/**
 		 * @brief Exponential map using Cosserat-style Taylor expansion.
 		 * This method uses a 3rd-order Taylor expansion similar to Cosserat rod theory.

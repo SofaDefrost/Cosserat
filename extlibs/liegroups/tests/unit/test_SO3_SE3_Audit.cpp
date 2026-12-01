@@ -54,7 +54,7 @@ TEST(SO3SE3Audit, IsApproxDefaultToleranceStillDiscriminates) {
 	EXPECT_TRUE(g.isApprox(g));
 }
 
-// computeRandom drew a uniform angle in [-pi, pi] about a random axis: not the Haar measure
+// Random drew a uniform angle in [-pi, pi] about a random axis: not the Haar measure
 // (rotations cluster around the identity). For Haar, the angle has density (1 - cos t)/pi on
 // [0, pi]: mean pi/2 + 2/pi = 2.2074 (the old generator gave 1.5714) and E[trace R] = 0
 // (the old one gave 1).
@@ -63,10 +63,10 @@ TEST(SO3SE3Audit, RandomRotationsAreHaarDistributed) {
 	const int n = 100000;
 	double meanAngle = 0, meanTrace = 0, meanAngleSE3 = 0, meanTraceSE3 = 0;
 	for (int i = 0; i < n; ++i) {
-		const SO3d r = SO3d::computeRandom(rng);
+                const SO3d r = SO3d::Random(rng);
 		meanAngle += r.distance(SO3d::Identity()); // geodesic angle in [0, pi]
 		meanTrace += r.matrix().trace();
-		const SO3d rs = SE3d::computeRandom(rng).rotation();
+                const SO3d rs = SE3d::Random(rng).rotation();
 		meanAngleSE3 += rs.distance(SO3d::Identity());
 		meanTraceSE3 += rs.matrix().trace();
 	}
@@ -183,8 +183,8 @@ void checkInterpolation(const G &a, const G &b) {
 TEST(SO3SE3Audit, InterpolateClampsAndFollowsTheGeodesicInEveryGroup) {
 	std::mt19937_64 rng(11);
 	for (int i = 0; i < 20; ++i) {
-		checkInterpolation(SO3d::computeRandom(rng), SO3d::computeRandom(rng));
-		checkInterpolation(SE3d::computeRandom(rng), SE3d::computeRandom(rng));
-		checkInterpolation(SE2d::computeRandom(rng), SE2d::computeRandom(rng));
+                checkInterpolation(SO3d::Random(rng), SO3d::Random(rng));
+                checkInterpolation(SE3d::Random(rng), SE3d::Random(rng));
+                checkInterpolation(SE2d::Random(rng), SE2d::Random(rng));
 	}
 }

@@ -49,7 +49,7 @@ namespace sofa::component::cosserat::liegroups {
 			TangentVector xi;
 			xi.template head<3>() = w;
 			xi.template tail<3>() = -w.cross(m_pivot);
-			return SE3Type::computeExp(xi) * m_restPose;
+                        return SE3Type::exp(xi) * m_restPose;
 		}
 
 		/// World pose of the child.
@@ -107,7 +107,7 @@ namespace sofa::component::cosserat::liegroups {
 
 		/// Pose of the child frame in the parent frame.
 		SE3Type relativePose(const Vector2 &q) const {
-			return SE3Type::computeExp(q[0] * m_screw1) * SE3Type::computeExp(q[1] * m_screw2) * m_restPose;
+                        return SE3Type::exp(q[0] * m_screw1) * SE3Type::exp(q[1] * m_screw2) * m_restPose;
 		}
 
 		/// World pose of the child.

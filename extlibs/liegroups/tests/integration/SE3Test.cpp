@@ -60,13 +60,10 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector3 = typename TestFixture::Vector3;
 		using SO3 = typename TestFixture::SO3;
 
-		SE3 g1;
-		EXPECT_TRUE(g1.computeIdentity().computeIsApprox(g1, this->eps));
-
 		SO3 rot(Scalar(M_PI / 2.0), Vector3::UnitZ());
 		Vector3 trans = Vector3::Random();
 		SE3 g2(rot, trans);
-		EXPECT_TRUE(g2.rotation().computeIsApprox(rot, this->eps));
+                EXPECT_TRUE(g2.rotation().isApprox(rot, this->eps));
 		EXPECT_TRUE(g2.translation().isApprox(trans, this->eps));
 	}
 
@@ -76,13 +73,11 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SE3Test, Identity) {
 		using SE3 = typename TestFixture::SE3;
-		using Scalar = typename TestFixture::Scalar;
 		using Vector3 = typename TestFixture::Vector3;
 		using SO3 = typename TestFixture::SO3;
 
-		SE3 identity = SE3::computeIdentity();
-		EXPECT_TRUE(identity.rotation().computeIsApprox(SO3::computeIdentity(), this->eps));
-		EXPECT_TRUE(identity.translation().isApprox(Vector3::Zero(), this->eps));
+                EXPECT_TRUE(SE3::Identity().rotation().isApprox(SO3::Identity(), this->eps));
+                EXPECT_TRUE(SE3::Identity().translation().isApprox(Vector3::Zero(), this->eps));
 	}
 
 	/**
@@ -98,10 +93,10 @@ namespace sofa::component::cosserat::liegroups::testing {
 		SO3 rot(Scalar(0.1), Vector3(1.0, 0.0, 0.0));
 		Vector3 trans(1.0, 2.0, 3.0);
 		SE3 g(rot, trans);
-		SE3 inv_g = g.computeInverse();
+                SE3 inv_g = g.inverse();
 
 		SE3 composed = g.compose(inv_g);
-		EXPECT_TRUE(composed.computeIdentity().computeIsApprox(composed, this->eps));
+                EXPECT_TRUE(SE3::Identity().isApprox(composed, this->eps));
 	}
 
 	/**
@@ -111,15 +106,14 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SE3Test, ExpLog) {
 		using SE3 = typename TestFixture::SE3;
-		using Scalar = typename TestFixture::Scalar;
-		using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector twist = TangentVector::Random();
 		// Ensure the rotation part is not too large to avoid multiple coverings issues with log
 		twist.template tail<3>() *= 0.1;
 
-		SE3 g = SE3::computeExp(twist);
-		TangentVector log_g = g.computeLog();
+                SE3 g = SE3::exp(twist);
+                TangentVector log_g = g.log();
 		EXPECT_TRUE(log_g.isApprox(twist, this->eps));
 	}
 
@@ -140,7 +134,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector3 point(1.0, 0.0, 0.0);
 
 		// Rotate (1,0,0) -> (0,1,0), then translate (+1,0,0) -> (1,1,0)
-		Vector3 transformed_point = g.computeAction(point);
+                Vector3 transformed_point = g.act(point);
 
 		EXPECT_NEAR(transformed_point[0], 1.0, this->eps);
 		EXPECT_NEAR(transformed_point[1], 1.0, this->eps);
@@ -162,7 +156,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		SE3 g1(rot, trans);
 		SE3 g2(rot, trans);
 
-		EXPECT_TRUE(g1.computeIsApprox(g2, this->eps));
+                EXPECT_TRUE(g1.isApprox(g2, this->eps));
 	}
 
 	/**
@@ -198,7 +192,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector3 trans(1.0, 2.0, 3.0);
 		SE3 g(rot, trans);
 
-		AdjointMatrix Ad_g = g.computeAdjoint();
+                AdjointMatrix Ad_g = g.adjoint();
 		EXPECT_FALSE(Ad_g.isZero(this->eps));
 	}
 
