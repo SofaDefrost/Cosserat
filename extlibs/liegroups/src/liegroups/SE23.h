@@ -111,7 +111,19 @@ namespace sofa::component::cosserat::liegroups {
 			return T;
 		}
 
-		// Required CRTP methods:
+                /**
+                 * @brief Prints the SE23 element to an output stream.
+                 * @param os The output stream.
+                 * @return The output stream.
+                 */
+                std::ostream &print(std::ostream &os) const {
+                    os << "SE23(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ")";
+                    return os;
+                }
+
+private:
+        friend Base;
+
 		/**
 		 * @brief Computes the identity element of the SE23 group.
 		 * @return The identity SE23 element.
@@ -295,16 +307,6 @@ namespace sofa::component::cosserat::liegroups {
 		template<typename Generator>
 		static SE23<Scalar> computeRandom(Generator &gen) {
 			return SE23(SE3<Scalar>::computeRandom(gen), Types<Scalar>::template randomVector<3>(gen));
-		}
-
-		/**
-		 * @brief Prints the SE23 element to an output stream.
-		 * @param os The output stream.
-		 * @return The output stream.
-		 */
-		std::ostream &print(std::ostream &os) const {
-			os << "SE23(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ")";
-			return os;
 		}
 
 		/**

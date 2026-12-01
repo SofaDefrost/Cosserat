@@ -22,7 +22,7 @@ template<typename G>
 int roundTripFailures(std::mt19937_64 &rng, int n) {
 	int fails = 0;
 	for (int i = 0; i < n; ++i) {
-		const G a = G::computeRandom(rng), b = G::computeRandom(rng);
+                const G a = G::Random(rng), b = G::Random(rng);
 		// (a b) b^-1 == a up to rounding: the default tolerance must accept it.
 		if (!((a * b) * b.inverse()).isApprox(a))
 			++fails;
