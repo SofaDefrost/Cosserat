@@ -1,6 +1,3 @@
-// This file defines the SGal3 (Special Galilean group in 3D) class, which
-// represents Galilean transformations.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,16 +15,12 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
 #pragma once
 
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
-#include <random>
 #include "LieGroupBase.h" // Then the base class interface
-#include "LieGroupBase.inl" // Then the base class interface
 #include "SE3.h" // Then other dependencies
-#include "SO2.h" // Then other dependencies
 #include "Types.h" // Then our type system
 
 namespace sofa::component::cosserat::liegroups {

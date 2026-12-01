@@ -1,6 +1,3 @@
-// This file defines the SO2 (Special Orthogonal group in 2D) class,
-// representing 2D rotations.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,14 +15,10 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
-// #ifndef SOFA_COMPONENT_COSSERAT_LIEGROUPS_SO2_H
-// #define SOFA_COMPONENT_COSSERAT_LIEGROUPS_SO2_H
 #pragma once
 
 #include <cmath>
 #include "LieGroupBase.h" // Then the base class interface
-#include "LieGroupBase.inl" // Then the base class interface
 #include "Types.h" // Then our type system
 
 namespace sofa::component::cosserat::liegroups {
@@ -309,5 +302,3 @@ namespace sofa::component::cosserat::liegroups {
 	}
 
 } // namespace sofa::component::cosserat::liegroups
-
-// #endif // SOFA_COMPONENT_COSSERAT_LIEGROUPS_SO2_H

@@ -18,9 +18,6 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
-// #ifndef SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE3_INL
-// #define SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE3_INL
 #pragma once
 
 #include "SE3.h"
@@ -126,4 +123,3 @@ namespace sofa::component::cosserat::liegroups {
 
 } // namespace sofa::component::cosserat::liegroups
 
-// #endif // SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE3_INL

@@ -1,6 +1,3 @@
-// This file defines the Bundle class, which implements a product manifold of
-// multiple Lie groups.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -19,21 +16,14 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
 
-#pragma once
-
-#include <array>
 #include <iostream>
-#include <random>
 #include <tuple>
 #include <type_traits>
 #include "LieGroupBase.h"
-#include "LieGroupBase.inl"
 #include "RealSpace.h"
 #include "SE2.h"
 #include "SE3.h"
-#include "SO2.h"
 #include "Types.h"
-// RealSpace.h is already included above
 
 namespace sofa::component::cosserat::liegroups {
 

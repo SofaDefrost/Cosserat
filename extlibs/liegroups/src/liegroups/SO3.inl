@@ -1,6 +1,3 @@
-// This file contains the implementation details for the SO3 (Special Orthogonal
-// group in 3D) class.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,8 +15,9 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/>.        *
  ******************************************************************************/
-
 #pragma once
+
+#include <liegroups/SO3.h>
 
 namespace sofa::component::cosserat::liegroups {
 

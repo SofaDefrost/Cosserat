@@ -1,6 +1,3 @@
-// This file defines the base class template for all Lie group implementations,
-// using the Curiously Recurring Template Pattern (CRTP).
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,16 +15,11 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/>.        *
  ******************************************************************************/
-
 #pragma once
 
-#include <array>
 #include <concepts>
 #include <iostream>
-#include <memory>
-#include <random>
 #include <stdexcept>
-#include <tuple>
 #include <type_traits>
 #include "Types.h"
 
@@ -628,5 +620,5 @@ namespace sofa::component::cosserat::liegroups {
 
 } // namespace sofa::component::cosserat::liegroups
 
-// #endif // SOFA_COMPONENT_COSSERAT_LIEGROUPS_LIEGROUPBASE_H
+#include "LieGroupBase.inl"
 
