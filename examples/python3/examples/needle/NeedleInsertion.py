@@ -73,7 +73,7 @@ def createScene(rootNode):
     gelNode = cubeNode.getChild('gelNode')
     # FEM constraint points
     constraintPointNode = addConstraintPoint(
-        gelNode, slidingPoint.getLinkPath())
+        gelNode, f'{slidingPoint.getPathName()}/slidingPointMO')
 
     # @info : This is the constraint point that will be used to compute the distance between the needle and the volume
     conttactL = rootNode.addObject('ContactListener', name="contactListener",
