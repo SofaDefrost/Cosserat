@@ -48,7 +48,7 @@ TEST(BundleAudit, ExpLogAndCompositionActComponentWise) {
 	EXPECT_LT((prod.get<1>().log() - (R2::TangentVector(0.3, -0.7) + R2::TangentVector(-1.1, 0.2))).norm(), 1e-15);
 	EXPECT_TRUE((ga * ga.inverse()).isApprox(PoseAndJoints(), 1e-13));
 	// generic plus / minus of the base class work through the hooks
-	EXPECT_LT((ga.minus(prod) - gb.log()).cwiseAbs().maxCoeff(), 1e-12);
+    EXPECT_LT(((ga - prod) - gb.log()).cwiseAbs().maxCoeff(), 1e-12);
 }
 
 TEST(BundleAudit, AdjointIsBlockDiagonalAndActOffsetsFollowActionDim) {
