@@ -76,7 +76,7 @@ namespace sofa::component::cosserat::liegroups {
 	 *    it, i.e. recurse forever (this is how SO3::computeAd -> ad -> computeAd looped).
 	 *  - callers (plugin, tests of the maths) should use the public API; the hooks are public only for backward
 	 *    compatibility (cosserat_shell still calls SO3::computeHat, SO3::computeRightJacobian and SE3::computeAdjoint,
-	 *    equivalents: hat, rightJacobian, adjoint()). They can become protected (with `friend LieGroupBase`) once
+         *    equivalents: hat, rightJacobian, adjoint()). They can become protected (with `friend LieGroup`) once
 	 *    those callers are migrated.
 	 *  - groups must not redeclare a public wrapper (exp, log, inverse...): it would hide the base one for nothing.
 	 *    Specialised distance/interpolate (SO3, SE3, SE2, SGal3) are the legitimate exceptions.
@@ -91,7 +91,7 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim = _Dim, int _ActionDim = _Dim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	class LieGroupBase {
+        class LieGroup {
 	public:
 		// Type aliases for scalar and types
 		using Scalar = _Scalar;
@@ -125,14 +125,14 @@ namespace sofa::component::cosserat::liegroups {
 		 * @brief Protected constructor to prevent direct instantiation
 		 * Only derived classes can construct this base
 		 */
-		LieGroupBase() = default;
+                LieGroup() = default;
 
 	public:
 		// Rule of 5 - modern C++ best practices
-		LieGroupBase(const LieGroupBase &) = default;
-		LieGroupBase(LieGroupBase &&) noexcept = default;
-		LieGroupBase &operator=(const LieGroupBase &) = default;
-		LieGroupBase &operator=(LieGroupBase &&) noexcept = default;
+                LieGroup(const LieGroup &) = default;
+                LieGroup(LieGroup &&) noexcept = default;
+                LieGroup &operator=(const LieGroup &) = default;
+                LieGroup &operator=(LieGroup &&) noexcept = default;
 
 		/**
 		 * @brief Access to the derived object (const version)
@@ -534,7 +534,7 @@ namespace sofa::component::cosserat::liegroups {
 		/**
 		 * @brief Stream output operator
 		 */
-		friend std::ostream &operator<<(std::ostream &os, const LieGroupBase &g) { return g.derived().print(os); }
+                friend std::ostream &operator<<(std::ostream &os, const LieGroup &g) { return g.derived().print(os); }
 
 		/**
 		 * @brief Get type information string for debugging
@@ -575,7 +575,7 @@ namespace sofa::component::cosserat::liegroups {
 		/**
 		 * @brief Left Jacobian of exp as a function of the matrix ad: sum_k ad^k / (k+1)!
 		 * (pass -ad for the right one). Fallback used by leftJacobian() & co. for groups that do
-		 * not provide closed forms (SO2, SE2, RealSpace, SE_2(3), ...): the series converges like
+                 * not provide closed forms (SO2, SE2, Rn, SE_2(3), ...): the series converges like
 		 * exp, so it needs no small-angle branch; the inverse is the matrix inverse.
 		 */
 		[[nodiscard]] static AdjointMatrix jacobianFromAd(const AdjointMatrix &ad) noexcept {
@@ -607,18 +607,12 @@ namespace sofa::component::cosserat::liegroups {
 	struct is_lie_group : std::false_type {};
 
 	template<typename Derived, FloatingPoint Scalar, int Dim, int AlgDim, int ActDim>
-	struct is_lie_group<LieGroupBase<Derived, Scalar, Dim, AlgDim, ActDim>> : std::true_type {};
+        struct is_lie_group<LieGroup<Derived, Scalar, Dim, AlgDim, ActDim>> : std::true_type {};
 
 	template<typename T>
 	inline constexpr bool is_lie_group_v = is_lie_group<T>::value;
 
-	/**
-	 * @brief Concept to check if a type is a Lie group
-	 */
-	template<typename T>
-	concept LieGroup = is_lie_group_v<T>;
-
 } // namespace sofa::component::cosserat::liegroups
 
-#include "LieGroupBase.inl"
+#include "LieGroup.inl"
 

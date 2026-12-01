@@ -19,7 +19,7 @@
 
 #include <cmath>
 #include <random>
-#include "LieGroupBase.h"
+#include "LieGroup.h"
 #include "SO2.h"
 #include "Types.h"
 #include "liegroups/SO3.inl"
@@ -46,9 +46,9 @@ namespace sofa::component::cosserat::liegroups {
 	 * @tparam _Dim The dimension of the ambient space (fixed at 3 for SE(2))
 	 */
 	template<typename _Scalar>
-	class SE2 : public LieGroupBase<SE2<_Scalar>, _Scalar, 3, 3, 2> {
+	class SE2 : public LieGroup<SE2<_Scalar>, _Scalar, 3, 3, 2> {
 	public:
-		using Base = LieGroupBase<SE2<_Scalar>, _Scalar, 3, 3, 2>;
+		using Base = LieGroup<SE2<_Scalar>, _Scalar, 3, 3, 2>;
 		using Scalar = typename Base::Scalar;
 		using Vector = typename Base::Vector;
 		using Matrix = typename Base::Matrix;
@@ -167,7 +167,7 @@ namespace sofa::component::cosserat::liegroups {
 			return *this;
 		}
 
-		// interpolate(other, t): LieGroupBase::interpolate, the geodesic g exp(t log(g^-1 h)). (SE2 used to
+		// interpolate(other, t): LieGroup::interpolate, the geodesic g exp(t log(g^-1 h)). (SE2 used to
 		// override it with SLERP(rotation) + LERP(translation), which is not the geodesic nor an
 		// interpolation of the group.)
 

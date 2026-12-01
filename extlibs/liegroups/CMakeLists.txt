@@ -6,8 +6,8 @@ find_package(Eigen3 REQUIRED)
 
 set(HEADER_FILES
   src/liegroups/Types.h
-  src/liegroups/LieGroupBase.h
-  src/liegroups/RealSpace.h
+  src/liegroups/LieGroup.h
+  src/liegroups/Rn.h
   src/liegroups/SO2.h
   src/liegroups/SE2.h
   src/liegroups/SO3.h
@@ -15,7 +15,7 @@ set(HEADER_FILES
   src/liegroups/SE23.h
   src/liegroups/SGal3.h
   src/liegroups/Bundle.h
-  src/liegroups/LieGroupBase.inl
+  src/liegroups/LieGroup.inl
   src/liegroups/SO3.inl
   src/liegroups/SE3.inl
   src/liegroups/SE23.inl
