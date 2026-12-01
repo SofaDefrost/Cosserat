@@ -1,6 +1,3 @@
-// This file contains the implementation details for the SE23 (extended Special
-// Euclidean group in 3D) class.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,10 +15,7 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
-#ifndef SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE23_INL
-#define SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE23_INL
-
+#pragma once
 #include "SE23.h"
 
 namespace sofa::component::cosserat::liegroups {
@@ -96,5 +90,3 @@ namespace sofa::component::cosserat::liegroups {
 	// The two-argument SE23::BCH that used to be defined here was never declared in the class.
 
 } // namespace sofa::component::cosserat::liegroups
-
-#endif // SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE23_INL

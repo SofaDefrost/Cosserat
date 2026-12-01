@@ -1,6 +1,3 @@
-// This file defines the SE23 (extended Special Euclidean group in 3D) class,
-// representing rigid body transformations with linear velocity in 3D space.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,15 +15,10 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
-// #ifndef SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE22_H
-// #define SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE23_H
 #pragma once
 
 #include "LieGroupBase.h" // Then the base class interface
-#include "LieGroupBase.inl" // Then the base class interface
 #include "SE3.h" // Then the base class interface
-// #include <eigen3/Eigen/Geometry.h>
 
 namespace sofa::component::cosserat::liegroups {
 
@@ -344,5 +336,3 @@ namespace sofa::component::cosserat::liegroups {
 // Out-of-line free functions (operator/, Euler conversions, interpolate).
 #include "SE23.inl"
 
-
-// #endif // SOFA_COMPONENT_COSSERAT_LIEGROUPS_SE23_H

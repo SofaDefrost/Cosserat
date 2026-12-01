@@ -1,6 +1,3 @@
-// This file contains the implementation details for the SGal3 (Special Galilean
-// group in 3D) class.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,9 +15,6 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
-// #ifndef SOFA_COMPONENT_COSSERAT_LIEGROUPS_SGAL3_INL
-// #define SOFA_COMPONENT_COSSERAT_LIEGROUPS_SGAL3_INL
 #pragma once
 
 #include "SGal3.h"
@@ -79,5 +73,3 @@ namespace sofa::component::cosserat::liegroups {
 	// defined here, in a file nobody included, and with brackets that ignored the time terms.
 
 } // namespace sofa::component::cosserat::liegroups
-
-// #endif // SOFA_COMPONENT_COSSERAT_LIEGROUPS_SGAL3_INL

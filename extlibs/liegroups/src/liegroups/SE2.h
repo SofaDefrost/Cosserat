@@ -1,6 +1,3 @@
-// This file defines the SE2 (Special Euclidean group in 2D) class, representing
-// rigid body transformations in 2D space.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,16 +15,14 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
 #pragma once
 
 #include <cmath>
 #include <random>
 #include "LieGroupBase.h"
-#include "LieGroupBase.inl"
-#include "SO3.h" // detail::so3JacobianCoefficients (shared sin/cos series)
 #include "SO2.h"
 #include "Types.h"
+#include "liegroups/SO3.inl"
 
 namespace sofa::component::cosserat::liegroups {
 

@@ -1,6 +1,3 @@
-// This file defines the RealSpace class, which implements the Euclidean vector
-// space as a Lie group.
-
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture * (c) 2006
  *INRIA, USTL, UJF, CNRS, MGH                     *
@@ -18,22 +15,10 @@
  * You should have received a copy of the GNU Lesser General Public License    *
  * along with this program. If not, see <http://www.gnu.org/licenses/\>. *
  ******************************************************************************/
-
 #pragma once
-
-#include <array>
 #include <iostream>
-#include <random>
-#include <tuple>
-#include <type_traits>
 #include "LieGroupBase.h"
-#include "LieGroupBase.inl"
-#include "RealSpace.h"
-#include "SE2.h"
-#include "SE3.h"
-#include "SO2.h"
 #include "Types.h"
-// RealSpace.h is already included above
 
 namespace sofa::component::cosserat::liegroups {
 
@@ -52,7 +37,6 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename _Scalar, int _Dim>
 	class RealSpace : public LieGroupBase<RealSpace<_Scalar, _Dim>, _Scalar, _Dim, _Dim, _Dim>
-	//,public LieGroupOperations<RealSpace<_Scalar, _Dim>>
 	{
 	public:
 		using Base = LieGroupBase<RealSpace<_Scalar, _Dim>, _Scalar, _Dim, _Dim, _Dim>;

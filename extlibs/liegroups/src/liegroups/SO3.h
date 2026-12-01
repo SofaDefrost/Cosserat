@@ -19,7 +19,6 @@
 
 #include <Eigen/Geometry>
 #include "LieGroupBase.h"
-#include "LieGroupBase.inl"
 #include "Types.h"
 
 namespace sofa::component::cosserat::liegroups {
@@ -562,4 +561,3 @@ inline std::istream& operator>>(std::istream& is, SO3<Scalar>& R) {
 // Out-of-line definitions (distance, interpolate, BCH, dexp, dlog, Jacobians).
 #include "SO3.inl"
 
-// #endif // SOFA_COMPONENT_COSSERAT_LIEGROUPS_SO3_H
