@@ -59,6 +59,19 @@ namespace sofa::component::cosserat::liegroups {
 		 */
                 explicit Rn(const Vector &v) : m_data(v) {}
 
+
+                /**
+                 * @brief Computes the squared distance between the current Rn element
+                 * and another.
+                 * @param other The other Rn element.
+                 * @return The squared Euclidean distance between the underlying vectors.
+                 */
+                Scalar squaredDistance(const Rn &other) const { return (m_data - other.m_data).squaredNorm(); }
+
+        // CRTP implementations
+               private:
+                friend Base;
+
 		/**
                  * @brief Computes the inverse of the current Rn element.
                  * For Rn, the inverse is simply the negation of the vector.
@@ -209,15 +222,6 @@ namespace sofa::component::cosserat::liegroups {
 		void computeNormalize() {
                         // No normalization needed for Rn
 		}
-
-		/**
-                 * @brief Computes the squared distance between the current Rn element
-		 * and another.
-                 * @param other The other Rn element.
-		 * @return The squared Euclidean distance between the underlying vectors.
-		 */
-                Scalar squaredDistance(const Rn &other) const { return (m_data - other.m_data).squaredNorm(); }
-
 	private:
 		Vector m_data; ///< The underlying vector data
 	};

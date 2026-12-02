@@ -184,7 +184,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Scalar time = 1.0;
 		SGal3 g(pose, vel, time);
 		std::stringstream ss;
-		g.print(ss);
+                ss << g;
 		EXPECT_FALSE(ss.str().empty());
 	}
 
