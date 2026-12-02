@@ -336,30 +336,16 @@ namespace sofa::component::cosserat::liegroups {
 			   c3 * (Phi * NPhi2 + Phi2 * NPhi);
 	}
 
-        //TODO(dmarchal) This breaks the CRTP design... please fix.
-                /// ad_v = [[phi]x 0; [rho]x [phi]x] (see computeAd). Does not depend on this group element.
-        static AdjointMatrix ad(const TangentVector &v) { return computeAd(v); }
-
         /**
-         * @brief ad of the pure-translation generator [0 ; point]: [[0 0], [point]x 0]].
+         * @brief adTranslation of the pure-translation generator [0 ; point]: [[0 0], [point]x 0]].
          *          * The previous version split a 3-vector into "rho" and "omega" (both being the same 3 numbers),
          * which had no meaning; a point is interpreted here as a linear generator rho = point, phi = 0.
          */
-        static AdjointMatrix ad(const ActionVector &point) {
+        static AdjointMatrix adTranslation(const ActionVector &point) {
             TangentVector v = TangentVector::Zero();
             v.template tail<3>() = point;
             return computeAd(v);
         }
-
-                /// ad_v; the point argument was already ignored and still is (kept for API compatibility).
-        static AdjointMatrix ad(const TangentVector &v, const ActionVector & /*point*/) { return computeAd(v); }
-
-                /// ad_v; the point argument was already ignored and still is (kept for API compatibility).
-        static AdjointMatrix ad(const ActionVector & /*point*/, const TangentVector &v) { return computeAd(v); }
-
-                /// ad(v, w) = [v, w] = ad_v w = vee(hat(v) hat(w) - hat(w) hat(v)) (a 6-vector, not a matrix).
-        static TangentVector ad(const TangentVector &v, const TangentVector &w) { return lieBracket(v, w); }
-
 
 private:
         // ========== Base::CRTP Interface Implementations ==========
