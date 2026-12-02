@@ -208,18 +208,16 @@ TEST(ComponentOrderTest, AdIsTheAlgebraOperatorForPhiRhoLayout) {
         EXPECT_LT((SE3d::ad(v) - smallAd(v)).norm(), 1e-14);
         // ad_v w = [v, w] = vee([hat v, hat w])
         EXPECT_LT((SE3d::ad(v) * w - vee_commutator(v, w)).norm(), 1e-13);
-        EXPECT_LT((SE3d::ad(v, w) - vee_commutator(v, w)).norm(), 1e-13);
-        EXPECT_LT((SE3d::ad(v, w) + SE3d::ad(w, v)).norm(), 1e-13); // antisymmetry
-        // overloads with a point: the point never entered the result; a pure point is a rho generator
+        EXPECT_LT((SE3d::lieBracket(v, w) - vee_commutator(v, w)).norm(), 1e-13);
+        EXPECT_LT((SE3d::lieBracket(v, w) + SE3d::lieBracket(w, v)).norm(), 1e-13); // antisymmetry
         const V3 p(0.3, -0.2, 0.5);
-        EXPECT_LT((any.ad(v, p) - smallAd(v)).norm(), 1e-14);
-        EXPECT_LT((any.ad(p, v) - smallAd(v)).norm(), 1e-14);
+        EXPECT_LT((any.ad(v) - smallAd(v)).norm(), 1e-14);
         V6 pt = V6::Zero();
         pt.tail<3>() = p;
-        EXPECT_LT((any.ad(p) - smallAd(pt)).norm(), 1e-14);
+        EXPECT_LT((any.adTranslation(p) - smallAd(pt)).norm(), 1e-14);
         // Jacobi identity [u,[v,w]] + [v,[w,u]] + [w,[u,v]] = 0
         const V6 u = rnd6(1);
-        EXPECT_LT((SE3d::ad(u, SE3d::ad(v, w)) + SE3d::ad(v, SE3d::ad(w, u)) + SE3d::ad(w, SE3d::ad(u, v))).norm(), 1e-12);
+        EXPECT_LT((SE3d::lieBracket(u, SE3d::lieBracket(v, w)) + SE3d::lieBracket(v, SE3d::lieBracket(w, u)) + SE3d::lieBracket(w, SE3d::lieBracket(u, v))).norm(), 1e-12);
         // d/dt Ad(exp(t v)) at t = 0 equals ad_v (finite differences)
         const double h = 1e-6;
         const M6 fd = (SE3d::exp(h * v).adjoint() - SE3d::exp(-h * v).adjoint()) / (2 * h);
