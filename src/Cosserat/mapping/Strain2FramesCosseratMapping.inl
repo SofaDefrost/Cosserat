@@ -62,19 +62,7 @@ namespace Cosserat::mapping {
 							 "base of Cosserat models, 0 by default this can"
 							 "take another value if the rigid base is given "
 							 "by another body.")),
-		d_integrationMethod(initData(&d_integrationMethod, 0, "integrationMethod",
-							 "Integration method for the Cosserat ODE g'(s)=g(s)·hat(ξ(s)).\n"
-							 "0 = Euler (order 1, identical to expCosserat — default)\n"
-							 "1 = Midpoint (order 2, RKMK2)\n"
-							 "2 = RKMK4 (order 4, Magnus expansion)\n"
-							 "For piecewise-constant strain all methods are equivalent.\n"
-							 "Use RKMK4 with Legendre-polynomial strain fields.")),
-		d_smoothPathSamples(initData(&d_smoothPathSamples, 8, "smoothPathSamples",
-							 "Number of Bezier samples per section for the smoothed centerline.\n"
-							 "Used by computeSmoothedPath() and the smooth-draw visualization.\n"
-							 "1 = section endpoints only (equivalent to discrete simulation).\n"
-							 "Higher values produce a smoother rendered rod.")),
-		d_strainNoiseLevel(initData(&d_strainNoiseLevel, 1.0e-6, "strainNoiseLevel",
+        d_strainNoiseLevel(initData(&d_strainNoiseLevel, 1.0e-6, "strainNoiseLevel",
 							 "Isotropic strain noise variance σ² for uncertainty propagation.\n"
 							 "Σ_ξ = σ²·I₆ for each rod section (units: [1/m]²).\n"
 							 "Set to 0 to disable (returns zero covariances).\n"
