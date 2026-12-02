@@ -37,7 +37,10 @@ set(SOURCE_FILES
     unit/CosseratFrameSectionTest.cpp
     unit/CosseratFrameLayoutTest.cpp
 
+    integration/HookeSeratPhase1Test.cpp
+    integration/HookeSeratComprehensiveTest.cpp
     integration/LieGroupAdvancedFeaturesTest.cpp
+    integration/LieGroupInMappingJacobianTest.cpp
     integration/MultiSectionBeamTest.cpp
 )
 

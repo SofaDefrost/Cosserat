@@ -46,7 +46,7 @@ public:
 };
 
 TEST(MultiSectionBeamTest, TopologyValidation) {
-	ConcreteStrain2FramesCosseratMapping mapping;
+        ConcreteStrain2FramesCosseratMapping mapping;
 
 	// Invalid topology (size mismatch)
 	BeamTopology invalid_topology;
@@ -63,8 +63,8 @@ TEST(MultiSectionBeamTest, TopologyValidation) {
 
 	EXPECT_TRUE(valid_topology.isValid());
 
-	mapping.setBeamTopology(valid_topology);
-	EXPECT_EQ(mapping.getBeamTopology().getNumSections(), 2);
+        mapping.setBeamTopology(valid_topology);
+        EXPECT_EQ(mapping.getBeamTopology().getNumSections(), 2);
 }
 
 TEST(MultiSectionBeamTest, ContinuityCheck) {
