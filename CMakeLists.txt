@@ -143,7 +143,8 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     Sofa.GL
     Sofa.Component.Topology.Container.Dynamic)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE liegroups)
+# The public headers of Cosserat include <liegroups/...>
+target_link_libraries(${PROJECT_NAME} PUBLIC liegroups)
 
 if(Sofa.GL_FOUND)
   target_link_libraries(${PROJECT_NAME} PUBLIC Sofa.GL)
