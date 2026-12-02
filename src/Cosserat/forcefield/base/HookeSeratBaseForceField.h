@@ -138,7 +138,7 @@ namespace sofa::component::forcefield {
 		///////////////////////////////////////////////////////////////////////////
 
 		// Convert Coord to Vector6 type
-		Vector6 convert_to_local_type(const Coord & x) const {
+		Vector6 convertToLocalType(const Coord & x) const {
 			Vector6 _x;
 			for (unsigned int i = 0; i < 6; i++) {
 				_x(i) = x[i];

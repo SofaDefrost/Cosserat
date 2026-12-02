@@ -52,7 +52,7 @@ using namespace sofa::component::cosserat::liegroups;
 // Example 1: Single Segment - Distance to Target
 // ============================================================================
 
-void example1_single_segment() {
+void example1SingleSegment() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 1: Single Segment - Gradient w.r.t. Strain\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -118,7 +118,7 @@ void example1_single_segment() {
 // Example 2: Multi-Segment Cosserat Rod
 // ============================================================================
 
-void example2_multi_segment() {
+void example2MultiSegment() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 2: Multi-Segment Cosserat Rod (10 segments)\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -202,7 +202,7 @@ void example2_multi_segment() {
 // Example 3: Gradient Descent Optimization
 // ============================================================================
 
-void example3_optimization() {
+void example3Optimization() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 3: Gradient Descent Optimization\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -294,7 +294,7 @@ void example3_optimization() {
 // Example 4: Performance Comparison
 // ============================================================================
 
-void example4_performance() {
+void example4Performance() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 4: Performance Analysis\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -336,10 +336,10 @@ int main() {
     std::cout << "Reverse mode is efficient for: many inputs → one output (optimization!).\n";
 
     try {
-        example1_single_segment();
-        example2_multi_segment();
-        example3_optimization();
-        example4_performance();
+        example1SingleSegment();
+        example2MultiSegment();
+        example3Optimization();
+        example4Performance();
 
         std::cout << "\n" << std::string(70, '=') << "\n";
         std::cout << "All examples completed successfully!\n";
