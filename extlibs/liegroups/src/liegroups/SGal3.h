@@ -56,6 +56,7 @@ class SGal3 : public LieGroupBase<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>
 
 public:
     using Base = LieGroupBase<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>;
+    using Self = SGal3<_Scalar>;
     using Scalar = typename Base::Scalar;
     using Vector = typename Base::Vector;
     using Matrix = typename Base::Matrix;
@@ -141,24 +142,24 @@ public:
 
     // ---- CRTP hooks of LieGroupBase (public: the base class and the callers use them) ----
 
-    static SGal3<Scalar> computeIdentity() noexcept { return SGal3(); }
+    static Self computeIdentity() noexcept { return SGal3(); }
 
     /// (R1,v1,p1,t1)(R2,v2,p2,t2) = (R1 R2, R1 v2 + v1, R1 p2 + p1 + v1 t2, t1 + t2).
-    SGal3<Scalar> computeCompose(const SGal3 &other) const {
+    Self computeCompose(const SGal3 &other) const {
         const Matrix3 R = m_pose.rotation().matrix();
         return SGal3(SE3<Scalar>(m_pose.rotation() * other.m_pose.rotation(),
                                  R * other.m_pose.translation() + m_pose.translation() + m_velocity * other.m_time),
                      R * other.m_velocity + m_velocity, m_time + other.m_time);
     }
 
-    SGal3<Scalar> computeInverse() const {
+    Self computeInverse() const {
         const SO3<Scalar> Rinv = m_pose.rotation().inverse();
         return SGal3(SE3<Scalar>(Rinv, -(Rinv.act(m_pose.translation() - m_time * m_velocity))),
                      -(Rinv.act(m_velocity)), -m_time);
     }
 
     /// exp([rho ; w ; beta ; tau]) = (exp(w^), V beta, V rho + tau E beta, tau).
-    static SGal3<Scalar> computeExp(const TangentVector &algebra_element) {
+    static Self computeExp(const TangentVector &algebra_element) {
         const Vector3 rho = algebra_element.template segment<3>(0); // Linear velocity
         const Vector3 w = algebra_element.template segment<3>(3);   // Angular velocity
         const Vector3 beta = algebra_element.template segment<3>(6); // Boost
@@ -260,7 +261,7 @@ public:
     }
 
     template<typename Generator>
-    static SGal3<Scalar> computeRandom(Generator &gen) {
+    static Self computeRandom(Generator &gen) {
         return SGal3(SE3<Scalar>::computeRandom(gen), Types<Scalar>::template randomVector<3>(gen),
                      Types<Scalar>::randomScalar(gen));
     }
@@ -282,9 +283,9 @@ public:
      * @param t The interpolation parameter (between 0 and 1).
      * @return The interpolated SGal3 element.
      */
-    SGal3<Scalar> computeInterpolate(const SGal3<Scalar> &other, const Scalar &t) const {
+    Self computeInterpolate(const Self &other, const Scalar &t) const {
         const TangentVector delta = (this->computeInverse().computeCompose(other)).computeLog();
-        return this->computeCompose(SGal3<Scalar>::computeExp(t * delta));
+        return this->computeCompose(Self::computeExp(t * delta));
     }
 
 private:
