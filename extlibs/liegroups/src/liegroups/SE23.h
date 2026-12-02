@@ -17,7 +17,7 @@
  ******************************************************************************/
 #pragma once
 
-#include "LieGroupBase.h" // Then the base class interface
+#include "LieGroup.h" // Then the base class interface
 #include "SE3.h" // Then the base class interface
 
 namespace sofa::component::cosserat::liegroups {
@@ -39,11 +39,11 @@ namespace sofa::component::cosserat::liegroups {
 	 * @tparam _Scalar The scalar type (must be a floating-point type)
 	 */
 	template<typename _Scalar, int _Dim = 9>
-	class SE23 : public LieGroupBase<SE23<_Scalar, _Dim>, _Scalar, 9, 9, 6>
+	class SE23 : public LieGroup<SE23<_Scalar, _Dim>, _Scalar, 9, 9, 6>
 	//,public LieGroupOperations<SE23<_Scalar>>
 	{
 	public:
-		using Base = LieGroupBase<SE23<_Scalar, _Dim>, _Scalar, 9, 9, 6>;
+		using Base = LieGroup<SE23<_Scalar, _Dim>, _Scalar, 9, 9, 6>;
 		using Scalar = typename Base::Scalar;
 		using Vector = typename Base::Vector;
 		using Matrix = typename Base::Matrix;

@@ -84,7 +84,7 @@ namespace sofa::component::cosserat::liegroups {
 					result -= w.cross(vvw) * Scalar(1.0 / 24.0);
 
 					if (order >= 5) {
-						// Fifth-order terms (Dynkin), same as LieGroupBase::BCH; [a,b] = a x b on so(3):
+						// Fifth-order terms (Dynkin), same as LieGroup::BCH; [a,b] = a x b on so(3):
 						//   -1/720 ([y,[y,[y,[y,x]]]] + [x,[x,[x,[x,y]]]])
 						//   +1/360 ([x,[y,[y,[y,x]]]] + [y,[x,[x,[x,y]]]])
 						//   +1/120 ([y,[x,[y,[x,y]]]] + [x,[y,[x,[y,x]]]])
@@ -140,7 +140,7 @@ namespace sofa::component::cosserat::liegroups {
 
 	/**
 	 * @brief Computes the differential of the exponential map, in the right convention shared by
-	 * LieGroupBase::dexp and SE3::dexp: exp(v + d) = exp(v) exp(Jr(v) d) + O(d^2).
+	 * LieGroup::dexp and SE3::dexp: exp(v + d) = exp(v) exp(Jr(v) d) + O(d^2).
 	 *   Jr(w) = I - a(|w|) [w]x + b(|w|) [w]x^2
 	 * (the left Jacobian is computeLeftJacobian).
 	 * @tparam _Scalar The scalar type.
@@ -154,7 +154,7 @@ namespace sofa::component::cosserat::liegroups {
 
 	/**
 	 * @brief Computes the differential of the logarithm map (inverse of the right Jacobian,
-	 * evaluated at log of the current element), same convention as LieGroupBase::dlog:
+	 * evaluated at log of the current element), same convention as LieGroup::dlog:
 	 * log(g exp(d)) = log(g) + dlog() d + O(d^2).
 	 *   Jr^-1(w) = I + 1/2 [w]x + c(|w|) [w]x^2
 	 * @tparam _Scalar The scalar type.
@@ -174,7 +174,7 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename _Scalar>
 	typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeAd(const TangentVector &v) {
-		// For SO(3), ad(v) is the hat map. Do not call ad(v) here: LieGroupBase::ad
+		// For SO(3), ad(v) is the hat map. Do not call ad(v) here: LieGroup::ad
 		// dispatches back to computeAd, which would recurse forever.
 		return computeHat(v);
 	}
