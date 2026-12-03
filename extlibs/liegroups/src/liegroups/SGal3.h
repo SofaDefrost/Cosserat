@@ -147,6 +147,40 @@ public:
         return T;
     }
 
+    template<typename Generator>
+    static SGal3<Scalar> Random(Generator &gen) {
+        return SGal3(SE3<Scalar>::Random(gen), Types<Scalar>::template randomVector<3>(gen),
+                     Types<Scalar>::randomScalar(gen));
+    }
+
+    static constexpr std::string_view getTypeName() { return "SGal3"; }
+
+    /**
+     * @brief Computes the interpolation between two SGal3 elements.
+     * @param other The target SGal3 element.
+     * @param t The interpolation parameter (between 0 and 1).
+     * @return The interpolated SGal3 element.
+     */
+    SGal3<Scalar> computeInterpolate(const SGal3<Scalar> &other, const Scalar &t) const {
+        const TangentVector delta = (this->inverse().compose(other)).computeLog();
+        return this->compose(SGal3<Scalar>::exp(t * delta));
+    }
+
+private:
+    SE3<Scalar> m_pose;   ///< Rigid body transformation (R, p)
+    Vector3 m_velocity;   ///< Linear velocity v
+    Scalar m_time;        ///< Time parameter t
+
+private:
+    friend Base;
+    // CRTP implementation
+    bool computeIsValid() const { return m_pose.isValid() && m_velocity.allFinite() && std::isfinite(m_time); }
+    std::ostream &print(std::ostream &os) const {
+        os << "SGal3(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ", time=" << m_time << ")";
+        return os;
+    }
+    void computeNormalize() { m_pose.normalize(); }
+
     // ---- CRTP hooks of LieGroup (public: the base class and the callers use them) ----
 
     static Self computeIdentity() noexcept { return Self(); }
@@ -198,8 +232,8 @@ public:
         return result;
     }
 
-    /// Ad_g xi = vee(g hat(xi) g^-1), order [rho ; w ; beta ; tau]:
-    ///   rho' = R rho + (p - t v)x R w - t R beta + v tau,  w' = R w,  beta' = R beta + vx R w,  tau' = tau.
+            /// Ad_g xi = vee(g hat(xi) g^-1), order [rho ; w ; beta ; tau]:
+            ///   rho' = R rho + (p - t v)x R w - t R beta + v tau,  w' = R w,  beta' = R beta + vx R w,  tau' = tau.
     AdjointMatrix computeAdjoint() const {
         AdjointMatrix Ad = AdjointMatrix::Zero();
         const Matrix3 R = m_pose.rotation().matrix();
@@ -217,22 +251,22 @@ public:
 
     bool computeIsApprox(const Self &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
         const Scalar scale = std::max({Scalar(1), m_velocity.norm(), other.m_velocity.norm()});
-        return m_pose.computeIsApprox(other.m_pose, eps) && (m_velocity - other.m_velocity).norm() <= eps * scale &&
+        return m_pose.isApprox(other.m_pose, eps) && (m_velocity - other.m_velocity).norm() <= eps * scale &&
                std::abs(m_time - other.m_time) <= eps * std::max(Scalar(1), std::abs(m_time));
     }
 
-    /// Action on [point ; velocity ; time]: p' = R p + p_g + v_g t, v' = R v + v_g, t' = t + t_g.
+            /// Action on [point ; velocity ; time]: p' = R p + p_g + v_g t, v' = R v + v_g, t' = t + t_g.
     typename Base::ActionVector computeAction(const typename Base::ActionVector &point_vel_time) const {
         const Vector3 point = point_vel_time.template head<3>();
         const Vector3 vel = point_vel_time.template segment<3>(3);
         const Scalar t = point_vel_time[6];
         typename Base::ActionVector result;
-        result << m_pose.computeAction(point) + m_velocity * t, m_pose.rotation().computeAction(vel) + m_velocity,
-                t + m_time;
+        result << m_pose.act(point) + m_velocity * t, m_pose.rotation().act(vel) + m_velocity,
+            t + m_time;
         return result;
     }
 
-    /// hat(xi) = [[w^, beta, rho], [0, 0, tau], [0, 0, 0]] (5x5) in the top-left corner of the 10x10 AlgebraMatrix.
+            /// hat(xi) = [[w^, beta, rho], [0, 0, tau], [0, 0, 0]] (5x5) in the top-left corner of the 10x10 AlgebraMatrix.
     static Matrix computeHat(const TangentVector &xi) {
         Matrix result = Matrix::Zero();
         result.template block<3, 3>(0, 0) = Rotation::computeHat(Vector3(xi.template segment<3>(3)));
@@ -251,8 +285,8 @@ public:
         return xi;
     }
 
-    /// ad_xi y = [xi, y]:  rows [rho ; w ; beta ; tau]
-    ///   [[w^, rho^, -tau I, beta], [0, w^, 0, 0], [0, beta^, w^, 0], [0, 0, 0, 0]]
+            /// ad_xi y = [xi, y]:  rows [rho ; w ; beta ; tau]
+            ///   [[w^, rho^, -tau I, beta], [0, w^, 0, 0], [0, beta^, w^, 0], [0, 0, 0, 0]]
     static AdjointMatrix computeAd(const TangentVector &xi) {
         AdjointMatrix ad = AdjointMatrix::Zero();
         const Vector3 rho = xi.template segment<3>(0), beta = xi.template segment<3>(6);

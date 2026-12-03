@@ -122,7 +122,7 @@ public:
      *                   result of computeTangExpImplementation(length, strain)
      */
     void pushSection(const SE3Type& g_k, const Matrix6& J_local_k) {
-        Ad_inv_.push_back(g_k.computeAdjoint().inverse());
+        Ad_inv_.push_back(g_k.adjoint().inverse());
         g_.push_back(g_k);
         J_local_.push_back(J_local_k);
     }

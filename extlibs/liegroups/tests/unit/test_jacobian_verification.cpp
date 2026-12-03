@@ -52,12 +52,12 @@ class JacobianVerificationTest : public ::testing::Test {
             strain_minus[i] -= eps;
 
             // Compute SE3 transformations
-            SE3Type g_plus = SE3Type::computeExp(strain_plus * curv_abs);
-            SE3Type g_minus = SE3Type::computeExp(strain_minus * curv_abs);
+            SE3Type g_plus = SE3Type::exp(strain_plus * curv_abs);
+            SE3Type g_minus = SE3Type::exp(strain_minus * curv_abs);
 
             // Compute difference
-            SE3Type g_diff = g_plus * g_minus.computeInverse();
-            TangentVector diff = g_diff.computeLog();
+            SE3Type g_diff = g_plus * g_minus.inverse();
+            TangentVector diff = g_diff.log();
 
             numerical_jac.col(i) = diff / (2.0 * eps);
         }

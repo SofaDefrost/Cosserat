@@ -204,7 +204,7 @@ namespace Cosserat::mapping {
 		Vector3 transformPoint(const Vector3 &point) const { return gX_.act(point); }
 
 		bool isApprox(const SectionInfo &other, double eps = 1e-6) const {
-			return gX_.computeIsApprox(other.gX_, eps) &&
+                        return gX_.isApprox(other.gX_, eps) &&
 				   (angular_strain_ - other.angular_strain_).norm() < eps &&
 				   std::abs(sec_length_ - other.sec_length_) < eps;
 		}
@@ -511,7 +511,7 @@ namespace Cosserat::mapping {
 			for (size_t i = 0; i < m_section_properties.size() - 1; ++i) {
 				SE3Type end_transform   = m_section_properties[i].getLocalTransformation(1.0);
 				SE3Type start_transform = m_section_properties[i + 1].getLocalTransformation(0.0);
-				if (!end_transform.computeIsApprox(start_transform, eps)) {
+                                if (!end_transform.isApprox(start_transform, eps)) {
 					msg_warning("CosseratBeamGeometry")
 						<< "Discontinuity detected between sections " << i << " and " << i + 1;
 					return false;

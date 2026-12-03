@@ -1,5 +1,5 @@
 // Tests of the SO3 members defined in SO3.inl: exp-map Jacobians, dexp/dlog, BCH,
-// distance, interpolate and computeAd. Also checks that the SE3 Jacobians, which
+// distance, interpolate and ad. Also checks that the SE3 Jacobians, which
 // rely on SO3::dexp, link and agree with finite differences.
 
 #include <gtest/gtest.h>
@@ -30,9 +30,9 @@ TEST(SO3Jacobians, RightAndLeftAreInverseOfTheirInverse) {
     std::mt19937_64 rng(1);
     for (double angle : kAngles) {
         const Vec3 w = randomRotationVector(rng, angle);
-        EXPECT_LT((Rot::computeRightJacobian(w) * Rot::computeRightJacobianInverse(w) - Mat3::Identity()).norm(), 1e-12) << angle;
-        EXPECT_LT((Rot::computeLeftJacobian(w) * Rot::computeLeftJacobianInverse(w) - Mat3::Identity()).norm(), 1e-12) << angle;
-        EXPECT_LT((Rot::computeLeftJacobian(w) - Rot::computeRightJacobian(-w)).norm(), 1e-15) << angle;
+        EXPECT_LT((Rot::rightJacobian(w) * Rot::rightJacobianInverse(w) - Mat3::Identity()).norm(), 1e-12) << angle;
+        EXPECT_LT((Rot::leftJacobian(w) * Rot::leftJacobianInverse(w) - Mat3::Identity()).norm(), 1e-12) << angle;
+        EXPECT_LT((Rot::leftJacobian(w) - Rot::rightJacobian(-w)).norm(), 1e-15) << angle;
     }
 }
 
@@ -43,8 +43,8 @@ TEST(SO3Jacobians, MatchFiniteDifferencesOfExp) {
         const Vec3 w = randomRotationVector(rng, angle);
         const Vec3 d = randomRotationVector(rng, 1e-6);
         const Mat3 target = Rot::exp(w + d).matrix();
-        const Mat3 viaRight = (Rot::exp(w) * Rot::exp(Rot::computeRightJacobian(w) * d)).matrix();
-        const Mat3 viaLeft = (Rot::exp(Rot::computeLeftJacobian(w) * d) * Rot::exp(w)).matrix();
+        const Mat3 viaRight = (Rot::exp(w) * Rot::exp(Rot::rightJacobian(w) * d)).matrix();
+        const Mat3 viaLeft = (Rot::exp(Rot::leftJacobian(w) * d) * Rot::exp(w)).matrix();
         EXPECT_LT((target - viaRight).norm(), 1e-11) << angle;
         EXPECT_LT((target - viaLeft).norm(), 1e-11) << angle;
     }
@@ -53,8 +53,8 @@ TEST(SO3Jacobians, MatchFiniteDifferencesOfExp) {
 TEST(SO3Jacobians, SmallAngleHasNoCancellation) {
     // Jr(w) = I - [w]x/2 + O(|w|^2): the closed form (1-cos t)/t^2 is useless below ~1e-5.
     const Vec3 w(1e-9, -2e-9, 0.5e-9);
-    const Mat3 expected = Mat3::Identity() - 0.5 * Rot::computeHat(w);
-    EXPECT_LT((Rot::computeRightJacobian(w) - expected).norm(), 1e-17);
+    const Mat3 expected = Mat3::Identity() - 0.5 * Rot::hat(w);
+    EXPECT_LT((Rot::rightJacobian(w) - expected).norm(), 1e-17);
 }
 
 TEST(SO3Jacobians, DexpIsRightJacobianAndDlogItsInverse) {
@@ -62,16 +62,15 @@ TEST(SO3Jacobians, DexpIsRightJacobianAndDlogItsInverse) {
     for (double angle : kAngles) {
         const Vec3 w = randomRotationVector(rng, angle);
         // same convention as LieGroup::dexp / dlog and SE3::dexp / dlog: the right Jacobian
-        EXPECT_LT((Rot::dexp(w) - Rot::computeRightJacobian(w)).norm(), 1e-15) << angle;
-        EXPECT_LT((Rot::exp(w).dlog() - Rot::computeRightJacobianInverse(w)).norm(), 1e-9) << angle;
+        EXPECT_LT((Rot::dexp(w) - Rot::rightJacobian(w)).norm(), 1e-15) << angle;
+        EXPECT_LT((Rot::exp(w).dlog() - Rot::rightJacobianInverse(w)).norm(), 1e-9) << angle;
         EXPECT_LT((Rot::dexp(w) - Rot::dexp_alternative(w)).norm(), 1e-12) << angle;
     }
 }
 
 TEST(SO3Jacobians, ComputeAdIsHatAndDoesNotRecurse) {
     const Vec3 v(0.3, -0.2, 0.7);
-    EXPECT_LT((Rot::computeAd(v) - Rot::computeHat(v)).norm(), 1e-15);
-    EXPECT_LT((Rot::ad(v) - Rot::computeHat(v)).norm(), 1e-15);
+    EXPECT_LT((Rot::ad(v) - Rot::hat(v)).norm(), 1e-15);
 }
 
 TEST(SO3Jacobians, BchThirdOrderErrorIsFourthOrder) {
@@ -110,8 +109,8 @@ TEST(SE3Jacobians, ExpMapJacobiansLinkAndMatchFiniteDifferences) {
         xi << randomRotationVector(rng, angle), Vec3(0.4, -0.7, 0.2);
         d << randomRotationVector(rng, 1e-6), randomRotationVector(rng, 1e-6);
         const SE3d target = SE3d::exp(xi + d);
-        const SE3d viaLeft = SE3d::exp(SE3d::computeLeftJacobian(xi) * d) * SE3d::exp(xi);
-        const SE3d viaRight = SE3d::exp(xi) * SE3d::exp(SE3d::computeRightJacobian(xi) * d);
+        const SE3d viaLeft = SE3d::exp(SE3d::leftJacobian(xi) * d) * SE3d::exp(xi);
+        const SE3d viaRight = SE3d::exp(xi) * SE3d::exp(SE3d::rightJacobian(xi) * d);
         EXPECT_LT((target.inverse() * viaLeft).log().norm(), 1e-11) << angle;
         EXPECT_LT((target.inverse() * viaRight).log().norm(), 1e-11) << angle;
     }

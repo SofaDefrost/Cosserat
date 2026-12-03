@@ -537,7 +537,7 @@ namespace sofa::component::cosserat::liegroups {
         LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::matrixLog() const {
 		// This provides the matrix logarithm representation
 		const TangentVector v = derived().log();
-		return Derived::computeHat(v);
+                return Derived::hat(v);
 	}
 
 } // End namespace sofa::component::cosserat::liegroups

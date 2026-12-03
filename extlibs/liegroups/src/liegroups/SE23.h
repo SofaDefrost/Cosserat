@@ -111,7 +111,19 @@ namespace sofa::component::cosserat::liegroups {
 			return T;
 		}
 
-		// Required CRTP methods:
+                /**
+                 * @brief Prints the SE23 element to an output stream.
+                 * @param os The output stream.
+                 * @return The output stream.
+                 */
+                std::ostream &print(std::ostream &os) const {
+                    os << "SE23(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ")";
+                    return os;
+                }
+
+private:
+        friend Base;
+
 		/**
 		 * @brief Computes the identity element of the SE23 group.
 		 * @return The identity SE23 element.
@@ -122,8 +134,8 @@ namespace sofa::component::cosserat::liegroups {
 		 * @return The inverse SE23 element.
 		 */
 		SE23<Scalar> computeInverse() const {
-			SE3<Scalar> inv_pose = m_pose.computeInverse();
-			return SE23(inv_pose, -(inv_pose.rotation().computeAction(m_velocity)));
+                        SE3<Scalar> inv_pose = m_pose.inverse();
+                        return SE23(inv_pose, -(inv_pose.rotation().act(m_velocity)));
 		}
 
 		/**
@@ -133,7 +145,7 @@ namespace sofa::component::cosserat::liegroups {
 		 */
 		SE23<Scalar> computeCompose(const SE23 &other) const {
 			SE3<Scalar> composed_pose = m_pose.compose(other.m_pose);
-			Vector3 composed_velocity = m_pose.rotation().computeAction(other.m_velocity) + m_velocity;
+                        Vector3 composed_velocity = m_pose.rotation().act(other.m_velocity) + m_velocity;
 			return SE23(composed_pose, composed_velocity);
 		}
 
@@ -155,10 +167,10 @@ namespace sofa::component::cosserat::liegroups {
 			// the velocity column was wrong for every non-zero rotation.
 			typename SE3<Scalar>::TangentVector se3_element;
 			se3_element << w, v; // SE3 is angular first, linear second
-			const SE3<Scalar> pose = SE3<Scalar>::computeExp(se3_element);
+                        const SE3<Scalar> pose = SE3<Scalar>::exp(se3_element);
 			Scalar A, B, C;
 			detail::so3JacobianCoefficients(w.norm(), A, B, C);
-			const Matrix3 W = SO3<Scalar>::computeHat(w);
+                        const Matrix3 W = SO3<Scalar>::hat(w);
 			const Matrix3 V = Matrix3::Identity() + A * W + B * (W * W);
 			return SE23(pose, V * a);
 		}
@@ -168,14 +180,14 @@ namespace sofa::component::cosserat::liegroups {
 		 * @return The corresponding element in the Lie algebra (a 9D vector).
 		 */
 		TangentVector computeLog() const {
-			const typename SE3<Scalar>::TangentVector se3_part = m_pose.computeLog();
+                        const typename SE3<Scalar>::TangentVector se3_part = m_pose.log();
 			const Vector3 w = se3_part.template head<3>(); // phi: angular velocity
 			const Vector3 v = se3_part.template tail<3>(); // V^-1 p: linear velocity
 
 			// a = V^-1 u with V^-1 = I - [w]x/2 + c [w]x^2 (half-angle coefficient, accurate up to pi)
 			Scalar A, B, C;
 			detail::so3JacobianCoefficients(w.norm(), A, B, C);
-			const Matrix3 W = SO3<Scalar>::computeHat(w);
+                        const Matrix3 W = SO3<Scalar>::hat(w);
 			const Matrix3 V_inv = Matrix3::Identity() - Scalar(0.5) * W + C * (W * W);
 			TangentVector result;
 			result << v, w, V_inv * m_velocity;
@@ -192,8 +204,8 @@ namespace sofa::component::cosserat::liegroups {
 			// at (a, w) = (6, 3); the previous code put it at (0, 6), which maps a into v.
 			AdjointMatrix Ad = AdjointMatrix::Zero();
 			const Matrix3 R = m_pose.rotation().matrix();
-			const Matrix3 p_hat = SO3<Scalar>::computeHat(m_pose.translation());
-			const Matrix3 u_hat = SO3<Scalar>::computeHat(m_velocity);
+                        const Matrix3 p_hat = SO3<Scalar>::hat(m_pose.translation());
+                        const Matrix3 u_hat = SO3<Scalar>::hat(m_velocity);
 			Ad.template block<3, 3>(0, 0) = R;
 			Ad.template block<3, 3>(0, 3) = p_hat * R;
 			Ad.template block<3, 3>(3, 3) = R;
@@ -211,7 +223,7 @@ namespace sofa::component::cosserat::liegroups {
 		bool computeIsApprox(const SE23 &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
 			// absolute tolerance scaled by max(1, |u|): Eigen's relative isApprox is false against a velocity that is 0
 			const Scalar scale = std::max({Scalar(1), m_velocity.norm(), other.m_velocity.norm()});
-			return m_pose.computeIsApprox(other.m_pose, eps) && (m_velocity - other.m_velocity).norm() <= eps * scale;
+                        return m_pose.isApprox(other.m_pose, eps) && (m_velocity - other.m_velocity).norm() <= eps * scale;
 		}
 		/**
 		 * @brief Applies the group action of the current SE23 element on a
@@ -220,19 +232,19 @@ namespace sofa::component::cosserat::liegroups {
 		 * velocity).
 		 * @return The transformed point-velocity pair.
 		 */
-		typename Base::ActionVector computeAction(const typename Base::ActionVector &point_vel) const {
-			Vector3 point = point_vel.template head<3>();
-			Vector3 vel = point_vel.template segment<3>(3);
+                typename Base::ActionVector computeAction(const typename Base::ActionVector &point_vel) const {
+                        Vector3 point = point_vel.template head<3>();
+                        Vector3 vel = point_vel.template segment<3>(3);
 
-			// Transform position and combine velocities
-			Vector3 transformed_point = m_pose.computeAction(point);
-			Vector3 transformed_vel = m_pose.rotation().computeAction(vel) + m_velocity;
+                        // Transform position and combine velocities
+                        Vector3 transformed_point = m_pose.act(point);
+                        Vector3 transformed_vel = m_pose.rotation().act(vel) + m_velocity;
 
-			typename Base::ActionVector result;
-			result.resize(6);
-			result << transformed_point, transformed_vel;
-			return result;
-		}
+                        typename Base::ActionVector result;
+                        result.resize(6);
+                        result << transformed_point, transformed_vel;
+                        return result;
+                }
 
 		/**
 		 * @brief Hat operator - maps a 9D Lie algebra vector to a 5x5 matrix
@@ -241,11 +253,11 @@ namespace sofa::component::cosserat::liegroups {
 		 * @param v The 9D Lie algebra vector.
 		 * @return The 5x5 matrix representation.
 		 */
-		static Matrix computeHat(const TangentVector &v) {
+                static Matrix computeHat(const TangentVector &v) {
 			// hat([v ; w ; a]) = [[w^, v, a], [0, 0, 0], [0, 0, 0]] (5x5), embedded in the top-left
 			// corner of the 9x9 AlgebraMatrix so that matrix commutators equal the Lie bracket.
 			Matrix result = Matrix::Zero();
-			result.template block<3, 3>(0, 0) = SO3<Scalar>::computeHat(Vector3(v.template segment<3>(3)));
+                        result.template block<3, 3>(0, 0) = SO3<Scalar>::hat(Vector3(v.template segment<3>(3)));
 			result.template block<3, 1>(0, 3) = v.template segment<3>(0);
 			result.template block<3, 1>(0, 4) = v.template segment<3>(6);
 			return result;
@@ -261,7 +273,7 @@ namespace sofa::component::cosserat::liegroups {
 		static TangentVector computeVee(const Matrix &X) {
 			TangentVector result;
 			result.template segment<3>(0) = X.template block<3, 1>(0, 3);
-			result.template segment<3>(3) = SO3<Scalar>::computeVee(Matrix3(X.template block<3, 3>(0, 0)));
+                        result.template segment<3>(3) = SO3<Scalar>::vee(Matrix3(X.template block<3, 3>(0, 0)));
 			result.template segment<3>(6) = X.template block<3, 1>(0, 4);
 			return result;
 		}
@@ -277,11 +289,11 @@ namespace sofa::component::cosserat::liegroups {
 			// ad_xi y = [xi, y]: v' = w_x v_y - w_y v_x ..., i.e. in the [v ; w ; a] layout
 			//   ad = [[w^, v^, 0], [0, w^, 0], [0, a^, w^]]
 			AdjointMatrix result = AdjointMatrix::Zero();
-			const Matrix3 W = SO3<Scalar>::computeHat(Vector3(v.template segment<3>(3)));
+                        const Matrix3 W = SO3<Scalar>::hat(Vector3(v.template segment<3>(3)));
 			result.template block<3, 3>(0, 0) = W;
-			result.template block<3, 3>(0, 3) = SO3<Scalar>::computeHat(Vector3(v.template segment<3>(0)));
+                        result.template block<3, 3>(0, 3) = SO3<Scalar>::hat(Vector3(v.template segment<3>(0)));
 			result.template block<3, 3>(3, 3) = W;
-			result.template block<3, 3>(6, 3) = SO3<Scalar>::computeHat(Vector3(v.template segment<3>(6)));
+                        result.template block<3, 3>(6, 3) = SO3<Scalar>::hat(Vector3(v.template segment<3>(6)));
 			result.template block<3, 3>(6, 6) = W;
 			return result;
 		}
@@ -294,17 +306,7 @@ namespace sofa::component::cosserat::liegroups {
 		 */
 		template<typename Generator>
 		static SE23<Scalar> computeRandom(Generator &gen) {
-			return SE23(SE3<Scalar>::computeRandom(gen), Types<Scalar>::template randomVector<3>(gen));
-		}
-
-		/**
-		 * @brief Prints the SE23 element to an output stream.
-		 * @param os The output stream.
-		 * @return The output stream.
-		 */
-		std::ostream &print(std::ostream &os) const {
-			os << "SE23(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ")";
-			return os;
+                        return SE23(SE3<Scalar>::Random(gen), Types<Scalar>::template randomVector<3>(gen));
 		}
 
 		/**
@@ -318,13 +320,13 @@ namespace sofa::component::cosserat::liegroups {
 		 * @return True if both pose and velocity components are valid, false
 		 * otherwise.
 		 */
-		bool computeIsValid() const { return m_pose.computeIsValid() && m_velocity.allFinite(); }
+                bool computeIsValid() const { return m_pose.isValid() && m_velocity.allFinite(); }
 
 		/**
 		 * @brief Normalizes the SE23 element.
 		 * Normalizes the pose component.
 		 */
-		void computeNormalize() { m_pose.computeNormalize(); }
+                void computeNormalize() { m_pose.normalize(); }
 
 	private:
 		SE3<Scalar> m_pose; ///< Rigid body transformation
