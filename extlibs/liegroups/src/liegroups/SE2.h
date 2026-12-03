@@ -248,8 +248,8 @@ namespace sofa::component::cosserat::liegroups {
 		 * @param point The 2D point to act upon.
 		 * @return The transformed 2D point.
 		 */
-		typename Base::ActionVector computeAction(const typename Base::ActionVector &point) const {
-			return m_rotation.computeAction(point.template head<2>()) + m_translation;
+                typename Base::ActionVector act(const typename Base::ActionVector &point) const {
+                        return m_rotation.act(point.template head<2>()) + m_translation;
 		}
 
 		// ========== Utility Functions ==========
@@ -263,7 +263,7 @@ namespace sofa::component::cosserat::liegroups {
 		bool computeIsApprox(const SE2 &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
 			// absolute tolerance scaled by max(1, |t|): Eigen's relative isApprox is false against a zero translation
 			const Scalar scale = std::max(Scalar(1), std::max(m_translation.norm(), other.m_translation.norm()));
-			return m_rotation.computeIsApprox(other.m_rotation, eps) &&
+                        return m_rotation.isApprox(other.m_rotation, eps) &&
 				   (m_translation - other.m_translation).norm() <= eps * scale;
 		}
 
@@ -271,9 +271,9 @@ namespace sofa::component::cosserat::liegroups {
 		 * @brief Computes the inverse of the current SE2 element.
 		 * @return The inverse SE2 element.
 		 */
-		SE2 computeInverse() const {
-			SO2<Scalar> inv_rot = m_rotation.computeInverse();
-			return SE2(inv_rot, -(inv_rot.computeAction(m_translation)));
+                SE2 inverse() const {
+                        SO2<Scalar> inv_rot = m_rotation.inverse();
+                        return SE2(inv_rot, -(inv_rot.act(m_translation)));
 		}
 
 		/**
@@ -320,13 +320,13 @@ namespace sofa::component::cosserat::liegroups {
 		 * @return True if both rotation and translation components are valid, false
 		 * otherwise.
 		 */
-		bool computeIsValid() const { return m_rotation.computeIsValid() && m_translation.allFinite(); }
+                bool computeIsValid() const { return m_rotation.isValid() && m_translation.allFinite(); }
 
 		/**
 		 * @brief Normalizes the SE2 element.
 		 * Normalizes the rotation component.
 		 */
-		void computeNormalize() { m_rotation.computeNormalize(); }
+                void computeNormalize() { m_rotation.normalize(); }
 
 		// ========== Static Members ==========
 
@@ -444,7 +444,7 @@ namespace sofa::component::cosserat::liegroups {
 		 * @brief Get the inverse transformation matrix.
 		 * @return The 3x3 inverse homogeneous transformation matrix.
 		 */
-		Matrix3 inverseMatrix() const { return computeInverse().matrix(); };
+                Matrix3 inverseMatrix() const { return inverse().matrix(); };
 
 		// ========== Stream Operators ==========
 

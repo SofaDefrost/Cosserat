@@ -131,7 +131,7 @@ public:
         Scalar s0,
         Scalar ds)
     {
-        // Use expCosserat (not computeExp) to include the Cosserat reference
+        // Use expCosserat (not exp) to include the Cosserat reference
         // elongation correction (+1 in ρx) that buildXiHat applies.
         // This keeps Midpoint consistent with the Euler method.
         const TangentVector strain_mid = strain(s0 + ds * Scalar(0.5));
@@ -194,7 +194,7 @@ public:
         // directly so the result is consistent with integrateEuler().
         sigma[3] += ds;
 
-        return g0.compose(SE3Type::computeExp(sigma));
+        return g0.compose(SE3Type::exp(sigma));
     }
 
     // ── Multi-step integration ───────────────────────────────────────────────

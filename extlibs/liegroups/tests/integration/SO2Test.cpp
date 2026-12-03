@@ -57,7 +57,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Scalar = typename TestFixture::Scalar;
 
 		SO2 g1;
-		EXPECT_TRUE(g1.computeIdentity().computeIsApprox(g1, this->eps));
+                EXPECT_TRUE(g1.Identity().isApprox(g1, this->eps));
 
 		SO2 g2(Scalar(TestFixture::M_PI_VAL / 2.0));
 		EXPECT_NEAR(g2.angle(), Scalar(TestFixture::M_PI_VAL / 2.0), this->eps);
@@ -70,7 +70,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	TYPED_TEST(SO2Test, Identity) {
 		using SO2 = typename TestFixture::SO2;
 
-		SO2 identity = SO2::computeIdentity();
+                SO2 identity = SO2::Identity();
 		EXPECT_NEAR(identity.angle(), 0.0, this->eps);
 	}
 
@@ -83,10 +83,10 @@ namespace sofa::component::cosserat::liegroups::testing {
                 using Scalar = typename TestFixture::Scalar;
 
 		SO2 g(Scalar(TestFixture::M_PI_VAL / 3.0));
-		SO2 inv_g = g.computeInverse();
+                SO2 inv_g = g.inverse();
 
 		SO2 composed = g.compose(inv_g);
-		EXPECT_TRUE(composed.computeIdentity().computeIsApprox(composed, this->eps));
+                EXPECT_TRUE(composed.Identity().isApprox(composed, this->eps));
 	}
 
 	/**
@@ -96,13 +96,13 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO2Test, ExpLog) {
 		using SO2 = typename TestFixture::SO2;
-                using TangentVector = typename TestFixture::TangentVector;
+		using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector omega;
 		omega[0] = 0.5; // Angle
 
-		SO2 g = SO2::computeExp(omega);
-		TangentVector log_g = g.computeLog();
+                SO2 g = SO2::exp(omega);
+                TangentVector log_g = g.log();
 		EXPECT_NEAR(log_g[0], omega[0], this->eps);
 	}
 
@@ -119,7 +119,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector point;
 		point << 1.0, 0.0;
 
-		Vector transformed_point = g.computeAction(point);
+                Vector transformed_point = g.act(point);
 		EXPECT_NEAR(transformed_point[0], 0.0, this->eps);
 		EXPECT_NEAR(transformed_point[1], 1.0, this->eps);
 	}
@@ -136,8 +136,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		SO2 g2(Scalar(TestFixture::M_PI_VAL / 4.0) + this->eps / 2.0);
 		SO2 g3(Scalar(TestFixture::M_PI_VAL / 4.0) + this->eps * 2.0);
 
-		EXPECT_TRUE(g1.computeIsApprox(g2, this->eps));
-		EXPECT_FALSE(g1.computeIsApprox(g3, this->eps));
+                EXPECT_TRUE(g1.isApprox(g2, this->eps));
+                EXPECT_FALSE(g1.isApprox(g3, this->eps));
 	}
 
 	/**
@@ -146,14 +146,14 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO2Test, HatVee) {
 		using SO2 = typename TestFixture::SO2;
-                using TangentVector = typename TestFixture::TangentVector;
+		using TangentVector = typename TestFixture::TangentVector;
 		using Matrix = typename SO2::Matrix;
 
 		TangentVector omega;
 		omega[0] = 0.5;
 
-		Matrix hat_omega = SO2::computeHat(omega);
-		TangentVector vee_hat_omega = SO2::computeVee(hat_omega);
+                Matrix hat_omega = SO2::hat(omega);
+                TangentVector vee_hat_omega = SO2::vee(hat_omega);
 		EXPECT_NEAR(vee_hat_omega[0], omega[0], this->eps);
 	}
 
@@ -171,8 +171,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		TangentVector omega;
 		omega[0] = 0.1;
 
-		AdjointMatrix Ad_g = g.computeAdjoint();
-		AdjointMatrix ad_omega = SO2::computeAd(omega);
+                AdjointMatrix Ad_g = g.adjoint();
+                AdjointMatrix ad_omega = SO2::ad(omega);
 
 		EXPECT_TRUE(Ad_g.isApprox(AdjointMatrix::Identity(), this->eps));
 		EXPECT_TRUE(ad_omega.isApprox(AdjointMatrix::Zero(), this->eps));
@@ -185,8 +185,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	TYPED_TEST(SO2Test, Random) {
 		using SO2 = typename TestFixture::SO2;
 		std::mt19937 gen(0);
-		SO2 r = SO2::computeRandom(gen);
-		EXPECT_TRUE(r.computeIsValid());
+                SO2 r = SO2::Random(gen);
+                EXPECT_TRUE(r.isValid());
 	}
 
 	/**
@@ -199,7 +199,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 
 		SO2 g(Scalar(TestFixture::M_PI_VAL / 4.0));
 		std::stringstream ss;
-		g.print(ss);
+                ss << g;
 		EXPECT_FALSE(ss.str().empty());
 	}
 
@@ -212,19 +212,19 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Scalar = typename TestFixture::Scalar;
 
 		SO2 g(Scalar(TestFixture::M_PI_VAL / 4.0));
-		EXPECT_TRUE(g.computeIsValid());
+                EXPECT_TRUE(g.isValid());
 	}
 
 	/**
 	 * @brief Tests the normalization of SO2 elements.
-	 * Verifies that an angle outside the [-π, π] range is correctly normalized after calling `computeNormalize()`.
+         * Verifies that an angle outside the [-π, π] range is correctly normalized after calling `normalize()`.
 	 */
 	TYPED_TEST(SO2Test, Normalize) {
 		using SO2 = typename TestFixture::SO2;
 		using Scalar = typename TestFixture::Scalar;
 
 		SO2 g(Scalar(TestFixture::M_PI_VAL * 2.5)); // Angle > 2*PI
-		g.computeNormalize();
+                g.normalize();
 		EXPECT_NEAR(g.angle(), Scalar(TestFixture::M_PI_VAL / 2.0), this->eps);
 	}
 

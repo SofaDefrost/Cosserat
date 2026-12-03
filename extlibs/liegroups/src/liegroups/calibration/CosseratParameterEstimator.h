@@ -266,7 +266,7 @@ private:
         // In reality, parameters affect stiffness matrix, but for estimation
         // we can approximate by scaling the strain directly
         
-        SE3Type T = SE3Type::computeIdentity();
+        SE3Type T = SE3Type::Identity();
         
         for (const auto& strain : strains) {
             // Scale strains by parameters (simplified)

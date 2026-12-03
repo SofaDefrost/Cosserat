@@ -211,13 +211,6 @@ namespace sofa::component::cosserat::liegroups {
 		}
 
 		/**
-		 * @brief Overloaded function call operator for group action
-		 * @param point The point to transform
-		 * @return The transformed point
-		 */
-		[[nodiscard]] ActionVector operator()(const ActionVector &point) const noexcept { return act(point); }
-
-		/**
 		 * @brief Check if this element is approximately equal to another
 		 * @param other Another element of the same Lie group
 		 * @param eps Tolerance for comparison (optional). Defaults to Types::tolerance() (100 machine
@@ -228,6 +221,13 @@ namespace sofa::component::cosserat::liegroups {
 		[[nodiscard]] bool isApprox(const Derived &other, const Scalar &eps = Types::tolerance()) const noexcept {
 			return derived().computeIsApprox(other, eps);
 		}
+
+                /**
+                 * @brief Prints the group element to an output stream.
+                 * @param os The output stream.
+                 * @return The output stream.
+                 */
+                virtual std::ostream &print(std::ostream &os) const {return os;}
 
 		/**
 		 * @brief Get the identity element of the group
@@ -247,9 +247,9 @@ namespace sofa::component::cosserat::liegroups {
 		 * @note This is equivalent to X.compose(Derived::exp(tau)) but provides
 		 *       a more intuitive notation consistent with Lie theory literature.
 		 */
-		[[nodiscard]] Derived plus(const TangentVector &tau) const noexcept {
-			return derived().compose(Derived::exp(tau));
-		}
+        [[nodiscard]] Derived operator+(const TangentVector &tau) const noexcept {
+                return derived().compose(Derived::exp(tau));
+                }
 
 		/**
 		 * @brief Right-minus operator: Y ⊖ X = Log(X⁻¹ ◦ Y)
@@ -263,32 +263,8 @@ namespace sofa::component::cosserat::liegroups {
 		 * @note This is the inverse operation of plus: Y.minus(X) gives the
 		 *       tangent vector τ such that Y = X.plus(τ)
 		 */
-		[[nodiscard]] TangentVector minus(const Derived &other) const noexcept {
-			return derived().inverse().compose(other).log();
-		}
-
-		/**
-		 * @brief Operator overload for plus (X + τ = X ⊕ τ)
-		 * 
-		 * Provides intuitive syntax: X_new = X + delta
-		 * 
-		 * @param tau Tangent vector increment
-		 * @return X ⊕ τ
-		 */
-		[[nodiscard]] Derived operator+(const TangentVector &tau) const noexcept {
-			return plus(tau);
-		}
-
-		/**
-		 * @brief Operator overload for minus (Y - X = Y ⊖ X)
-		 * 
-		 * Provides intuitive syntax: error = Y - X
-		 * 
-		 * @param other Another group element
-		 * @return Y ⊖ X (tangent vector difference)
-		 */
-		[[nodiscard]] TangentVector operator-(const Derived &other) const noexcept {
-			return minus(other);
+        [[nodiscard]] TangentVector operator-(const Derived &other) const noexcept {
+            return derived().inverse().compose(other).log();
 		}
 
 		/**
@@ -534,7 +510,7 @@ namespace sofa::component::cosserat::liegroups {
 		/**
 		 * @brief Stream output operator
 		 */
-                friend std::ostream &operator<<(std::ostream &os, const LieGroup &g) { return g.derived().print(os); }
+                friend std::ostream &operator<<(std::ostream &os, const LieGroup &g) { return g.print(os); }
 
 		/**
 		 * @brief Get type information string for debugging

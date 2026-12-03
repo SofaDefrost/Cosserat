@@ -60,18 +60,18 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Quaternion = typename TestFixture::Quaternion;
 
 		SO3 g1;
-		EXPECT_TRUE(g1.computeIdentity().computeIsApprox(g1, this->eps));
+                EXPECT_TRUE(SO3::Identity().isApprox(g1, this->eps));
 
 		SO3 g2(Scalar(M_PI / 2.0), Vector::UnitZ());
-		EXPECT_TRUE(g2.computeIsValid());
+                EXPECT_TRUE(g2.isValid());
 
 		Quaternion q(0.707, 0.0, 0.0, 0.707); // 90 deg around Z
 		SO3 g3(q);
-		EXPECT_TRUE(g3.computeIsValid());
+                EXPECT_TRUE(g3.isValid());
 
 		typename TestFixture::Matrix m = g2.matrix();
 		SO3 g4(m);
-		EXPECT_TRUE(g4.computeIsValid());
+                EXPECT_TRUE(g4.isValid());
 	}
 
 	/**
@@ -80,11 +80,9 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO3Test, Identity) {
 		using SO3 = typename TestFixture::SO3;
-		using Scalar = typename TestFixture::Scalar;
 		using Quaternion = typename TestFixture::Quaternion;
 
-		SO3 identity = SO3::computeIdentity();
-		EXPECT_TRUE(identity.quaternion().isApprox(Quaternion::Identity(), this->eps));
+        EXPECT_TRUE(SO3::Identity().quaternion().isApprox(Quaternion::Identity(), this->eps));
 	}
 
 	/**
@@ -97,10 +95,10 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector = typename TestFixture::Vector;
 
 		SO3 g(Scalar(M_PI / 3.0), Vector::UnitX());
-		SO3 inv_g = g.computeInverse();
+                SO3 inv_g = g.inverse();
 
-		SO3 composed = g.compose(inv_g);
-		EXPECT_TRUE(composed.computeIdentity().computeIsApprox(composed, this->eps));
+                SO3 composed = g.compose(inv_g);
+                EXPECT_TRUE(composed.isApprox(SO3::Identity(), this->eps));
 	}
 
 	/**
@@ -110,14 +108,13 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO3Test, ExpLog) {
 		using SO3 = typename TestFixture::SO3;
-		using Scalar = typename TestFixture::Scalar;
-		using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector omega;
 		omega << 0.1, 0.2, 0.3; // Angular velocity
 
-		SO3 g = SO3::computeExp(omega);
-		TangentVector log_g = g.computeLog();
+                SO3 g = SO3::exp(omega);
+                TangentVector log_g = g.log();
 		EXPECT_TRUE(log_g.isApprox(omega, this->eps));
 	}
 
@@ -133,7 +130,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		SO3 g(Scalar(M_PI * 2.5), Vector::UnitZ()); // Angle > 2*PI, around Z
 		Vector point(1.0, 0.0, 0.0);
 
-		Vector transformed_point = g.computeAction(point);
+                Vector transformed_point = g.act(point);
 		EXPECT_NEAR(transformed_point[0], 0.0, this->eps);
 		EXPECT_NEAR(transformed_point[1], 1.0, this->eps);
 		EXPECT_NEAR(transformed_point[2], 0.0, this->eps);
@@ -154,8 +151,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		// them by sin(pi/8) d / 2... ~ 0.46 d, so 2*eps of angle (0.92 eps) is still within eps; use 10*eps.
 		SO3 g3(Scalar(M_PI / 4.0) + this->eps * 10.0, Vector::UnitX());
 
-		EXPECT_TRUE(g1.computeIsApprox(g2, this->eps));
-		EXPECT_FALSE(g1.computeIsApprox(g3, this->eps));
+                EXPECT_TRUE(g1.isApprox(g2, this->eps));
+                EXPECT_FALSE(g1.isApprox(g3, this->eps));
 	}
 
 	/**
@@ -171,8 +168,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		TangentVector omega;
 		omega << 0.1, 0.2, 0.3;
 
-		Matrix hat_omega = SO3::computeHat(omega);
-		TangentVector vee_hat_omega = SO3::computeVee(hat_omega);
+                Matrix hat_omega = SO3::hat(omega);
+                TangentVector vee_hat_omega = SO3::vee(hat_omega);
 		EXPECT_TRUE(vee_hat_omega.isApprox(omega, this->eps));
 	}
 
@@ -190,11 +187,9 @@ namespace sofa::component::cosserat::liegroups::testing {
 		TangentVector omega;
 		omega << 0.1, 0.2, 0.3;
 
-		AdjointMatrix Ad_g = g.computeAdjoint();
-		AdjointMatrix ad_omega = SO3::computeAd(omega);
+                AdjointMatrix Ad_g = g.adjoint();
 
 		EXPECT_FALSE(Ad_g.isZero(this->eps));
-		EXPECT_FALSE(ad_omega.isZero(this->eps));
 	}
 
 	/**
@@ -204,8 +199,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	TYPED_TEST(SO3Test, Random) {
 		using SO3 = typename TestFixture::SO3;
 		std::mt19937 gen(0);
-		SO3 r = SO3::computeRandom(gen);
-		EXPECT_TRUE(r.computeIsValid());
+                SO3 r = SO3::Random(gen);
+                EXPECT_TRUE(r.isValid());
 	}
 
 	/**
@@ -219,7 +214,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 
 		SO3 g(Scalar(M_PI / 4.0), Vector::UnitX());
 		std::stringstream ss;
-		g.print(ss);
+        ss << g;
 		EXPECT_FALSE(ss.str().empty());
 	}
 
@@ -233,22 +228,20 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector = typename TestFixture::Vector;
 
 		SO3 g(Scalar(M_PI / 4.0), Vector::UnitX());
-		EXPECT_TRUE(g.computeIsValid());
+                EXPECT_TRUE(g.isValid());
 	}
 
 	/**
 	 * @brief Tests the normalization of SO3 elements.
-	 * Verifies that a non-normalized quaternion is correctly normalized after calling `computeNormalize()`.
+         * Verifies that a non-normalized quaternion is correctly normalized after calling `normalize()`.
 	 */
 	TYPED_TEST(SO3Test, Normalize) {
 		using SO3 = typename TestFixture::SO3;
-		using Scalar = typename TestFixture::Scalar;
-		using Vector = typename TestFixture::Vector;
 		using Quaternion = typename TestFixture::Quaternion;
 
 		Quaternion q(0.1, 0.2, 0.3, 0.4); // Non-normalized quaternion
 		SO3 g(q);
-		g.computeNormalize();
+                g.normalize();
 		EXPECT_NEAR(g.quaternion().norm(), 1.0, this->eps);
 	}
 

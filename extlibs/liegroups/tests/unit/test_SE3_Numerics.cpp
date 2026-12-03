@@ -45,10 +45,10 @@ TEST(SE3Numerics, SO3JacobiansMatchSeries) {
 		const V3 w = randomSE3Tangent(rng, angle).head<3>();
 		const MatL<3> Jl = jacobianSeries<3>(hat3(w.cast<LD>()));
 		const MatL<3> Jr = jacobianSeries<3>(-hat3(w.cast<LD>()));
-		EXPECT_LT(maxAbsDiff(SO3d::computeLeftJacobian(w), Jl), 3e-15) << "Jl angle " << angle;
-		EXPECT_LT(maxAbsDiff(SO3d::computeRightJacobian(w), Jr), 3e-15) << "Jr angle " << angle;
-		EXPECT_LT(maxAbsDiff(SO3d::computeLeftJacobianInverse(w), Jl.inverse()), 3e-15) << "Jl^-1 angle " << angle;
-		EXPECT_LT(maxAbsDiff(SO3d::computeRightJacobianInverse(w), Jr.inverse()), 3e-15) << "Jr^-1 angle " << angle;
+                EXPECT_LT(maxAbsDiff(SO3d::leftJacobian(w), Jl), 3e-15) << "Jl angle " << angle;
+                EXPECT_LT(maxAbsDiff(SO3d::rightJacobian(w), Jr), 3e-15) << "Jr angle " << angle;
+                EXPECT_LT(maxAbsDiff(SO3d::leftJacobianInverse(w), Jl.inverse()), 3e-15) << "Jl^-1 angle " << angle;
+                EXPECT_LT(maxAbsDiff(SO3d::rightJacobianInverse(w), Jr.inverse()), 3e-15) << "Jr^-1 angle " << angle;
 	}
 }
 
@@ -90,10 +90,10 @@ TEST(SE3Numerics, JacobiansMatchSeries) {
 			const V6 xi = randomSE3Tangent(rng, angle);
 			const MatL<6> ad = adSE3(xi.cast<LD>());
 			const MatL<6> Jl = jacobianSeries<6>(ad), Jr = jacobianSeries<6>(-ad);
-			EXPECT_LT(maxAbsDiff(SE3d::computeLeftJacobian(xi), Jl), 4e-15) << "Jl angle " << angle;
-			EXPECT_LT(maxAbsDiff(SE3d::computeRightJacobian(xi), Jr), 4e-15) << "Jr angle " << angle;
-			EXPECT_LT(maxAbsDiff(SE3d::computeLeftJacobianInverse(xi), Jl.inverse()), 4e-15) << "Jl^-1 angle " << angle;
-			EXPECT_LT(maxAbsDiff(SE3d::computeRightJacobianInverse(xi), Jr.inverse()), 4e-15) << "Jr^-1 angle " << angle;
+                        EXPECT_LT(maxAbsDiff(SE3d::leftJacobian(xi), Jl), 4e-15) << "Jl angle " << angle;
+                        EXPECT_LT(maxAbsDiff(SE3d::rightJacobian(xi), Jr), 4e-15) << "Jr angle " << angle;
+                        EXPECT_LT(maxAbsDiff(SE3d::leftJacobianInverse(xi), Jl.inverse()), 4e-15) << "Jl^-1 angle " << angle;
+                        EXPECT_LT(maxAbsDiff(SE3d::rightJacobianInverse(xi), Jr.inverse()), 4e-15) << "Jr^-1 angle " << angle;
 		}
 	}
 }
@@ -103,7 +103,7 @@ TEST(SE3Numerics, AdjointIsExpOfAd) {
 	std::mt19937_64 rng(36);
 	for (double angle : kAngles) {
 		const V6 xi = randomSE3Tangent(rng, angle);
-		EXPECT_LT(maxAbsDiff(SE3d::exp(xi).computeAdjoint(), expm<6>(adSE3(xi.cast<LD>()))), 8e-15) << "angle " << angle;
+                EXPECT_LT(maxAbsDiff(SE3d::exp(xi).adjoint(), expm<6>(adSE3(xi.cast<LD>()))), 8e-15) << "angle " << angle;
 	}
 }
 
@@ -112,10 +112,10 @@ TEST(SE3Numerics, LeftAndRightJacobianAreRelatedByAdjoint) {
 	std::mt19937_64 rng(37);
 	for (double angle : kAngles) {
 		const V6 xi = randomSE3Tangent(rng, angle);
-		const auto Jl = SE3d::computeLeftJacobian(xi);
-		EXPECT_LT((Jl - SE3d::exp(xi).computeAdjoint() * SE3d::computeRightJacobian(xi)).cwiseAbs().maxCoeff(), 1e-13)
+                const auto Jl = SE3d::leftJacobian(xi);
+                EXPECT_LT((Jl - SE3d::exp(xi).adjoint() * SE3d::rightJacobian(xi)).cwiseAbs().maxCoeff(), 1e-13)
 				<< "angle " << angle;
-		EXPECT_LT((Jl - SE3d::computeRightJacobian(-xi)).cwiseAbs().maxCoeff(), 1e-15) << "angle " << angle;
+                EXPECT_LT((Jl - SE3d::rightJacobian(-xi)).cwiseAbs().maxCoeff(), 1e-15) << "angle " << angle;
 	}
 }
 
@@ -146,8 +146,8 @@ TEST(SE3Numerics, SinglePrecisionStaysWithinFloatEpsilon) {
 			const Eigen::Matrix<float, 6, 1> xf = x.cast<float>();
 			EXPECT_LT(maxAbsDiff(SE3f::exp(xf).matrix(), expm<4>(hatSE3(xf.cast<LD>()))), 6e-7) << "angle " << angle;
 			const MatL<6> Jl = jacobianSeries<6>(adSE3(xf.cast<LD>()));
-			EXPECT_LT(maxAbsDiff(SE3f::computeLeftJacobian(xf), Jl), 6e-7) << "Jl angle " << angle;
-			EXPECT_LT(maxAbsDiff(SE3f::computeLeftJacobianInverse(xf), Jl.inverse()), 1.2e-6) << "Jl^-1 angle " << angle;
+                        EXPECT_LT(maxAbsDiff(SE3f::leftJacobian(xf), Jl), 6e-7) << "Jl angle " << angle;
+                        EXPECT_LT(maxAbsDiff(SE3f::leftJacobianInverse(xf), Jl.inverse()), 1.2e-6) << "Jl^-1 angle " << angle;
 		}
 	}
 }

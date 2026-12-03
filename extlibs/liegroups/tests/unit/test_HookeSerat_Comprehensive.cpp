@@ -186,14 +186,14 @@ TEST_F(HookeSeratComprehensiveTest, JacobianCorrectness) {
 
 // Test 3: Lie Group Equivalence (Basic check)
 TEST_F(HookeSeratComprehensiveTest, LieGroupProperties) {
-	SE3Type id = SE3Type::computeIdentity();
+        SE3Type id = SE3Type::Identity();
 	TangentVector zero = TangentVector::Zero();
 
-	EXPECT_TRUE(id.isApprox(SE3Type::computeExp(zero)));
+        EXPECT_TRUE(id.isApprox(SE3Type::exp(zero)));
 
 	TangentVector v;
 	v << 0, 0, 1, 0, 0, 0; // Rotation around Z
-	SE3Type rotZ = SE3Type::computeExp(v);
+        SE3Type rotZ = SE3Type::exp(v);
 
 	// Log(Exp(v)) should be v (for small v)
 	TangentVector v_recovered = rotZ.log();

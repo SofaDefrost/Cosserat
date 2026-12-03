@@ -88,8 +88,8 @@ TEST(SE23Audit, HatVeeAndAdAreTheLieAlgebra) {
 		const V9 x = randomXi(rng, angle), y = randomXi(rng, angle / 2 + 0.1);
 		EXPECT_LT((SE23d::vee(SE23d::hat(x)) - x).norm(), 1e-15);
 		const M9 comm = SE23d::hat(x) * SE23d::hat(y) - SE23d::hat(y) * SE23d::hat(x);
-		EXPECT_LT((SE23d::computeAd(x) * y - SE23d::vee(comm)).cwiseAbs().maxCoeff(), 1e-14) << angle;
-		EXPECT_LT(maxAbsDiff(SE23d::computeAd(x), ad9(x.cast<LD>())), 1e-15) << angle;
+                EXPECT_LT((SE23d::ad(x) * y - SE23d::vee(comm)).cwiseAbs().maxCoeff(), 1e-14) << angle;
+                EXPECT_LT(maxAbsDiff(SE23d::ad(x), ad9(x.cast<LD>())), 1e-15) << angle;
 	}
 }
 
@@ -97,7 +97,7 @@ TEST(SE23Audit, AdjointIsExpOfAd) {
 	std::mt19937_64 rng(54);
 	for (double angle : kAngles) {
 		const V9 xi = randomXi(rng, angle);
-		EXPECT_LT(maxAbsDiff(SE23d::exp(xi).computeAdjoint(), expm<9>(ad9(xi.cast<LD>()))), 8e-15) << "angle " << angle;
+                EXPECT_LT(maxAbsDiff(SE23d::exp(xi).adjoint(), expm<9>(ad9(xi.cast<LD>()))), 8e-15) << "angle " << angle;
 	}
 }
 
@@ -105,7 +105,7 @@ TEST(SE23Audit, ComposeAndInverseFollowTheMatrixProduct) {
 	std::mt19937_64 rng(55);
 	const SE23d g = SE23d::exp(randomXi(rng, 1.1)), h = SE23d::exp(randomXi(rng, 2.0));
 	EXPECT_LT((g.compose(h).extendedMatrix() - g.extendedMatrix() * h.extendedMatrix()).cwiseAbs().maxCoeff(), 1e-14);
-	EXPECT_LT((g.computeInverse().extendedMatrix() - g.extendedMatrix().inverse()).cwiseAbs().maxCoeff(), 1e-13);
+        EXPECT_LT((g.inverse().extendedMatrix() - g.extendedMatrix().inverse()).cwiseAbs().maxCoeff(), 1e-13);
 }
 
 TEST(SE23Audit, JacobiansMatchSeriesAndBchConverges) {

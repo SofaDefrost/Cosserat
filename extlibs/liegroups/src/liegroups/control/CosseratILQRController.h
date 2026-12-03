@@ -223,7 +223,7 @@ namespace sofa::component::cosserat::liegroups::control {
 			std::vector<SE3Type> x(T + 1);
 
 			// Initial state
-			x[0] = SE3Type::computeIdentity();
+                        x[0] = SE3Type::Identity();
 
 			// Simulate forward
 			for (int k = 0; k < T; ++k) {
@@ -359,7 +359,7 @@ namespace sofa::component::cosserat::liegroups::control {
 			// F_x = d(x exp(xi))/dx = Ad_{exp(xi)^-1}
 			const Matrix6 F_x = x.composeJacobians(exp_u).first;
 			// F_u = d(exp(L u))/du in the right tangent space = Jr(L u) L (exp(xi + d) = exp(xi) exp(Jr(xi) d))
-			const Matrix6 F_u = SE3Type::computeRightJacobian(xi) * L;
+                        const Matrix6 F_u = SE3Type::rightJacobian(xi) * L;
 
 			return {F_x, F_u};
 		}
@@ -371,7 +371,7 @@ namespace sofa::component::cosserat::liegroups::control {
 			const Vector3 pos_error = x.translation() - x_ref.translation();
 			const Matrix3 R = x.rotation().matrix();
 			const Vector3 r = (x_ref.rotation().inverse() * x.rotation()).log();
-			const Matrix3 Jinv = SO3<Scalar>::computeRightJacobianInverse(r);
+                        const Matrix3 Jinv = SO3<Scalar>::rightJacobianInverse(r);
 
 			g.setZero();
 			H.setZero();
@@ -406,7 +406,7 @@ namespace sofa::component::cosserat::liegroups::control {
 			const size_t T = u.size();
 			std::vector<SE3Type> x(T + 1);
 			std::vector<Vector6> u_new(T);
-			x[0] = SE3Type::computeIdentity();
+                        x[0] = SE3Type::Identity();
 			for (size_t k = 0; k < T; ++k) {
 				const Vector6 dx = (x_nom[k].inverse() * x[k]).log();
 				u_new[k] = u[k] + alpha * gains.k[k] + gains.K[k] * dx;

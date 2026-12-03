@@ -47,7 +47,7 @@ std::vector<Measurement> generateSyntheticData(
         }
         
         // Compute "measured" position with true parameters
-        SE3<Scalar> T = SE3<Scalar>::computeIdentity();
+        SE3<Scalar> T = SE3<Scalar>::Identity();
         for (const auto& strain : m.strains) {
             Vector6 scaled_strain = strain;
             scaled_strain.template head<3>() *= true_params.I_scale;
