@@ -38,8 +38,8 @@
 #include <vector>
 #include <Eigen/Dense>
 
-#include "../src/liegroups/SE3.h"
-#include "../src/liegroups/optimization/CosseratTrajectoryOptimizer.h"
+#include <liegroups/SE3.h>
+#include <liegroups/optimization/CosseratTrajectoryOptimizer.h>
 
 using namespace sofa::component::cosserat::liegroups;
 using namespace sofa::component::cosserat::liegroups::optimization;

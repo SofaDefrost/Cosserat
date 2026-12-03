@@ -358,6 +358,12 @@ class CosseratBase(Sofa.Prefab):
             debug=0,
             radius=self.radius,
         )
+
+        # The mapping solves for the strains: SOFA does not provide the velocity-dependent
+        # part of the frame accelerations, -M (Jdot qdot). This force field adds it.
+        cosserat_in_sofa_frame_node.addObject(
+            "CosseratBiasForceField", name="biasForceField"
+        )
         return cosserat_in_sofa_frame_node
 
 

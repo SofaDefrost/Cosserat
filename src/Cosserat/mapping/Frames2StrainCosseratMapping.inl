@@ -52,7 +52,8 @@ namespace Cosserat::mapping {
 		: sofa::core::Mapping<TIn, TOut>()
 		, CosseratBeamGeometry<TOut>()
 		, d_deformationAxis(initData(&d_deformationAxis, (int)1, "deformationAxis",
-									 "Axis to colour-map for the strain visualisation."))
+									 "Axis to colour-map for the strain visualisation, "
+									 "limited to the components of the strain."))
 		, d_max(initData(&d_max, (SReal)1.0e-2, "max", "Maximum strain value for the colormap."))
 		, d_min(initData(&d_min, (SReal)0.0, "min", "Minimum strain value for the colormap."))
 		, d_radius(initData(&d_radius, (SReal)0.05, "radius", "Cylinder radius for the beam visualisation."))
@@ -390,7 +391,9 @@ namespace Cosserat::mapping {
 								? static_cast<int>(this->m_frame_to_section_indices[i]) - 1
 								: 0;
 				if (j >= 0 && j < static_cast<int>(xPos.size())) {
-					RGBAColor color = _eval(xPos[j][d_deformationAxis.getValue()]);
+					const int axis = std::clamp(d_deformationAxis.getValue(), 0,
+												static_cast<int>(Out::deriv_total_size) - 1);
+					RGBAColor color = _eval(xPos[j][axis]);
 					vparams->drawTool()->drawLine(positions[i], positions[i + 1], color);
 				}
 			}

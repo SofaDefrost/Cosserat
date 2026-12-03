@@ -152,8 +152,7 @@ namespace sofa::component::forcefield {
 		MultiMatrixAccessor::MatrixRef mref = matrix->getMatrix(this->mstate);
 		BaseMatrix *mat = mref.matrix;
 		unsigned int offset = mref.offset;
-		const Real kFact = (Real) mparams->kFactorIncludingRayleighDamping(-this->rayleighStiffness.getValue());
-		// static_cast<Real>(mparams->kFactorIncludingRayleighDamping(this->rayleighStiffness.getValue()));
+		const Real kFact = static_cast<Real>(mparams->kFactorIncludingRayleighDamping(this->rayleighStiffness.getValue()));
 
 		const VecCoord &pos = this->mstate->read(core::vec_id::read_access::restPosition)->getValue();
 		constexpr int VEC_SIZE = 6;
