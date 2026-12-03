@@ -18,7 +18,7 @@
 #pragma once
 
 #include <cmath>
-#include "LieGroupBase.h" // Then the base class interface
+#include "LieGroup.h" // Then the base class interface
 #include "Types.h" // Then our type system
 
 namespace sofa::component::cosserat::liegroups {
@@ -37,9 +37,9 @@ namespace sofa::component::cosserat::liegroups {
 	 * @tparam _Scalar The scalar type (must be a floating-point type)
 	 */
 	template<typename _Scalar>
-	class SO2 : public LieGroupBase<SO2<_Scalar>, _Scalar, 2, 1, 2> {
+	class SO2 : public LieGroup<SO2<_Scalar>, _Scalar, 2, 1, 2> {
 	public:
-		using Base = LieGroupBase<SO2<_Scalar>, _Scalar, 2, 1, 2>;
+		using Base = LieGroup<SO2<_Scalar>, _Scalar, 2, 1, 2>;
 		using Scalar = typename Base::Scalar;
 		using Vector = typename Base::Vector;
 		using Matrix = typename Base::Matrix;

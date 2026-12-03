@@ -69,7 +69,7 @@ namespace sofa::component::cosserat::liegroups {
 	}
 
 
-	// BCH: the generic LieGroupBase::BCH(v, w, order) is used; SGal3::BCH(X, Y) was declared and only
+	// BCH: the generic LieGroup::BCH(v, w, order) is used; SGal3::BCH(X, Y) was declared and only
 	// defined here, in a file nobody included, and with brackets that ignored the time terms.
 
 } // namespace sofa::component::cosserat::liegroups

@@ -19,7 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include "LieGroupBase.h"
+#include "LieGroup.h"
 #include "Types.h"
 
 namespace sofa::component::cosserat::liegroups {
@@ -47,8 +47,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::Scalar
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::distance(const Derived &other) const noexcept {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::Scalar
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::distance(const Derived &other) const noexcept {
 		// Check for numerical issues first
 		if (!derived().isValid() || !other.isValid()) {
 			return std::numeric_limits<Scalar>::quiet_NaN();
@@ -89,8 +89,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::Scalar
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::squaredDistance(
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::Scalar
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::squaredDistance(
 			const Derived &other) const noexcept {
 		try {
 			const Derived rel = derived().inverse().compose(other);
@@ -128,7 +128,7 @@ namespace sofa::component::cosserat::liegroups {
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
 	inline Derived
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::interpolate(const Derived &other,
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::interpolate(const Derived &other,
 																			   const Scalar &t) const noexcept {
 
 		// Clamp interpolation parameter
@@ -169,7 +169,7 @@ namespace sofa::component::cosserat::liegroups {
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
 	inline Derived
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::slerp(const Derived &other,
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::slerp(const Derived &other,
 																		 const Scalar &t) const noexcept {
 
 		const Scalar t_clamped = std::max(Scalar(0), std::min(Scalar(1), t));
@@ -206,8 +206,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::TangentVector
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::BCH(const TangentVector &v, const TangentVector &w,
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::TangentVector
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::BCH(const TangentVector &v, const TangentVector &w,
 																	   int order) {
 
 		// Clamp order to reasonable range
@@ -273,9 +273,9 @@ namespace sofa::component::cosserat::liegroups {
 	 * group. It evaluates the series sum_k (-ad_v)^k / (k+1)! from the ad() operator, which
 	 * has no singularity and no cancellation.
 	 *
-	 * NOTE: This is an alternative implementation to the wrapper dexp() in LieGroupBase.h
+         * NOTE: This is an alternative implementation to the wrapper dexp() in LieGroup.h
 	 * that calls rightJacobian(); both return the right Jacobian (checked against each other
-	 * in Tests/unit/test_LieGroupBase_Generic.cpp).
+         * in Tests/unit/test_LieGroup_Generic.cpp).
 	 * 
 	 * @tparam Derived The derived class implementing the specific Lie group.
 	 * @tparam _Scalar The scalar type used for computations.
@@ -289,8 +289,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::dexp_alternative(const TangentVector &v) {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::dexp_alternative(const TangentVector &v) {
 		using Matrix = typename Derived::AdjointMatrix;
 		using Scalar = typename Derived::Scalar;
 
@@ -316,7 +316,7 @@ namespace sofa::component::cosserat::liegroups {
 	 * map, useful for mapping velocities on the Lie group back to the Lie algebra.
 	 * Computed as the inverse of dexp_alternative().
 	 *
-	 * NOTE: This is an alternative implementation to the wrapper dexpInv() in LieGroupBase.h
+         * NOTE: This is an alternative implementation to the wrapper dexpInv() in LieGroup.h
 	 * that calls rightJacobianInverse(); both return the right Jacobian inverse.
 	 * 
 	 * @tparam Derived The derived class implementing the specific Lie group.
@@ -331,8 +331,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::dexpInv_alternative(const TangentVector &v) {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::dexpInv_alternative(const TangentVector &v) {
 		// Inverse of the series of dexp_alternative(). The Bernoulli series
 		// I + ad/2 + ad^2/12 - ad^4/720 + ... would only converge for |ad_v| < 2 pi and its
 		// coefficients are easy to get wrong; inverting the always-convergent series is exact
@@ -356,8 +356,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::dlog() const {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::dlog() const {
 		// log(g exp(d)) = log(g) + Jr^-1(log g) d + O(d^2): the inverse of the right Jacobian
 		// at log(g), i.e. dexpInv(log g), consistent with dexp()/dexpInv() of this class.
 		const TangentVector v = derived().log();
@@ -386,8 +386,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::JacobianMatrix
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::actionJacobian(
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::JacobianMatrix
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::actionJacobian(
 			const ActionVector &point) const noexcept {
 
 		using Matrix = typename Derived::JacobianMatrix;
@@ -444,8 +444,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AlgebraMatrix
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::hat(const TangentVector &v) noexcept {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AlgebraMatrix
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::hat(const TangentVector &v) noexcept {
 		static_assert(requires { Derived::computeHat(v); }, "Derived class must implement computeHat method");
 		return Derived::computeHat(v);
 	}
@@ -465,8 +465,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::TangentVector
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::vee(const AlgebraMatrix &X) noexcept {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::TangentVector
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::vee(const AlgebraMatrix &X) noexcept {
 		static_assert(requires { Derived::computeVee(X); }, "Derived class must implement computeVee method");
 		return Derived::computeVee(X);
 	}
@@ -487,8 +487,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::ad(const TangentVector &v) {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AdjointMatrix
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::ad(const TangentVector &v) {
 		using Matrix = typename Derived::AdjointMatrix;
 		using AlgMat = typename Derived::AlgebraMatrix;
 
@@ -533,8 +533,8 @@ namespace sofa::component::cosserat::liegroups {
 	 */
 	template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int _ActionDim>
 		requires(_Dim > 0 && _AlgebraDim > 0 && _ActionDim > 0)
-	inline typename LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AlgebraMatrix
-	LieGroupBase<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::matrixLog() const {
+        inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AlgebraMatrix
+        LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::matrixLog() const {
 		// This provides the matrix logarithm representation
 		const TangentVector v = derived().log();
 		return Derived::computeHat(v);

@@ -19,7 +19,7 @@
 
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
-#include "LieGroupBase.h" // Then the base class interface
+#include "LieGroup.h" // Then the base class interface
 #include "SE3.h" // Then other dependencies
 #include "Types.h" // Then our type system
 
@@ -50,7 +50,7 @@ namespace sofa::component::cosserat::liegroups {
  */
 
 template<typename _Scalar, int _Dim = 10>
-class SGal3 : public LieGroupBase<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>
+class SGal3 : public LieGroup<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>
 //,public LieGroupOperations<SGal3<_Scalar>> // the Utils may be needed here!
 {
 
@@ -147,7 +147,7 @@ public:
         return T;
     }
 
-    // ---- CRTP hooks of LieGroupBase (public: the base class and the callers use them) ----
+    // ---- CRTP hooks of LieGroup (public: the base class and the callers use them) ----
 
     static Self computeIdentity() noexcept { return Self(); }
 

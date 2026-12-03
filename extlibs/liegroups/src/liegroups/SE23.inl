@@ -86,7 +86,7 @@ namespace sofa::component::cosserat::liegroups {
 	}
 
 
-	// BCH: the generic LieGroupBase::BCH(v, w, order) now works for SE23 (hat/vee are implemented).
+	// BCH: the generic LieGroup::BCH(v, w, order) now works for SE23 (hat/vee are implemented).
 	// The two-argument SE23::BCH that used to be defined here was never declared in the class.
 
 } // namespace sofa::component::cosserat::liegroups
