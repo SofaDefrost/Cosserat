@@ -154,7 +154,7 @@ namespace sofa::component::cosserat::liegroups {
 		 * @param v The element of the Lie algebra in vector form.
 		 * @return The adjoint matrix.
 		 */
-		static AdjointMatrix computeAd(const TangentVector &v) {
+                static AdjointMatrix computeAd(const TangentVector&) {
 			return AdjointMatrix::Zero(); // Adjoint for SO(2) is zero matrix
 		}
 

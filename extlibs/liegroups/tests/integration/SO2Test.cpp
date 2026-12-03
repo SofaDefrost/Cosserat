@@ -69,7 +69,6 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO2Test, Identity) {
 		using SO2 = typename TestFixture::SO2;
-		using Scalar = typename TestFixture::Scalar;
 
 		SO2 identity = SO2::computeIdentity();
 		EXPECT_NEAR(identity.angle(), 0.0, this->eps);
@@ -81,7 +80,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO2Test, Inverse) {
 		using SO2 = typename TestFixture::SO2;
-		using Scalar = typename TestFixture::Scalar;
+                using Scalar = typename TestFixture::Scalar;
 
 		SO2 g(Scalar(TestFixture::M_PI_VAL / 3.0));
 		SO2 inv_g = g.computeInverse();
@@ -97,8 +96,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO2Test, ExpLog) {
 		using SO2 = typename TestFixture::SO2;
-		using Scalar = typename TestFixture::Scalar;
-		using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector omega;
 		omega[0] = 0.5; // Angle
@@ -148,8 +146,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO2Test, HatVee) {
 		using SO2 = typename TestFixture::SO2;
-		using Scalar = typename TestFixture::Scalar;
-		using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 		using Matrix = typename SO2::Matrix;
 
 		TangentVector omega;
