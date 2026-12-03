@@ -80,7 +80,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SO2Test, Inverse) {
 		using SO2 = typename TestFixture::SO2;
-		using Scalar = typename TestFixture::Scalar;
+                using Scalar = typename TestFixture::Scalar;
 
 		SO2 g(Scalar(TestFixture::M_PI_VAL / 3.0));
                 SO2 inv_g = g.inverse();

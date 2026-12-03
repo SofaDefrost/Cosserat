@@ -105,7 +105,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SE23Test, ExpLog) {
 		using SE23 = typename TestFixture::SE23;
-		using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector twist = TangentVector::Random();
                 SE23 g = SE23::exp(twist);

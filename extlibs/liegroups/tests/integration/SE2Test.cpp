@@ -105,8 +105,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SE2Test, ExpLog) {
 		using SE2 = typename TestFixture::SE2;
-		using Scalar = typename TestFixture::Scalar;
-		using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector twist;
 		twist << 0.1, 0.2, 0.3; // vx, vy, omega
@@ -168,8 +167,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SE2Test, HatVee) {
 		using SE2 = typename TestFixture::SE2;
-		using Scalar = typename TestFixture::Scalar;
-		using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 		using Matrix = typename SE2::Matrix;
 
 		TangentVector twist;
