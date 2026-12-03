@@ -36,38 +36,20 @@ set(SOURCE_FILES
     unit/CosseratMappingKinematicsTest.cpp
     unit/CosseratFrameSectionTest.cpp
     unit/CosseratFrameLayoutTest.cpp
+
+    integration/LieGroupAdvancedFeaturesTest.cpp
+    integration/MultiSectionBeamTest.cpp
 )
 
     add_executable(${PROJECT_NAME} ${HEADER_FILES} ${SOURCE_FILES})
     target_link_libraries(${PROJECT_NAME} Sofa.Testing Sofa.SimpleApi Cosserat liegroups)
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
-    # target_link_libraries(${PROJECT_NAME} gtest gtest_main)
-    # target_link_libraries(${PROJECT_NAME} SofaGTestMain)
 
 if(APPLE)
     target_link_libraries(${PROJECT_NAME} "-framework Cocoa")
 endif()
 
 add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME})
-
-# Add integration tests if enabled
-if (INTEGRATION_TEST)
-    # Set up integration tests
-    set(INTEGRATION_SOURCE_FILES
-            ../src/liegroups/Tests/integration/LieGroupIntegrationTest.cpp
-    )
-
-    add_executable(${PROJECT_NAME}_integration ${INTEGRATION_SOURCE_FILES})
-    target_link_libraries(${PROJECT_NAME}_integration Cosserat_SRC)
-    target_link_libraries(${PROJECT_NAME}_integration gtest gtest_main)
-    target_link_libraries(${PROJECT_NAME}_integration SofaGTestMain)
-
-    if(APPLE)
-        target_link_libraries(${PROJECT_NAME}_integration "-framework Cocoa")
-    endif()
-
-    add_test(NAME ${PROJECT_NAME}_integration COMMAND ${PROJECT_NAME}_integration)
-endif()
 
 # Add Python binding tests if Python is available
 find_package(Python3 COMPONENTS Interpreter)
