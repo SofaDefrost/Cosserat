@@ -61,7 +61,7 @@ dual rotationAngle(const Eigen::Matrix<dual, 3, 1>& omega) {
     return R.log().norm();  // Returns angle
 }
 
-void example1_rotation_angle() {
+void example1RotationAngle() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 1: Derivative of Rotation Angle\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -105,7 +105,7 @@ dual rotationMatrixEntry(const Eigen::Matrix<dual, 3, 1>& omega, int row, int co
     return R.matrix()(row, col);
 }
 
-void example2_matrix_entry() {
+void example2MatrixEntry() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 2: Derivative of Rotation Matrix Entry R(0,0)\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -146,7 +146,7 @@ void example2_matrix_entry() {
  * This demonstrates forward mode's strength: computing many outputs
  * from few inputs is efficient (3 forward passes for 9 outputs).
  */
-void example3_multiple_outputs() {
+void example3MultipleOutputs() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 3: Gradient of All Rotation Matrix Entries\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -185,7 +185,7 @@ void example3_multiple_outputs() {
 // Example 4: Comparison with Analytical Jacobian
 // ============================================================================
 
-void example4_comparison() {
+void example4Comparison() {
     std::cout << "\n" << std::string(70, '=') << "\n";
     std::cout << "Example 4: Comparison with Analytical Jacobian\n";
     std::cout << std::string(70, '=') << "\n\n";
@@ -245,10 +245,10 @@ int main() {
     std::cout << "Forward mode is efficient for: few inputs → many outputs.\n";
 
     try {
-        example1_rotation_angle();
-        example2_matrix_entry();
-        example3_multiple_outputs();
-        example4_comparison();
+        example1RotationAngle();
+        example2MatrixEntry();
+        example3MultipleOutputs();
+        example4Comparison();
 
         std::cout << "\n" << std::string(70, '=') << "\n";
         std::cout << "All examples completed successfully!\n";

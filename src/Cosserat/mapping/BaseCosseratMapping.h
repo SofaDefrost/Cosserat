@@ -123,7 +123,7 @@ public:
 
     // This function is called by a callback function, which is not the case
     // of the init function
-    void update_geometry_info();
+    void updateGeometryInfo();
 
     double computeTheta(const double &x, const Mat4x4 &gX);
     void printMatrix(const TangentTransform R);

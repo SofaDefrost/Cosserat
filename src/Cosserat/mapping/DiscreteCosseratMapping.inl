@@ -80,7 +80,7 @@ namespace Cosserat::mapping {
         "updateFrames", {&d_curv_abs_section, &d_curv_abs_frames, &d_debug},
         [this](const sofa::core::DataTracker &t) {
             SOFA_UNUSED(t);
-            this->update_geometry_info();
+            this->updateGeometryInfo();
 
             const sofa::VecCoord_t<In1> &strain_state = m_strain_state->read(sofa::core::vec_id::read_access::position)->getValue();
 
