@@ -165,7 +165,7 @@ namespace sofa::component::cosserat::liegroups {
 
 		TangentVector computeLog() const { return log_impl(std::index_sequence_for<Groups...>()); }
 
-		AdjointMatrix computeAdjoint() const { return adjoint_impl(std::index_sequence_for<Groups...>()); }
+                AdjointMatrix adjoint() const { return adjoint_impl(std::index_sequence_for<Groups...>()); }
 
 		ActionVector act(const ActionVector &point) const { return computeAction(point); }
 		ActionVector computeAction(const ActionVector &point) const {
@@ -206,7 +206,7 @@ namespace sofa::component::cosserat::liegroups {
 		}
 		template<typename Generator>
 		static Bundle computeRandom(Generator &gen) {
-			return Bundle(Groups::computeRandom(gen)...);
+                        return Bundle(Groups::Random(gen)...);
 		}
 
 		static const Bundle &identity() {
@@ -231,7 +231,7 @@ namespace sofa::component::cosserat::liegroups {
 			vee_impl(result, X, std::index_sequence_for<Groups...>());
 			return result;
 		}
-		static AdjointMatrix computeAd(const TangentVector &v) {
+                static AdjointMatrix ad(const TangentVector &v) {
 			AdjointMatrix result = AdjointMatrix::Zero();
 			ad_impl(result, v, std::index_sequence_for<Groups...>());
 			return result;
@@ -324,13 +324,13 @@ namespace sofa::component::cosserat::liegroups {
 		template<std::size_t... Is>
 		static void hat_impl(Matrix &out, const TangentVector &v, std::index_sequence<Is...>) {
 			((out.template block<GroupType<Is>::Dim, GroupType<Is>::Dim>(DimOffset<Is>, DimOffset<Is>) =
-					  GroupType<Is>::computeHat(typename GroupType<Is>::TangentVector(
+                                          GroupType<Is>::hat(typename GroupType<Is>::TangentVector(
 							  v.template segment<GroupType<Is>::AlgebraDim>(AlgebraOffset<Is>)))),
 			 ...);
 		}
 		template<std::size_t... Is>
 		static void vee_impl(TangentVector &out, const Matrix &X, std::index_sequence<Is...>) {
-			((out.template segment<GroupType<Is>::AlgebraDim>(AlgebraOffset<Is>) = GroupType<Is>::computeVee(
+                        ((out.template segment<GroupType<Is>::AlgebraDim>(AlgebraOffset<Is>) = GroupType<Is>::vee(
 					  typename GroupType<Is>::AlgebraMatrix(
 							  X.template block<GroupType<Is>::Dim, GroupType<Is>::Dim>(DimOffset<Is>, DimOffset<Is>)))),
 			 ...);
@@ -339,7 +339,7 @@ namespace sofa::component::cosserat::liegroups {
 		static void ad_impl(AdjointMatrix &out, const TangentVector &v, std::index_sequence<Is...>) {
 			((out.template block<GroupType<Is>::AlgebraDim, GroupType<Is>::AlgebraDim>(
 					  AlgebraOffset<Is>, AlgebraOffset<Is>) =
-					  GroupType<Is>::computeAd(typename GroupType<Is>::TangentVector(
+                                          GroupType<Is>::ad(typename GroupType<Is>::TangentVector(
 							  v.template segment<GroupType<Is>::AlgebraDim>(AlgebraOffset<Is>)))),
 			 ...);
 		}

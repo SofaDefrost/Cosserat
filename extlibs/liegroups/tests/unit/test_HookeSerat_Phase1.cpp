@@ -76,7 +76,7 @@ TEST_F(HookeSeratPhase1Test, GenerateSectionTrajectory) {
 
 	// Check first point (t=0)
 	// The transformation should be Identity (assuming section starts at Identity)
-	EXPECT_TRUE(trajectory[0].getTransformation().isApprox(SE3Type::computeIdentity()));
+        EXPECT_TRUE(trajectory[0].getTransformation().isApprox(SE3Type::Identity()));
 
 	// Check last point (t=1)
 	SE3Type expected_end = section.getLocalTransformation(1.0);

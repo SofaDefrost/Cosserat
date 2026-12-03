@@ -54,24 +54,23 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector = typename TestFixture::Vector;
 
 		Rn g1;
-		EXPECT_TRUE(g1.computeIdentity().computeIsApprox(g1, this->eps));
+                EXPECT_TRUE(g1.Identity().isApprox(g1, this->eps));
 
 		Vector v = Vector::Random();
 		Rn g2(v);
-		EXPECT_TRUE(g2.computeLog().isApprox(v, this->eps));
+                EXPECT_TRUE(g2.log().isApprox(v, this->eps));
 	}
 
 	/**
 	 * @brief Tests the identity element of the Rn group.
-	 * Verifies that the `computeIdentity()` method returns a zero vector.
+         * Verifies that the `Identity()` method returns a zero vector.
 	 */
 	TYPED_TEST(RnTest, Identity) {
-		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
+                using Rn = typename TestFixture::Rn;
 		using Vector = typename TestFixture::Vector;
 
-		Rn identity = Rn::computeIdentity();
-		EXPECT_TRUE(identity.computeLog().isApprox(Vector::Zero(), this->eps));
+                Rn identity = Rn::Identity();
+                EXPECT_TRUE(identity.log().isApprox(Vector::Zero(), this->eps));
 	}
 
 	/**
@@ -80,32 +79,30 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 * the identity element (zero vector).
 	 */
 	TYPED_TEST(RnTest, Inverse) {
-		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
+                using Rn = typename TestFixture::Rn;
 		using Vector = typename TestFixture::Vector;
 
 		Vector v = Vector::Random();
 		Rn g(v);
-		Rn inv_g = g.computeInverse();
-		EXPECT_TRUE(inv_g.computeLog().isApprox(-v, this->eps));
+                Rn inv_g = g.inverse();
+                EXPECT_TRUE(inv_g.log().isApprox(-v, this->eps));
 
 		Rn composed = g.compose(inv_g);
-		EXPECT_TRUE(composed.computeIdentity().computeIsApprox(composed, this->eps));
+                EXPECT_TRUE(composed.Identity().isApprox(composed, this->eps));
 	}
 
 	/**
 	 * @brief Tests the exponential and logarithmic maps of the Rn group.
-	 * Verifies that applying `computeExp` to a Lie algebra element and then `computeLog` to the resulting group element
+         * Verifies that applying `exp` to a Lie algebra element and then `log` to the resulting group element
 	 * returns the original Lie algebra element. For Rn, both `exp` and `log` are identity functions.
 	 */
 	TYPED_TEST(RnTest, ExpLog) {
-		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
+                using Rn = typename TestFixture::Rn;
 		using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector v = TangentVector::Random();
-		Rn g = Rn::computeExp(v);
-		EXPECT_TRUE(g.computeLog().isApprox(v, this->eps));
+                Rn g = Rn::exp(v);
+                EXPECT_TRUE(g.log().isApprox(v, this->eps));
 	}
 
 	/**
@@ -113,14 +110,13 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 * Verifies that the action is equivalent to vector addition.
 	 */
 	TYPED_TEST(RnTest, Action) {
-		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
+                using Rn = typename TestFixture::Rn;
 		using Vector = typename TestFixture::Vector;
 
 		Vector g_data = Vector::Random();
 		Rn g(g_data);
 		Vector point = Vector::Random();
-		Vector transformed_point = g.computeAction(point);
+                Vector transformed_point = g.act(point);
 		EXPECT_TRUE(transformed_point.isApprox(point + g_data, this->eps));
 	}
 
@@ -138,8 +134,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Rn g2(v + Vector::Constant(this->eps / 2.0));
 		Rn g3(v + Vector::Constant(this->eps * 2.0));
 
-		EXPECT_TRUE(g1.computeIsApprox(g2, this->eps));
-		EXPECT_FALSE(g1.computeIsApprox(g3, this->eps));
+                EXPECT_TRUE(g1.isApprox(g2, this->eps));
+                EXPECT_FALSE(g1.isApprox(g3, this->eps));
 	}
 
 	/**
@@ -148,14 +144,12 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(RnTest, HatVee) {
 		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
-		using Vector = typename TestFixture::Vector;
-		using Matrix = typename Rn::Matrix;
+                using Matrix = typename Rn::Matrix;
 		using TangentVector = typename Rn::TangentVector;
 
 		TangentVector v = TangentVector::Random();
-		Matrix hat_v = Rn::computeHat(v);
-		TangentVector vee_hat_v = Rn::computeVee(hat_v);
+                Matrix hat_v = Rn::hat(v);
+                TangentVector vee_hat_v = Rn::vee(hat_v);
 		EXPECT_TRUE(vee_hat_v.isApprox(v, this->eps));
 	}
 
@@ -165,12 +159,11 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(RnTest, Adjoint) {
 		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
-		using TangentVector = typename TestFixture::TangentVector;
+        using TangentVector = typename TestFixture::TangentVector;
 		using AdjointMatrix = typename Rn::AdjointMatrix;
 
 		TangentVector v = TangentVector::Random();
-		AdjointMatrix Ad = Rn::computeAd(v);
+                AdjointMatrix Ad = Rn::ad(v);
 		EXPECT_TRUE(Ad.isApprox(AdjointMatrix::Zero(), this->eps));
 	}
 
@@ -181,8 +174,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	TYPED_TEST(RnTest, Random) {
 		using Rn = typename TestFixture::Rn;
 		std::mt19937 gen(0);
-		Rn r = Rn::computeRandom(gen);
-		EXPECT_TRUE(r.computeIsValid());
+                Rn r = Rn::Random(gen);
+                EXPECT_TRUE(r.isValid());
 	}
 
 	/**
@@ -196,7 +189,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector v = Vector::Random();
 		Rn g(v);
 		std::stringstream ss;
-		g.print(ss);
+                ss << g;
 		EXPECT_FALSE(ss.str().empty());
 	}
 
@@ -210,17 +203,17 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector = typename TestFixture::Vector;
 
 		Rn g(Vector::Random());
-		EXPECT_TRUE(g.computeIsValid());
+                EXPECT_TRUE(g.isValid());
 
 		// Test with invalid data (e.g., NaN)
 		Vector invalid_v = Vector::Constant(std::numeric_limits<typename Rn::Scalar>::quiet_NaN());
 		Rn invalid_g(invalid_v);
-		EXPECT_FALSE(invalid_g.computeIsValid());
+                EXPECT_FALSE(invalid_g.isValid());
 	}
 
 	/**
 	 * @brief Tests the normalization of Rn elements.
-	 * Verifies that `computeNormalize()` does not alter the Rn element, as no normalization is needed for
+         * Verifies that `normalize()` does not alter the Rn element, as no normalization is needed for
 	 * Rn.
 	 */
 	TYPED_TEST(RnTest, Normalize) {
@@ -229,8 +222,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 
 		Vector v = Vector::Random();
 		Rn g(v);
-		g.computeNormalize();
-		EXPECT_TRUE(g.computeLog().isApprox(v, this->eps)); // Rn normalize does nothing
+                g.normalize();
+                EXPECT_TRUE(g.log().isApprox(v, this->eps)); // Rn normalize does nothing
 	}
 
 	/**
@@ -258,7 +251,6 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(RnTest, Interpolate) {
 		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
 		using Vector = typename TestFixture::Vector;
 
 		Vector v1 = Vector::Random();
@@ -267,10 +259,10 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Rn g2(v2);
 
 		Rn interpolated = g1.interpolate(g2, 0.5);
-		EXPECT_TRUE(interpolated.computeLog().isApprox((v1 + v2) / 2.0, this->eps));
+                EXPECT_TRUE(interpolated.log().isApprox((v1 + v2) / 2.0, this->eps));
 
-		EXPECT_TRUE(g1.interpolate(g2, 0.0).computeIsApprox(g1, this->eps));
-		EXPECT_TRUE(g1.interpolate(g2, 1.0).computeIsApprox(g2, this->eps));
+                EXPECT_TRUE(g1.interpolate(g2, 0.0).isApprox(g1, this->eps));
+                EXPECT_TRUE(g1.interpolate(g2, 1.0).isApprox(g2, this->eps));
 	}
 
 } // namespace sofa::component::cosserat::liegroups::testing

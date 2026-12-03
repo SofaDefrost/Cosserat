@@ -40,7 +40,7 @@ TEST(AdvancedFeaturesTest, ParallelTransport) {
 	using SE3Type = SE3<double>;
 	using TangentVector = SE3Type::TangentVector;
 
-	SE3Type pose = SE3Type::computeIdentity();
+        SE3Type pose = SE3Type::Identity();
 	TangentVector v = TangentVector::Ones();
 
 	// Transport along 0-length geodesic (at identity) should be identity
@@ -50,7 +50,7 @@ TEST(AdvancedFeaturesTest, ParallelTransport) {
 	// Transport along a path
 	TangentVector u = TangentVector::Zero();
 	u[0] = M_PI / 2.0; // 90 deg rotation X
-	pose = SE3Type::computeExp(u);
+        pose = SE3Type::exp(u);
 
 	v = TangentVector::Zero();
 	v[1] = 1.0; // rotation about Y (angular part, index 1)
@@ -76,14 +76,14 @@ TEST(AdvancedFeaturesTest, ShapeInterpolation) {
 	using TangentVector = SE3Type::TangentVector;
 
 	std::vector<SE3Type> shape1(2);
-	shape1[0] = SE3Type::computeIdentity();
-	shape1[1] = SE3Type::computeIdentity();
+        shape1[0] = SE3Type::Identity();
+        shape1[1] = SE3Type::Identity();
 
 	std::vector<SE3Type> shape2(2);
 	TangentVector u = TangentVector::Zero();
 	u[0] = 1.0;
-	shape2[0] = SE3Type::computeExp(u);
-	shape2[1] = SE3Type::computeExp(u);
+        shape2[0] = SE3Type::exp(u);
+        shape2[1] = SE3Type::exp(u);
 
 	// Interpolate at 0.5
 	auto interpolated = BeamShapeInterpolation::interpolateShapes(shape1, shape2, 0.5);

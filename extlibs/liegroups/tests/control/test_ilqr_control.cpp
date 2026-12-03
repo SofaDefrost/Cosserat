@@ -30,7 +30,7 @@ TEST_F(ILQRControllerTest, StraightLineTracking) {
     
     for (int i = 0; i <= 5; ++i) {
         SE3Type pose;
-        pose = SE3Type::computeIdentity();
+        pose = SE3Type::Identity();
         pose.translation() = Vector3(i * 0.2, 0, 0);
         ref.poses.push_back(pose);
     }
@@ -68,7 +68,7 @@ TEST_F(ILQRControllerTest, CurvedTrajectory) {
     for (int i = 0; i <= 10; ++i) {
         double t = i * 0.1;
         SE3Type pose;
-        pose = SE3Type::computeIdentity();
+        pose = SE3Type::Identity();
         // Arc: x = t, y = 0.5*sin(πt)
         pose.translation() = Vector3(t, 0.5 * std::sin(M_PI * t), 0);
         ref.poses.push_back(pose);
@@ -97,7 +97,7 @@ TEST_F(ILQRControllerTest, CostDecreases) {
     
     for (int i = 0; i <= 3; ++i) {
         SE3Type pose;
-        pose = SE3Type::computeIdentity();
+        pose = SE3Type::Identity();
         pose.translation() = Vector3(i * 0.3, 0.1, 0);
         ref.poses.push_back(pose);
     }

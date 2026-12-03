@@ -102,7 +102,7 @@ TEST_F(DifferentiationTest, SO3_LogJacobian) {
         
         // d/d delta log(exp(delta) R) at delta = 0 is the inverse left Jacobian at log(R), which is
         // the identity only for R = identity (the previous expectation).
-        Eigen::Matrix<Scalar, 3, 3> expected = SO3d::computeLeftJacobianInverse(omega);
+        Eigen::Matrix<Scalar, 3, 3> expected = SO3d::leftJacobianInverse(omega);
         
         bool passed = TestUtils::compareMatrices<3, 3>(
             expected, numerical_jacobian, tolerance, false

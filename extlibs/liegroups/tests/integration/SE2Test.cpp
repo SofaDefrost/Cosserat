@@ -57,26 +57,26 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector2 = typename TestFixture::Vector2;
 
 		SE2 g1;
-		EXPECT_TRUE(g1.computeIdentity().computeIsApprox(g1, this->eps));
+                EXPECT_TRUE(g1.Identity().isApprox(g1, this->eps));
 
 		SO2<Scalar> rot(Scalar(M_PI / 2.0));
 		Vector2 trans(1.0, 2.0);
 		SE2 g2(rot, trans);
-		EXPECT_TRUE(g2.rotation().computeIsApprox(rot, this->eps));
+                EXPECT_TRUE(g2.rotation().isApprox(rot, this->eps));
 		EXPECT_TRUE(g2.translation().isApprox(trans, this->eps));
 	}
 
 	/**
 	 * @brief Tests the identity element of the SE2 group.
-	 * Verifies that the `computeIdentity()` method returns an SE2 element with identity rotation and zero translation.
+         * Verifies that the `Identity()` method returns an SE2 element with identity rotation and zero translation.
 	 */
 	TYPED_TEST(SE2Test, Identity) {
 		using SE2 = typename TestFixture::SE2;
 		using Scalar = typename TestFixture::Scalar;
 		using Vector2 = typename TestFixture::Vector2;
 
-		SE2 identity = SE2::computeIdentity();
-		EXPECT_TRUE(identity.rotation().computeIsApprox(SO2<Scalar>::computeIdentity(), this->eps));
+                SE2 identity = SE2::Identity();
+                EXPECT_TRUE(identity.rotation().isApprox(SO2<Scalar>::Identity(), this->eps));
 		EXPECT_TRUE(identity.translation().isApprox(Vector2::Zero(), this->eps));
 	}
 
@@ -92,10 +92,10 @@ namespace sofa::component::cosserat::liegroups::testing {
 		SO2<Scalar> rot(Scalar(M_PI / 3.0));
 		Vector2 trans(1.0, 2.0);
 		SE2 g(rot, trans);
-		SE2 inv_g = g.computeInverse();
+                SE2 inv_g = g.inverse();
 
 		SE2 composed = g.compose(inv_g);
-		EXPECT_TRUE(composed.computeIdentity().computeIsApprox(composed, this->eps));
+                EXPECT_TRUE(composed.Identity().isApprox(composed, this->eps));
 	}
 
 	/**
@@ -133,7 +133,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		ActionVector point;
 		point << 3.0, 4.0;
 
-		ActionVector transformed_point = g.computeAction(point);
+                ActionVector transformed_point = g.act(point);
 		// Expected: rotate (3,4) by 90 deg to (-4,3), then translate by (1,2) to (-3,5)
 		EXPECT_NEAR(transformed_point[0], -3.0, this->eps);
 		EXPECT_NEAR(transformed_point[1], 5.0, this->eps);
@@ -158,8 +158,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 
 		SE2 g3(SO2<Scalar>(Scalar(M_PI / 4.0) + this->eps * 2.0), Vector2(1.0, 2.0));
 
-		EXPECT_TRUE(g1.computeIsApprox(g2, this->eps));
-		EXPECT_FALSE(g1.computeIsApprox(g3, this->eps));
+                EXPECT_TRUE(g1.isApprox(g2, this->eps));
+                EXPECT_FALSE(g1.isApprox(g3, this->eps));
 	}
 
 	/**
@@ -216,7 +216,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using SE2 = typename TestFixture::SE2;
 		std::mt19937 gen(0);
 		SE2 r = SE2::computeRandom(gen);
-		EXPECT_TRUE(r.computeIsValid());
+                EXPECT_TRUE(r.isValid());
 	}
 
 	/**
@@ -244,7 +244,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector2 = Eigen::Matrix<Scalar, 2, 1>;
 
 		SE2 g(SO2<Scalar>(Scalar(M_PI / 4.0)), Vector2(1.0, 2.0));
-		EXPECT_TRUE(g.computeIsValid());
+                EXPECT_TRUE(g.isValid());
 
 		// Test with invalid rotation (e.g., non-unit quaternion in SO2)
 		// This would require modifying SO2 to allow invalid states for testing
@@ -263,7 +263,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector2 trans(1.0, 2.0);
 		SE2 g(rot, trans);
 		g.computeNormalize();
-		EXPECT_TRUE(g.rotation().computeIsValid());
+                EXPECT_TRUE(g.rotation().isValid());
 	}
 
 } // namespace sofa::component::cosserat::liegroups::testing

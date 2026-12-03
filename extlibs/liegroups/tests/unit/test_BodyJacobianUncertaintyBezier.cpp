@@ -286,7 +286,7 @@ TEST(BezierSE3Test, Degree1IsGeodesicInterpolation) {
     EXPECT_TRUE(curve.evaluate(1.0).isApprox(g1, 1e-10));
 
     // t=0.5 should be the midpoint along the geodesic
-    SE3d mid_expected = g0.compose(SE3d::computeExp(0.5 * g0.computeInverse().compose(g1).log()));
+    SE3d mid_expected = g0.compose(SE3d::exp(0.5 * g0.inverse().compose(g1).log()));
     EXPECT_TRUE(curve.evaluate(0.5).isApprox(mid_expected, 1e-10));
 }
 

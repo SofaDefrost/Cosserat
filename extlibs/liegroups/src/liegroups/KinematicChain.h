@@ -111,7 +111,7 @@ namespace sofa::component::cosserat::liegroups {
 			JacobianMatrix S = JacobianMatrix::Zero(6, m_nDof);
 			for (const Segment &s : m_segments) {
 				if (s.dofIndex < 0) continue;
-				S.col(s.dofIndex) = (s.parent == Base) ? s.screw : TangentVector(poses[s.parent].computeAdjoint() * s.screw);
+                                S.col(s.dofIndex) = (s.parent == Base) ? s.screw : TangentVector(poses[s.parent].adjoint() * s.screw);
 			}
 			return S;
 		}
@@ -127,7 +127,7 @@ namespace sofa::component::cosserat::liegroups {
 
 		/// Body Jacobian of segment i: Ad_{T^-1} J^s.
 		JacobianMatrix bodyJacobian(const VectorX &q, int i = -1) const {
-			return segmentPose(q, i).inverse().computeAdjoint() * spatialJacobian(q, i);
+                        return segmentPose(q, i).inverse().adjoint() * spatialJacobian(q, i);
 		}
 
 		/// Hybrid Jacobian of segment i: [omega in base ; velocity of the segment origin in base].
@@ -165,7 +165,7 @@ namespace sofa::component::cosserat::liegroups {
 				wf.poses[i] = T0 * local[i];
 				wf.positions[i] = wf.poses[i].translation();
 			}
-			wf.screws = T0.computeAdjoint() * jointScrews(local);
+                        wf.screws = T0.adjoint() * jointScrews(local);
 			return wf;
 		}
 
@@ -287,7 +287,7 @@ namespace sofa::component::cosserat::liegroups {
 
 		static SE3Type localPose(const Segment &s, const VectorX &q) {
 			if (s.dofIndex < 0) return s.rest;
-			return SE3Type::computeExp(q[s.dofIndex] * s.screw) * s.rest;
+                        return SE3Type::exp(q[s.dofIndex] * s.screw) * s.rest;
 		}
 
 		std::vector<Segment> m_segments;

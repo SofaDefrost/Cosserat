@@ -83,6 +83,8 @@ namespace sofa::component::cosserat::liegroups {
 		}
 
 		// Required CRTP methods:
+private:
+        friend Base;
 		/**
 		 * @brief Computes the identity element of the SO(2) group.
 		 * @return The identity SO(2) element (angle = 0).
@@ -229,6 +231,7 @@ namespace sofa::component::cosserat::liegroups {
 			return result;
 		}
 
+public:
 		/**
 		 * @brief Get the rotation matrix representation.
 		 * @return The 2x2 rotation matrix.

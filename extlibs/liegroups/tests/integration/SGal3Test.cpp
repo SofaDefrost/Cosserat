@@ -54,20 +54,20 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector3 = typename TestFixture::Vector3;
 
 		SGal3 g1;
-		EXPECT_TRUE(g1.computeIdentity().computeIsApprox(g1, this->eps));
+                EXPECT_TRUE(g1.Identity().isApprox(g1, this->eps));
 
 		SE3<Scalar> pose;
 		Vector3 vel = Vector3::Random();
 		Scalar time = 1.0;
 		SGal3 g2(pose, vel, time);
-		EXPECT_TRUE(g2.pose().computeIsApprox(pose, this->eps));
+                EXPECT_TRUE(g2.pose().isApprox(pose, this->eps));
 		EXPECT_TRUE(g2.velocity().isApprox(vel, this->eps));
 		EXPECT_NEAR(g2.time(), time, this->eps);
 	}
 
 	/**
 	 * @brief Tests the identity element of the SGal3 group.
-	 * Verifies that the `computeIdentity()` method returns an SGal3 element with identity pose, zero velocity, and zero
+         * Verifies that the `Identity()` method returns an SGal3 element with identity pose, zero velocity, and zero
 	 * time.
 	 */
 	TYPED_TEST(SGal3Test, Identity) {
@@ -75,8 +75,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Scalar = typename TestFixture::Scalar;
 		using Vector3 = typename TestFixture::Vector3;
 
-		SGal3 identity = SGal3::computeIdentity();
-		EXPECT_TRUE(identity.pose().computeIsApprox(SE3<Scalar>::computeIdentity(), this->eps));
+                SGal3 identity = SGal3::Identity();
+                EXPECT_TRUE(identity.pose().isApprox(SE3<Scalar>::Identity(), this->eps));
 		EXPECT_TRUE(identity.velocity().isApprox(Vector3::Zero(), this->eps));
 		EXPECT_NEAR(identity.time(), 0.0, this->eps);
 	}
@@ -94,25 +94,24 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector3 vel(0.4, 0.5, 0.6);
 		Scalar time = 1.0;
 		SGal3 g(pose, vel, time);
-		SGal3 inv_g = g.computeInverse();
+                SGal3 inv_g = g.inverse();
 
 		SGal3 composed = g.compose(inv_g);
-		EXPECT_TRUE(composed.computeIdentity().computeIsApprox(composed, this->eps));
+                EXPECT_TRUE(composed.Identity().isApprox(composed, this->eps));
 	}
 
 	/**
 	 * @brief Tests the exponential and logarithmic maps of the SGal3 group.
-	 * Verifies that applying `computeExp` to a Lie algebra element and then `computeLog` to the resulting group element
+         * Verifies that applying `exp` to a Lie algebra element and then `log` to the resulting group element
 	 * returns the original Lie algebra element.
 	 */
 	TYPED_TEST(SGal3Test, ExpLog) {
 		using SGal3 = typename TestFixture::SGal3;
-		using Scalar = typename TestFixture::Scalar;
 		using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector twist = TangentVector::Random();
-		SGal3 g = SGal3::computeExp(twist);
-		TangentVector log_g = g.computeLog();
+                SGal3 g = SGal3::exp(twist);
+                TangentVector log_g = g.log();
 		EXPECT_TRUE(log_g.isApprox(twist, this->eps));
 	}
 
@@ -134,7 +133,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		ActionVector point_vel_time;
 		point_vel_time << 1.0, 2.0, 3.0, 0.1, 0.2, 0.3, 0.5; // point, velocity, time (ActionDim = 7)
 
-		ActionVector transformed_point_vel_time = g.computeAction(point_vel_time);
+                ActionVector transformed_point_vel_time = g.act(point_vel_time);
 		EXPECT_TRUE(transformed_point_vel_time.allFinite());
 	}
 
@@ -157,7 +156,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Scalar time2 = 1.0;
 		SGal3 g2(pose2, vel2, time2);
 
-		EXPECT_TRUE(g1.computeIsApprox(g2, this->eps));
+                EXPECT_TRUE(g1.isApprox(g2, this->eps));
 	}
 
 	/**
@@ -167,8 +166,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	TYPED_TEST(SGal3Test, Random) {
 		using SGal3 = typename TestFixture::SGal3;
 		std::mt19937 gen(0);
-		SGal3 r = SGal3::computeRandom(gen);
-		EXPECT_TRUE(r.computeIsValid());
+                SGal3 r = SGal3::Random(gen);
+                EXPECT_TRUE(r.isValid());
 	}
 
 	/**
@@ -185,7 +184,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Scalar time = 1.0;
 		SGal3 g(pose, vel, time);
 		std::stringstream ss;
-		g.print(ss);
+                ss << g;
 		EXPECT_FALSE(ss.str().empty());
 	}
 
@@ -202,7 +201,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector3 vel(0.4, 0.5, 0.6);
 		Scalar time = 1.0;
 		SGal3 g(pose, vel, time);
-		EXPECT_TRUE(g.computeIsValid());
+                EXPECT_TRUE(g.isValid());
 	}
 
 	/**
@@ -218,8 +217,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector3 vel(0.4, 0.5, 0.6);
 		Scalar time = 1.0;
 		SGal3 g(pose, vel, time);
-		g.computeNormalize();
-		EXPECT_TRUE(g.pose().computeIsValid());
+                g.normalize();
+                EXPECT_TRUE(g.pose().isValid());
 	}
 
 } // namespace sofa::component::cosserat::liegroups::testing
