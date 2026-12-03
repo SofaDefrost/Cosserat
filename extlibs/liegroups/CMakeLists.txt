@@ -47,6 +47,11 @@ write_basic_package_version_file(
     COMPATIBILITY SameMajorVersion
 )
 
+# Export the target, required by the packages which link to it publicly
+install(TARGETS ${PROJECT_NAME} EXPORT ${PROJECT_NAME}Targets)
+export(EXPORT ${PROJECT_NAME}Targets FILE ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Targets.cmake)
+install(EXPORT ${PROJECT_NAME}Targets DESTINATION lib/cmake/liegroups)
+
 # Install configuration files
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/liegroupsConfig.cmake

@@ -6,6 +6,7 @@
 set(COSSERATPLUGIN_HAVE_SOFA_GL @COSSERATPLUGIN_HAVE_SOFA_GL@)
 set(COSSERATPLUGIN_HAVE_SOFTROBOTS @COSSERATPLUGIN_HAVE_SOFTROBOTS@)
 
+find_package(liegroups QUIET REQUIRED)
 find_package(Sofa.Component.Constraint.Lagrangian.Model QUIET REQUIRED)
 find_package(Sofa.Component.StateContainer QUIET REQUIRED)
 find_package(Sofa.Component.Mapping.NonLinear QUIET REQUIRED)

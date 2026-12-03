@@ -15,5 +15,5 @@ target_link_libraries(${PROJECT_NAME} PUBLIC Cosserat)
 target_link_libraries(${PROJECT_NAME} PUBLIC benchmark::benchmark_main)
 
 if(APPLE)
-    target_link_libraries(Cosserat_tests "-framework Cocoa")
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework Cocoa")
 endif()
