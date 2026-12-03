@@ -227,7 +227,7 @@ namespace sofa::component::cosserat::liegroups {
                  * @param os The output stream.
                  * @return The output stream.
                  */
-                virtual std::ostream &print(std::ostream &os) const;
+                virtual std::ostream &print(std::ostream &os) const {return os;}
 
 		/**
 		 * @brief Get the identity element of the group
