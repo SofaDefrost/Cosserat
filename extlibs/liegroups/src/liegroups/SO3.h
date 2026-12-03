@@ -242,7 +242,6 @@ namespace sofa::component::cosserat::liegroups {
                     return os;
                 }
 
-
                public:
 		/**
 		 * @brief Get the dimension of the Lie algebra (3 for SO(3)).
@@ -474,6 +473,7 @@ namespace sofa::component::cosserat::liegroups {
 
 			return Quaternion(w, x, y, z);
 		}
+
 	public:
 		/**
 		 * @brief Utility method: Cosserat exponential with combined omega parameter.
@@ -529,31 +529,6 @@ using SO3f = SO3<float>;
 //   • consistent with the log/exp API already used throughout the codebase
 //   • independent of the internal quaternion representation
 
-/**
- * @brief Output operator: writes the SO3 element as its rotation vector ω = log(R) ∈ ℝ³.
- *
- * Format: "ωx ωy ωz"   (space-separated doubles)
- * Identity rotation:  "0 0 0"
- */
-template <typename Scalar>
-inline std::ostream& operator<<(std::ostream& os, const SO3<Scalar>& R) {
-    const auto omega = R.log();   // TangentVector = Eigen::Vector3<Scalar>
-    return os << omega.x() << " " << omega.y() << " " << omega.z();
-}
-
-/**
- * @brief Input operator: reads a rotation vector ω ∈ ℝ³ and constructs R = exp(ω).
- *
- * Format: "ωx ωy ωz"
- * Identity rotation:  "0 0 0"
- */
-template <typename Scalar>
-inline std::istream& operator>>(std::istream& is, SO3<Scalar>& R) {
-    Scalar wx{}, wy{}, wz{};
-    is >> wx >> wy >> wz;
-    R = SO3<Scalar>::exp(typename SO3<Scalar>::TangentVector(wx, wy, wz));
-    return is;
-}
 
 } // namespace sofa::component::cosserat::liegroups
 

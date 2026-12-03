@@ -222,6 +222,13 @@ namespace sofa::component::cosserat::liegroups {
 			return derived().computeIsApprox(other, eps);
 		}
 
+                /**
+                 * @brief Prints the group element to an output stream.
+                 * @param os The output stream.
+                 * @return The output stream.
+                 */
+                virtual std::ostream &print(std::ostream &os) const {return os;}
+
 		/**
 		 * @brief Get the identity element of the group
 		 * @return The identity element
@@ -503,7 +510,7 @@ namespace sofa::component::cosserat::liegroups {
 		/**
 		 * @brief Stream output operator
 		 */
-                friend std::ostream &operator<<(std::ostream &os, const LieGroup &g) { return g.derived().print(os); }
+                friend std::ostream &operator<<(std::ostream &os, const LieGroup &g) { return g.print(os); }
 
 		/**
 		 * @brief Get type information string for debugging
