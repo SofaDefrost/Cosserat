@@ -1,5 +1,7 @@
 project(Cosserat.Python VERSION 21.12.0)
 
+find_package(liegroups REQUIRED)
+
 set(SOURCE_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Module_Cosserat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Binding_PointsManager.cpp
@@ -16,8 +18,8 @@ set(HEADER_FILES
 if (NOT TARGET SofaPython3::Plugin)
     find_package(SofaPython3 REQUIRED COMPONENTS Plugin Bindings.Sofa)
 endif()
-message("t===> " ${SOURCE_FILES}, " <===", )
-message("t===> " ${HEADER_FILES}, " <===", )
+message("t===> " ${SOURCE_FILES}, " <===")
+message("t===> " ${HEADER_FILES}, " <===")
 SP3_add_python_module(
     TARGET       ${PROJECT_NAME}
     PACKAGE      Cosserat.Python
@@ -28,6 +30,5 @@ SP3_add_python_module(
     DEPENDS      Cosserat SofaPython3::Plugin SofaPython3::Bindings.Sofa.Core
 )
 
-#target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
-#target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(${PROJECT_NAME} PRIVATE liegroups)
 message("-- SofaPython3 binding for the Cosserat plugin will be created.")

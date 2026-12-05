@@ -69,12 +69,12 @@ inline double translationError(const Vec3d &t1, const Vec3d &t2) { return (t1 - 
 void assertSE3RoundTrip(const Vec6d &xi_in, double tol_rot, double tol_trans, double tol_xi,
                         const std::string &label) {
     std::cout << " The xi vector : " << xi_in << std::endl;
-    const SE3d A = SE3d::computeExp(xi_in);
+    const SE3d A = SE3d::exp(xi_in);
 
     std::cout << "The matrix A = Exp(xi) :" << A << std::endl;
-    const Vec6d xi_out = A.computeLog();
+    const Vec6d xi_out = A.log();
     std::cout << "Compute log => xi_out : " << xi_out << std::endl;
-    const SE3d A_back = SE3d::computeExp(xi_out);
+    const SE3d A_back = SE3d::exp(xi_out);
     std::cout << "A_back" << A_back << std::endl;
 
     // (1) Group element round-trip : A' == A
@@ -84,8 +84,8 @@ void assertSE3RoundTrip(const Vec6d &xi_in, double tol_rot, double tol_trans, do
 
     // Translation part : extract from internal storage (not exposed publicly, so
     // we compare via action on origin).
-    const Vec3d t_A = A.computeAction(Vec3d::Zero());
-    const Vec3d t_A_back = A_back.computeAction(Vec3d::Zero());
+    const Vec3d t_A = A.act(Vec3d::Zero());
+    const Vec3d t_A_back = A_back.act(Vec3d::Zero());
     const double err_trans = translationError(t_A, t_A_back);
     EXPECT_LT(err_trans, tol_trans) << label << " — translation part: ‖t_A − t_A'‖ = " << err_trans;
 
@@ -232,8 +232,8 @@ TEST(SE3LogExpRoundTrip, BranchBoundaryAgreement) {
     const Vec6d xi_low = makeXi(axis * 9.9e-5, rho);
     const Vec6d xi_high = makeXi(axis * 1.01e-4, rho);
 
-    const Vec6d back_low = SE3d::computeExp(xi_low).computeLog();
-    const Vec6d back_high = SE3d::computeExp(xi_high).computeLog();
+    const Vec6d back_low = SE3d::exp(xi_low).log();
+    const Vec6d back_high = SE3d::exp(xi_high).log();
 
     EXPECT_LT((xi_low - back_low).norm(), 1e-11) << "Taylor branch boundary";
     EXPECT_LT((xi_high - back_high).norm(), 1e-11) << "general branch boundary";
@@ -270,12 +270,12 @@ TEST(SE3LogExpRoundTrip, RandomStress100) {
         const Vec3d rho(dist_coord(rng), dist_coord(rng), dist_coord(rng));
 
         const Vec6d xi = makeXi(phi, rho);
-        const SE3d A = SE3d::computeExp(xi);
-        const Vec6d xi_out = A.computeLog();
-        const SE3d A_back = SE3d::computeExp(xi_out);
+        const SE3d A = SE3d::exp(xi);
+        const Vec6d xi_out = A.log();
+        const SE3d A_back = SE3d::exp(xi_out);
 
         const double err_group = rotationError(A.rotation(), A_back.rotation());
-        +translationError(A.computeAction(Vec3d::Zero()), A_back.computeAction(Vec3d::Zero()));
+        +translationError(A.act(Vec3d::Zero()), A_back.act(Vec3d::Zero()));
         const double err_algebra = (xi - xi_out).norm();
         if (err_group > 1e-10 || err_algebra > 1e-10) {
             ++failed;
@@ -312,12 +312,12 @@ TEST(SE3LogExpRoundTrip, MatrixLevelIdentity_A_equals_exp_log_A) {
     M_A.block<3, 1>(0, 3) = t;
 
     // ── Round-trip : B = log(A), A' = exp(B)
-    const Vec6d B = A.computeLog();
-    const SE3d Ap = SE3d::computeExp(B);
+    const Vec6d B = A.log();
+    const SE3d Ap = SE3d::exp(B);
 
     Eigen::Matrix4d M_Ap = Eigen::Matrix4d::Identity();
     M_Ap.block<3, 3>(0, 0) = Ap.matrix().block<3, 3>(0, 0);
-    M_Ap.block<3, 1>(0, 3) = Ap.computeAction(Vec3d::Zero());
+    M_Ap.block<3, 1>(0, 3) = Ap.act(Vec3d::Zero());
 
     // ── A == A' at matrix level
     const double err = (M_A - M_Ap).norm();

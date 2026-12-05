@@ -9,8 +9,7 @@
 #include <sofa/helper/OptionsGroup.h>
 #include <sofa/linearalgebra/CompressedRowSparseMatrix.h>
 
-// Include the liegroups Types.h for Matrix3
-#include "../../../liegroups/Types.h"
+#include <liegroups/Types.h>
 
 namespace sofa::component::forcefield {
 

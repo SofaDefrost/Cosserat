@@ -204,7 +204,7 @@ namespace Cosserat::mapping {
 		Vector3 transformPoint(const Vector3 &point) const { return gX_.act(point); }
 
 		bool isApprox(const SectionInfo &other, double eps = 1e-6) const {
-			return gX_.computeIsApprox(other.gX_, eps) &&
+                        return gX_.isApprox(other.gX_, eps) &&
 				   (angular_strain_ - other.angular_strain_).norm() < eps &&
 				   std::abs(sec_length_ - other.sec_length_) < eps;
 		}
@@ -257,8 +257,8 @@ namespace Cosserat::mapping {
 
 		double getLength() const { return frames_sect_length_; }
 		void setLength(double length) {
-			if (length <= 0)
-				throw std::invalid_argument("Frame length must be positive");
+			if (length < 0)
+				throw std::invalid_argument("Frame length must be non-negative");
 			frames_sect_length_ = length;
 		}
 
@@ -511,7 +511,7 @@ namespace Cosserat::mapping {
 			for (size_t i = 0; i < m_section_properties.size() - 1; ++i) {
 				SE3Type end_transform   = m_section_properties[i].getLocalTransformation(1.0);
 				SE3Type start_transform = m_section_properties[i + 1].getLocalTransformation(0.0);
-				if (!end_transform.computeIsApprox(start_transform, eps)) {
+                                if (!end_transform.isApprox(start_transform, eps)) {
 					msg_warning("CosseratBeamGeometry")
 						<< "Discontinuity detected between sections " << i << " and " << i + 1;
 					return false;
@@ -621,24 +621,24 @@ namespace Cosserat::mapping {
 			m_frame_distance_to_section_start.reserve(frame_count);
 		}
 
-		struct SectionIndexResult {
-			size_t index_for_frame;
-			size_t index_for_next;
-			bool   found_exact_match;
-		};
-
-		SectionIndexResult findSectionIndex(double frame_curv_abs,
-											const sofa::type::vector<double> &sections_curv_abs,
-											size_t current_index, double tolerance) {
-			if (current_index < sections_curv_abs.size()) {
-				const double section_curv_abs = sections_curv_abs[current_index];
-				if (std::abs(frame_curv_abs - section_curv_abs) < tolerance) {
-					return {current_index, current_index + 1, true};
-				} else if (frame_curv_abs > section_curv_abs) {
-					return {current_index + 1, current_index + 1, false};
-				}
-			}
-			return {current_index, current_index, false};
+		/**
+		 * @brief Section of a frame, 1-based: the index such that
+		 *        sections[index - 1] < frame_curv_abs <= sections[index].
+		 *
+		 * The frames are sorted, so the search starts at the section of the previous
+		 * frame; it may cross several sections (fewer frames than sections).
+		 * The comparison is exact on purpose: the pose is continuous across a section
+		 * node, so rounding noise on either side is harmless, whereas an absolute
+		 * tolerance depends on the length unit.
+		 */
+		static size_t findSectionIndex(double frame_curv_abs,
+									   const sofa::type::vector<double> &sections_curv_abs,
+									   size_t current_index) {
+			const size_t last = sections_curv_abs.size() - 1;
+			size_t index = std::min(current_index, last);
+			while (index < last && sections_curv_abs[index] < frame_curv_abs)
+				++index;
+			return index;
 		}
 
 		void updateFrameData(size_t frame_idx, size_t section_idx, double frame_curv_absc,

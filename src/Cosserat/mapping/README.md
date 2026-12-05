@@ -30,6 +30,22 @@ cosseratInSofaFrameNode.addObject(
 )
 ```
 
+### Dynamics with Strain Unknowns: CosseratBiasForceField
+
+`DiscreteCosseratMapping` and `Strain2FramesCosseratMapping` solve for the strains while the mass sits on
+the mapped frames. SOFA builds `J^T M J`, but not the velocity-dependent inertial force `-J^T M (Jdot qdot)`:
+add it next to the mapping in any dynamic scene, otherwise the energy is not conserved.
+
+```python
+cosseratInSofaFrameNode.addObject("CosseratBiasForceField", name="inertialBias")
+```
+
+It uses every mass acting on the frames (in this node and in child nodes). It is not needed for statics, nor
+with `Frames2StrainCosseratMapping`, whose unknowns are the frames.
+
+The partial geometric stiffness of both mappings (`applyDJT`) is off by default (`geometricStiffness=True` to
+add it): it makes implicit dynamics diverge at time steps that are stable without it.
+
 ### Using Mappings in the CosseratBase Prefab
 
 ```python

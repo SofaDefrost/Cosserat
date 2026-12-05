@@ -122,6 +122,10 @@ def createScene(root_node):
     )
     cosserat_frames = cosserat_beam.cosserat_frame
 
+    # The prefab adds the inertial bias force. This scene has no damping and diverges with it
+    # (NaN after about 26 s), so it is switched off here. See tuto_4_bias_damped.py.
+    cosserat_frames.getObject("biasForceField").scale.value = 0.0
+
     # this constance force is used only in the case we are doing force_type 1 or 2
     const_force_node = cosserat_frames.addObject('ConstantForceField', name='constForce', showArrowSize=1.e-8,
                                                  indices=geoParams.nb_frames, forces=force_null)

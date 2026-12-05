@@ -19,6 +19,7 @@
 
 #include <Cosserat/config.h>
 #include <Cosserat/mapping/CosseratGeometryMapping.h>
+#include <Cosserat/mapping/FrameBiasAcceleration.h>
 #include <liegroups/CosseratBodyJacobian.h>
 #include <sofa/helper/ColorMap.h>
 
@@ -35,11 +36,6 @@
 //   #include <liegroups/LieGroupIntegrators.h>
 
 namespace Cosserat::mapping {
-	namespace{
-		using Mat3x6 = sofa::type::Mat<3, 6, SReal>;
-		using Mat6x6 = sofa::type::Mat6x6;
-	}
-
 	/**
 	 * @brief Discrete implementation of CosseratGeometryMapping using liegroups library
 	 *
@@ -52,7 +48,8 @@ namespace Cosserat::mapping {
 	 * @tparam TOut The output type for the mapping (frames)
 	 */
 	template<class TIn1, class TIn2, class TOut>
-	class Strain2FramesCosseratMapping : public CosseratGeometryMapping<TIn1, TIn2, TOut> {
+	class Strain2FramesCosseratMapping : public CosseratGeometryMapping<TIn1, TIn2, TOut>,
+										 public FrameBiasAcceleration {
 	public:
 		SOFA_CLASS(SOFA_TEMPLATE3(Strain2FramesCosseratMapping
 	, TIn1, TIn2, TOut),
@@ -138,6 +135,9 @@ namespace Cosserat::mapping {
 		/// Units: [1/m]² (strain = curvature/elongation per unit length).
 		/// 0 disables uncertainty propagation (returns zero covariances).
 		sofa::Data<double> d_strainNoiseLevel;
+
+		/// Enables the PARTIAL geometric stiffness of applyDJT (off by default, see applyDJT).
+		sofa::Data<bool> d_geometricStiffness;
 		/// @}
 		//////////////////////////////////////////////////////////////////////
 
@@ -176,6 +176,9 @@ namespace Cosserat::mapping {
 		 * force vector, weighted by `kFactor`, with the child wrenches f_x held
 		 * constant at the current configuration.
 		 *
+		 * Disabled unless the Data `geometricStiffness` is true: the partial term makes implicit dynamics
+		 * diverge at time steps that are stable without it (cantilever under gravity, dt = 10 ms).
+		 *
 		 * ⚠ This is NOT the exact mapping tangent. Of the three terms of the
 		 * exact derivative (tangent-map variation ∂T/∂ξ, coAdjoint variation,
 		 * projector variation), only the **coAdjoint variation** is computed —
@@ -210,6 +213,9 @@ namespace Cosserat::mapping {
 
 		void computeBBox(const sofa::core::ExecParams *params, bool onlyVisible) override;
 
+		/// Jdot qdot of the frames, used by CosseratBiasForceField
+		void computeBiasAcceleration(FrameVecDeriv &bias) override;
+
 		// Note (P2 cleanup, 2026-06-05):
 		// The following methods were previously declared here but never
 		// implemented in the .inl. They are removed to keep the public API
@@ -221,6 +227,11 @@ namespace Cosserat::mapping {
 		// The associated Data fields d_integrationMethod / d_smoothPathSamples /
 		// d_strainNoiseLevel are kept as XML-stable placeholders for the
 		// eventual re-introduction.
+
+	protected:
+		/// Pose of the rigid base. Its rotation takes the base velocity and force from the world frame to
+		/// the frame of the first node; the first output frame is not necessarily at that node.
+		SE3Types getBasePose() const;
 
 	public:
 		////////////////////////// Inherited attributes ////////////////////////////

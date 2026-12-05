@@ -73,7 +73,9 @@ namespace Cosserat::mapping {
                             "This parameter defines the index of the rigid "
                             "base of Cosserat models, 0 by default this can"
                             "take another value if the rigid base is given "
-                            "by another body.")) {
+                            "by another body.")),
+        d_geometricStiffness(initData(&d_geometricStiffness, false, "geometricStiffness",
+                            "Add the partial geometric stiffness of applyDJT (coAdjoint variation only). Off by default: it is not the derivative of applyJT and makes the dynamics diverge at time steps where it is otherwise stable.")) {
     this->addUpdateCallback(
         "updateFrames", {&d_curv_abs_section, &d_curv_abs_frames, &d_debug},
         [this](const sofa::core::DataTracker &t) {
@@ -204,6 +206,13 @@ namespace Cosserat::mapping {
     }
 
     template <class TIn1, class TIn2, class TOut>
+    TangentTransform DiscreteCosseratMapping<TIn1, TIn2, TOut>::buildBaseProjector() {
+        const auto &base = m_rigid_base->read(sofa::core::vec_id::read_access::position)->getValue();
+        const auto &pose = base[d_baseIndex.getValue()];
+        return this->buildProjector(Frame(pose.getCenter(), pose.getOrientation()));
+    }
+
+    template <class TIn1, class TIn2, class TOut>
     void DiscreteCosseratMapping<TIn1, TIn2, TOut>::applyJ(
         const sofa::core::MechanicalParams * /* mparams */,
         const vector<sofa::DataVecDeriv_t<Out> *> &dataVecOutVel,
@@ -248,7 +257,7 @@ namespace Cosserat::mapping {
         
         auto TInverse = Frame(xfrom2Data[baseIndex].getCenter(), xfrom2Data[baseIndex].getOrientation()).inversed();
         
-        Mat6x6 P = this->buildProjector(TInverse);
+        TangentTransform P = this->buildProjector(TInverse);
         
         Vec6 baseLocalVelocity = P * baseVelocity; // This is the base velocity in Locale frame
         
@@ -311,7 +320,7 @@ namespace Cosserat::mapping {
             Vec6 eta_frame_i = Adjoint * (m_nodesVelocityVectors[m_indicesVectors[i] - 1] + m_framesTangExpVectors[i] * frame_Xi_dot); // eta
 
             auto T = Frame(out[i].getCenter(), out[i].getOrientation());
-            Mat6x6 Proj = this->buildProjector(T);
+            TangentTransform Proj = this->buildProjector(T);
             out_vel[i] = Proj * eta_frame_i;
             
             if (d_debug.getValue())
@@ -365,7 +374,7 @@ namespace Cosserat::mapping {
             // Convert input from global frame(SOFA) to local frame
             const auto _T = Frame(frame[var].getCenter(), frame[var].getOrientation());
 
-            Mat6x6 P_trans = (this->buildProjector(_T));
+            TangentTransform P_trans = (this->buildProjector(_T));
             
             P_trans.transpose();
             Vec6 local_F = P_trans * vec;
@@ -390,28 +399,17 @@ namespace Cosserat::mapping {
             for (unsigned int k = 0; k < 3; k++)
                 matB_trans[k][k] = 1.0;
 
-            for (auto s = sz; s--;) {
-                Mat6x6 coAdjoint;
-
-                this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdjoint); // m_framesExponentialSE3Vectors[s] computed in apply
-
-
-                Vec6 node_F_Vec = coAdjoint * local_F_Vec[s];
-                Mat6x6 temp =  m_framesTangExpVectors[s]; // m_framesTangExpVectors[s] computed in
-                
-                // applyJ (here we transpose)
-                temp.transpose();
-
-                Vec3 f = matB_trans * temp * node_F_Vec;
-
-                while (index > m_indicesVectors[s]) {   // several sections may separate two frames
+            // Brings F_tot down to the first node of section `target`, loading the sections it crosses
+            const auto transportTo = [&](const auto target) {
+                while (index > target) {   // several sections may separate two frames
                     index--;
                     // bring F_tot to the reference of the new beam
+                    TangentTransform coAdjoint;
                     this->computeCoAdjoint(m_nodesExponentialSE3Vectors[index], coAdjoint); // m_nodesExponentialSE3Vectors computed in apply
-                    
+
                     F_tot = coAdjoint * F_tot;
-                    
-                    Mat6x6 temp = m_nodesTangExpVectors[index];
+
+                    TangentTransform temp = m_nodesTangExpVectors[index];
                     temp.transpose();
 
                     // apply F_tot to the new beam
@@ -420,6 +418,23 @@ namespace Cosserat::mapping {
                     // Add accumulated force to strain output
                     out1[index - 1] += temp_f;
                 }
+            };
+
+            for (auto s = sz; s--;) {
+                TangentTransform coAdjoint;
+
+                this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdjoint); // m_framesExponentialSE3Vectors[s] computed in apply
+
+
+                Vec6 node_F_Vec = coAdjoint * local_F_Vec[s];
+                TangentTransform temp =  m_framesTangExpVectors[s]; // m_framesTangExpVectors[s] computed in
+                
+                // applyJ (here we transpose)
+                temp.transpose();
+
+                Vec3 f = matB_trans * temp * node_F_Vec;
+
+                transportTo(m_indicesVectors[s]);
                 if (d_debug.getValue())
                     std::cout << "f at s =" << s << " and index" << index << " is : " << f << std::endl;
 
@@ -427,30 +442,20 @@ namespace Cosserat::mapping {
                 F_tot += node_F_Vec;
                 out1[m_indicesVectors[s] - 1] += f;
             }
+            transportTo(1u); // the first output frame is not necessarily in the first section
         }
         else{
-            for (auto s = sz; s--;) {
-                Mat6x6 coAdjoint;
-
-                this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdjoint); // m_framesExponentialSE3Vectors[s] computed in apply
-
-
-                Vec6 node_F_Vec = coAdjoint * local_F_Vec[s];
-                Mat6x6 temp =  m_framesTangExpVectors[s]; // m_framesTangExpVectors[s] computed in
-                
-                // applyJ (here we transpose)
-                temp.transpose();
-
-                Vec6 f = temp * node_F_Vec;
-
-                while (index > m_indicesVectors[s]) {   // several sections may separate two frames
+            // Brings F_tot down to the first node of section `target`, loading the sections it crosses
+            const auto transportTo = [&](const auto target) {
+                while (index > target) {   // several sections may separate two frames
                     index--;
                     // bring F_tot to the reference of the new beam
+                    TangentTransform coAdjoint;
                     this->computeCoAdjoint(m_nodesExponentialSE3Vectors[index], coAdjoint); // m_nodesExponentialSE3Vectors computed in apply
-                    
+
                     F_tot = coAdjoint * F_tot;
-                    
-                    Mat6x6 temp = m_nodesTangExpVectors[index];
+
+                    TangentTransform temp = m_nodesTangExpVectors[index];
                     temp.transpose();
 
                     // apply F_tot to the new beam
@@ -459,6 +464,23 @@ namespace Cosserat::mapping {
                     // Add accumulated force to strain output
                     out1[index - 1] += temp_f;
                 }
+            };
+
+            for (auto s = sz; s--;) {
+                TangentTransform coAdjoint;
+
+                this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdjoint); // m_framesExponentialSE3Vectors[s] computed in apply
+
+
+                Vec6 node_F_Vec = coAdjoint * local_F_Vec[s];
+                TangentTransform temp =  m_framesTangExpVectors[s]; // m_framesTangExpVectors[s] computed in
+                
+                // applyJ (here we transpose)
+                temp.transpose();
+
+                Vec6 f = temp * node_F_Vec;
+
+                transportTo(m_indicesVectors[s]);
                 if (d_debug.getValue())
                     std::cout << "f at s =" << s << " and index" << index << " is : " << f << std::endl;
 
@@ -466,13 +488,12 @@ namespace Cosserat::mapping {
                 F_tot += node_F_Vec;
                 out1[m_indicesVectors[s] - 1] += f;
             }
+            transportTo(1u); // the first output frame is not necessarily in the first section
 
         }
         
 
-        auto frame0 = Frame(frame[0].getCenter(), frame[0].getOrientation());
-        Mat6x6 M = this->buildProjector(frame0);
-        out2[baseIndex] += M * F_tot;
+        out2[baseIndex] += buildBaseProjector() * F_tot;
 
 
         if (d_debug.getValue()) {
@@ -553,15 +574,15 @@ namespace Cosserat::mapping {
                 int indexBeam = m_indicesVectors[childIndex];
 
                 const auto _T = Frame(frame[childIndex].getCenter(), frame[childIndex].getOrientation());
-                Mat6x6 P_trans = (this->buildProjector(_T));
+                TangentTransform P_trans = (this->buildProjector(_T));
                 
                 P_trans.transpose();
 
-                Mat6x6 co_adjoint;
+                TangentTransform co_adjoint;
                 this->computeCoAdjoint(m_framesExponentialSE3Vectors[childIndex], co_adjoint); // m_framesExponentialSE3Vectors[s] computed in apply
 
                 
-                Mat6x6 temp = m_framesTangExpVectors[childIndex]; // m_framesTangExpVectors[s]
+                TangentTransform temp = m_framesTangExpVectors[childIndex]; // m_framesTangExpVectors[s]
                 // computed in applyJ
                 // (here we transpose)
                 temp.transpose();
@@ -647,14 +668,14 @@ namespace Cosserat::mapping {
 
                 while (i > 0) {
                     // cumulate on beam frame
-                    Mat6x6 coAdjoint;
+                    TangentTransform coAdjoint;
                     this->computeCoAdjoint(
                         m_nodesExponentialSE3Vectors[i - 1],
                         coAdjoint); // m_nodesExponentialSE3Vectors computed in apply
                     
                     CumulativeF = coAdjoint * CumulativeF;
                     // transfer to strain space (local coordinates)
-                    Mat6x6 temp = m_nodesTangExpVectors[i - 1];
+                    TangentTransform temp = m_nodesTangExpVectors[i - 1];
                     temp.transpose();
                     
                     // Vec3 temp_f = matB_trans * temp * CumulativeF;
@@ -678,10 +699,7 @@ namespace Cosserat::mapping {
                     
                     i--;
                 }
-                const auto frame0 = Frame(frame[0].getCenter(), frame[0].getOrientation());
-                const Mat6x6 M = this->buildProjector(frame0);
-
-                const Vec6 base_force = M * CumulativeF;
+                const Vec6 base_force = buildBaseProjector() * CumulativeF;
 
                 o2.addCol(d_baseIndex.getValue(), base_force);
             }
@@ -785,6 +803,94 @@ namespace Cosserat::mapping {
         glEnd();
     }
 
+// Time derivative of applyJ at constant strain rates and constant world velocity of the base:
+//   etadot_k = Ad_k (etadot_{k-1} + Tdot_k xidot_k) - ad(zeta_k) eta_k,   zeta_k = Ad_k T_k xidot_k
+// with eta the body twists of applyJ and Ad_k the adjoint of the inverse of the section transformation.
+template <class TIn1, class TIn2, class TOut>
+void DiscreteCosseratMapping<TIn1, TIn2, TOut>::computeBiasAcceleration(FrameVecDeriv &bias) {
+    bias.clear();
+    if (this->d_componentState.getValue() != sofa::core::objectmodel::ComponentState::Valid)
+        return;
+
+    const sofa::VecCoord_t<In1> &strains = m_strain_state->read(sofa::core::vec_id::read_access::position)->getValue();
+    const sofa::VecDeriv_t<In1> &strainVel = m_strain_state->read(sofa::core::vec_id::read_access::velocity)->getValue();
+    const sofa::VecCoord_t<In2> &basePos = m_rigid_base->read(sofa::core::vec_id::read_access::position)->getValue();
+    const sofa::VecDeriv_t<In2> &baseVel = m_rigid_base->read(sofa::core::vec_id::read_access::velocity)->getValue();
+    const sofa::VecCoord_t<Out> &frames = m_global_frames->read(sofa::core::vec_id::read_access::position)->getValue();
+    const auto baseIndex = d_baseIndex.getValue();
+    const auto sz = m_indicesVectors.size();
+    bias.resize(sz);
+
+    this->updateTangExpSE3(strains);
+
+    struct Motion {
+        Vec6 velocity;
+        Vec6 acceleration;
+    };
+
+    // Motion at the end of a piece of section of the given length, from the motion at its start
+    const auto transport = [&](const Motion &start, const Frame &transformation, const TangentTransform &T, double length,
+                               const std::size_t section) -> Motion {
+        TangentTransform Ad;
+        this->computeAdjoint(transformation.inversed(), Ad);
+        Vec6 rate, strain;
+        for (unsigned int k = 0; k < In1::deriv_total_size; ++k) {
+            rate[k] = strainVel[section][k];
+            strain[k] = strains[section][k];
+        }
+        strain[3] += 1.0;
+
+        const Vec6 tangentRate = tangentRateTimesStrainRate(strain, rate, [&](const Vec6 &xi) {
+            AdjointMatrix tangent;
+            this->computeTangExpImplementation(length, xi, tangent);
+            return toTangentTransform(tangent);
+        });
+
+        Motion end;
+        end.velocity = Ad * (start.velocity + T * rate);
+        const Vec6 relative = Ad * (T * rate);
+        TangentTransform adRelative;
+        this->computeAdjoint(relative, adRelative);
+        end.acceleration = Ad * (start.acceleration + tangentRate) - adRelative * end.velocity;
+        return end;
+    };
+
+    // Base, in its own frame
+    Vec6 baseWorld;
+    for (unsigned int u = 0; u < 6; ++u)
+        baseWorld[u] = baseVel[baseIndex][u];
+    const auto inverse = Frame(basePos[baseIndex].getCenter(), basePos[baseIndex].getOrientation()).inversed();
+    sofa::type::vector<Motion> nodes(this->m_beamLengthVectors.size() + 1);
+    nodes[0].velocity = this->buildProjector(inverse) * baseWorld;
+    const Vec3 omega(nodes[0].velocity[0], nodes[0].velocity[1], nodes[0].velocity[2]);
+    const Vec3 speed(nodes[0].velocity[3], nodes[0].velocity[4], nodes[0].velocity[5]);
+    const Vec3 transportTerm = -cross(omega, speed);
+    nodes[0].acceleration = Vec6(0, 0, 0, transportTerm[0], transportTerm[1], transportTerm[2]);
+
+    for (std::size_t i = 1; i < nodes.size(); ++i)
+        nodes[i] = transport(nodes[i - 1], m_nodesExponentialSE3Vectors[i], m_nodesTangExpVectors[i],
+                             this->m_beamLengthVectors[i - 1], i - 1);
+
+    for (std::size_t i = 0; i < sz; ++i) {
+        const std::size_t section = m_indicesVectors[i] - 1;
+        const Motion motion = transport(nodes[section], m_framesExponentialSE3Vectors[i], m_framesTangExpVectors[i],
+                                        this->m_framesLengthVectors[i], section);
+
+        // Body twist rates -> accelerations of the frame origin and angular accelerations, in the world
+        const Vec3 angularVelocity(motion.velocity[0], motion.velocity[1], motion.velocity[2]);
+        const Vec3 linearVelocity(motion.velocity[3], motion.velocity[4], motion.velocity[5]);
+        const Vec3 linear = Vec3(motion.acceleration[3], motion.acceleration[4], motion.acceleration[5]) +
+                            cross(angularVelocity, linearVelocity);
+        const Vec3 angular(motion.acceleration[0], motion.acceleration[1], motion.acceleration[2]);
+        const Vec3 worldLinear = frames[i].getOrientation().rotate(linear);
+        const Vec3 worldAngular = frames[i].getOrientation().rotate(angular);
+        for (unsigned int k = 0; k < 3; ++k) {
+            bias[i][k] = worldLinear[k];
+            bias[i][k + 3] = worldAngular[k];
+        }
+    }
+}
+
 // =============================================================================
 // applyDJT — geometric stiffness of the Cosserat mapping (Vec3Types template)
 // =============================================================================
@@ -832,7 +938,7 @@ void DiscreteCosseratMapping<TIn1, TIn2, TOut>::applyDJT(
         return;
 
     const SReal kFactor = mparams->kFactor();
-    if (kFactor == 0.0)
+    if (!d_geometricStiffness.getValue() || kFactor == 0.0)
         return;
 
     // ---- Inputs --------------------------------------------------------------
@@ -866,7 +972,7 @@ void DiscreteCosseratMapping<TIn1, TIn2, TOut>::applyDJT(
         Vec6 vec;
         for (unsigned j = 0; j < 6; j++) vec[j] = childF[s][j];
         auto T = Frame(frames[s].getCenter(), frames[s].getOrientation());
-        Mat6x6 P = this->buildProjector(T);
+        TangentTransform P = this->buildProjector(T);
         P.transpose();            // buildProjector gives P; we need P^T
         local_F[s] = P * vec;
     }
@@ -883,41 +989,13 @@ void DiscreteCosseratMapping<TIn1, TIn2, TOut>::applyDJT(
     Vec6 F_tot;
     F_tot.clear();
 
-    for (auto s = sz; s--;) {
-        // Transport frame wrench to beam frame: node_F = coAd(F_s^{-1}) f_s
-        Mat6x6 coAdj_frame;
-        this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdj_frame);
-        const Vec6 node_F = coAdj_frame * local_F[s];
-
-        // 0-indexed section that owns this frame
-        const unsigned int k_s = m_indicesVectors[s] - 1;
-
-        // ---- (a) Direct frame geometric contribution -------------------------
-        // δf_k += B^T · T_s^T · ad(v_s)^T · node_F
-        // where v_s = T_frames[s] · [δξ_{k_s}; 0,0,0]
-        {
-            const Vec6 xi_dot(dx[k_s][0], dx[k_s][1], dx[k_s][2],
-                              0., 0., 0.);                 // embed angular δξ
-            const Vec6 v_s = m_framesTangExpVectors[s] * xi_dot;
-
-            Mat6x6 adv;
-            this->computeAdjoint(v_s, adv);   // adv = ad(v_s)
-            adv.transpose();                   // adv = ad(v_s)^T
-            const Vec6 adT_node_F = adv * node_F;
-
-            Mat6x6 Ts = m_framesTangExpVectors[s];
-            Ts.transpose();
-            const Vec3 delta_f =
-                static_cast<SReal>(kFactor) * (matB_trans * (Ts * adT_node_F));
-            out1[k_s] += delta_f;
-        }
-
-        // ---- Section boundary: transport accumulated F_tot ------------------
-        while (index > m_indicesVectors[s]) {   // several sections may separate two frames
+    // Brings F_tot down to the first node of section `target`, loading the sections it crosses
+    const auto transportTo = [&](const auto target) {
+        while (index > target) {   // several sections may separate two frames
             index--;   // 1-indexed node that separates sections
 
             // Transport (same as applyJT)
-            Mat6x6 coAdj_node;
+            TangentTransform coAdj_node;
             this->computeCoAdjoint(m_nodesExponentialSE3Vectors[index], coAdj_node);
             F_tot = coAdj_node * F_tot;
 
@@ -932,21 +1010,55 @@ void DiscreteCosseratMapping<TIn1, TIn2, TOut>::applyDJT(
                                   0., 0., 0.);
                 const Vec6 v_node = m_nodesTangExpVectors[index] * xi_dot;
 
-                Mat6x6 adv;
+                TangentTransform adv;
                 this->computeAdjoint(v_node, adv);
                 adv.transpose();
                 const Vec6 adT_F = adv * F_tot;
 
-                Mat6x6 T_node = m_nodesTangExpVectors[index];
+                TangentTransform T_node = m_nodesTangExpVectors[index];
                 T_node.transpose();
                 const Vec3 delta_f =
                     static_cast<SReal>(kFactor) * (matB_trans * (T_node * adT_F));
                 out1[k_node] += delta_f;
             }
         }
+    };
+
+    for (auto s = sz; s--;) {
+        // Transport frame wrench to beam frame: node_F = coAd(F_s^{-1}) f_s
+        TangentTransform coAdj_frame;
+        this->computeCoAdjoint(m_framesExponentialSE3Vectors[s], coAdj_frame);
+        const Vec6 node_F = coAdj_frame * local_F[s];
+
+        // 0-indexed section that owns this frame
+        const unsigned int k_s = m_indicesVectors[s] - 1;
+
+        // ---- (a) Direct frame geometric contribution -------------------------
+        // δf_k += B^T · T_s^T · ad(v_s)^T · node_F
+        // where v_s = T_frames[s] · [δξ_{k_s}; 0,0,0]
+        {
+            const Vec6 xi_dot(dx[k_s][0], dx[k_s][1], dx[k_s][2],
+                              0., 0., 0.);                 // embed angular δξ
+            const Vec6 v_s = m_framesTangExpVectors[s] * xi_dot;
+
+            TangentTransform adv;
+            this->computeAdjoint(v_s, adv);   // adv = ad(v_s)
+            adv.transpose();                   // adv = ad(v_s)^T
+            const Vec6 adT_node_F = adv * node_F;
+
+            TangentTransform Ts = m_framesTangExpVectors[s];
+            Ts.transpose();
+            const Vec3 delta_f =
+                static_cast<SReal>(kFactor) * (matB_trans * (Ts * adT_node_F));
+            out1[k_s] += delta_f;
+        }
+
+        // ---- Section boundary: transport accumulated F_tot ------------------
+        transportTo(m_indicesVectors[s]);
 
         F_tot += node_F;   // accumulate (same order as applyJT)
     }
+    transportTo(1u); // the first output frame is not necessarily in the first section
 
     out1Data.endEdit();
 }
