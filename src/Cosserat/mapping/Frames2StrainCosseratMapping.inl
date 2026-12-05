@@ -157,19 +157,30 @@ namespace Cosserat::mapping {
 		const auto &curv_abs_frames   = this->d_curv_abs_frames.getValue();
 		const std::size_t nbFrames    = std::min<std::size_t>(frames.size(), curv_abs_frames.size());
 
+		// Frames ordered by abscissa, so that the frames bounding a section are found by bisection.
+		std::vector<std::pair<double, unsigned int>> byAbscissa(nbFrames);
+		for (std::size_t j = 0; j < nbFrames; ++j)
+			byAbscissa[j] = {curv_abs_frames[j], static_cast<unsigned int>(j)};
+		std::sort(byAbscissa.begin(), byAbscissa.end());
+
+		// Last frame (in input order) at abscissa s.
+		const auto frameAt = [&byAbscissa](const double s) {
+			std::optional<unsigned int> found;
+			auto it = std::lower_bound(byAbscissa.begin(), byAbscissa.end(), std::make_pair(s - 2e-12, 0u));
+			for (; it != byAbscissa.end() && it->first <= s + 2e-12; ++it) {
+				if (std::abs(it->first - s) < 1e-12)
+					found = std::max(found.value_or(0u), it->second);
+			}
+			return found;
+		};
+
 		Sections sections(curv_abs_sections.empty() ? 0 : curv_abs_sections.size() - 1);
 		for (std::size_t i = 0; i < sections.size(); ++i) {
 			const double section_start = curv_abs_sections[i];
 			const double section_end   = curv_abs_sections[i + 1];
 
 			// The frames bounding the section: others may lie inside it.
-			std::optional<unsigned int> a, b;
-			for (std::size_t j = 0; j < nbFrames; ++j) {
-				if (std::abs(curv_abs_frames[j] - section_start) < 1e-12)
-					a = static_cast<unsigned int>(j);
-				if (std::abs(curv_abs_frames[j] - section_end) < 1e-12)
-					b = static_cast<unsigned int>(j);
-			}
+			const std::optional<unsigned int> a = frameAt(section_start), b = frameAt(section_end);
 			if (!a || !b)
 				continue;
 
