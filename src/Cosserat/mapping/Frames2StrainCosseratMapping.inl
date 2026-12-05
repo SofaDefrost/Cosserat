@@ -30,6 +30,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
+#include <cstring>
 #include <string>
 
 namespace Cosserat::mapping {
@@ -146,6 +148,72 @@ namespace Cosserat::mapping {
 	}
 
 	// ──────────────────────────────────────────────────────────────────────────
+	// computeSections() — constant strain element between the end frames of each section
+	// ──────────────────────────────────────────────────────────────────────────
+	template<class TIn, class TOut>
+	auto Frames2StrainCosseratMapping<TIn, TOut>::computeSections(const sofa::VecCoord_t<In> &frames) const
+			-> Sections {
+		const auto &curv_abs_sections = this->d_curv_abs_section.getValue();
+		const auto &curv_abs_frames   = this->d_curv_abs_frames.getValue();
+		const std::size_t nbFrames    = std::min<std::size_t>(frames.size(), curv_abs_frames.size());
+
+		// Frames ordered by abscissa, so that the frames bounding a section are found by bisection.
+		std::vector<std::pair<double, unsigned int>> byAbscissa(nbFrames);
+		for (std::size_t j = 0; j < nbFrames; ++j)
+			byAbscissa[j] = {curv_abs_frames[j], static_cast<unsigned int>(j)};
+		std::sort(byAbscissa.begin(), byAbscissa.end());
+
+		// Last frame (in input order) at abscissa s.
+		const auto frameAt = [&byAbscissa](const double s) {
+			std::optional<unsigned int> found;
+			auto it = std::lower_bound(byAbscissa.begin(), byAbscissa.end(), std::make_pair(s - 2e-12, 0u));
+			for (; it != byAbscissa.end() && it->first <= s + 2e-12; ++it) {
+				if (std::abs(it->first - s) < 1e-12)
+					found = std::max(found.value_or(0u), it->second);
+			}
+			return found;
+		};
+
+		Sections sections(curv_abs_sections.empty() ? 0 : curv_abs_sections.size() - 1);
+		for (std::size_t i = 0; i < sections.size(); ++i) {
+			const double section_start = curv_abs_sections[i];
+			const double section_end   = curv_abs_sections[i + 1];
+
+			// The frames bounding the section: others may lie inside it.
+			const std::optional<unsigned int> a = frameAt(section_start), b = frameAt(section_end);
+			if (!a || !b)
+				continue;
+
+			const SE3Types ga = rigidCoordToSE3(frames[*a]);
+			const SE3Types gb = rigidCoordToSE3(frames[*b]);
+			// Linear strain element with a zero slope: ξ = log(g_a⁻¹ g_b) / h
+			const auto k = Element::Kernel::evaluate(ga, gb, Element::Vec6::Zero(), section_end - section_start);
+			sections[i] = Section{k.xiBar,
+								  Element::make(*a, *b, k, ga.rotation().matrix(), gb.rotation().matrix())};
+		}
+		return sections;
+	}
+
+	template<class TIn, class TOut>
+	auto Frames2StrainCosseratMapping<TIn, TOut>::sectionsAt(const sofa::VecCoord_t<In> &frames)
+			-> const Sections & {
+		const auto &curv_abs_sections = this->d_curv_abs_section.getValue();
+		const auto &curv_abs_frames   = this->d_curv_abs_frames.getValue();
+		const bool sameFrames =
+				frames.size() == m_sectionsFrames.size() &&
+				(frames.empty() || std::memcmp(frames.data(), m_sectionsFrames.data(),
+											   frames.size() * sizeof(sofa::Coord_t<In>)) == 0);
+		if (!sameFrames || curv_abs_sections != m_sectionsCurvAbsInput ||
+			curv_abs_frames != m_sectionsCurvAbsOutput) {
+			m_sections                = computeSections(frames);
+			m_sectionsFrames          = frames;
+			m_sectionsCurvAbsInput    = curv_abs_sections;
+			m_sectionsCurvAbsOutput   = curv_abs_frames;
+		}
+		return m_sections;
+	}
+
+	// ──────────────────────────────────────────────────────────────────────────
 	// apply() — ξ_k = log(g_a⁻¹ · g_b) / h_k
 	// ──────────────────────────────────────────────────────────────────────────
 	template<class TIn, class TOut>
@@ -159,52 +227,23 @@ namespace Cosserat::mapping {
 		if (this->d_componentState.getValue() != sofa::core::objectmodel::ComponentState::Valid)
 			return;
 
-		const sofa::VecCoord_t<In> &frames = dataVecIn.getValue();
+		const Sections &sections = sectionsAt(dataVecIn.getValue());
 
-		const auto nbSections = this->m_section_properties.size() - 1;
 		sofa::VecCoord_t<Out> &strains = *dataVecOut.beginEdit();
-		strains.resize(nbSections);
-		for (auto &s : strains)
-			s.clear();
-
-		// Convert each frame to SE3 (single conversion site via helper)
-		std::vector<SE3Types> g_frames(frames.size());
-		for (unsigned int i = 0; i < frames.size(); ++i) {
-			g_frames[i] = rigidCoordToSE3(frames[i]);
-		}
-
-		const auto &curv_abs_sections = this->d_curv_abs_section.getValue();
-		const auto &curv_abs_frames   = this->d_curv_abs_frames.getValue();
-
-		for (unsigned int i = 0; i < nbSections; ++i) {
-			double section_start = curv_abs_sections[i];
-			double section_end   = curv_abs_sections[i + 1];
-
-			int left_frame_idx = -1, right_frame_idx = -1;
-			for (size_t j = 0; j < curv_abs_frames.size(); ++j) {
-				if (std::abs(curv_abs_frames[j] - section_start) < 1e-12)
-					left_frame_idx = j;
-				if (std::abs(curv_abs_frames[j] - section_end) < 1e-12)
-					right_frame_idx = j;
-			}
-
-			if (left_frame_idx >= 0 && right_frame_idx >= 0) {
-				double dx = section_end - section_start;
-				SE3Types g_rel = g_frames[left_frame_idx].inverse() * g_frames[right_frame_idx];
-				TangentVector xi = g_rel.log() / dx;
-				// All of [κ ; γ] with a Vec6 strain, the curvature κ alone with a Vec3 one
-				for (unsigned int j = 0; j < Out::deriv_total_size; ++j)
-					strains[i][j] = xi[j];
+		strains.resize(sections.size());
+		for (std::size_t i = 0; i < sections.size(); ++i) {
+			strains[i].clear();
+			if (sections[i]) {
+				fromVec6(sections[i]->strain, strains[i]);
 			} else {
 				msg_warning() << "Could not find boundary frames for section " << i;
 			}
 		}
-
 		dataVecOut.endEdit();
 	}
 
 	// ──────────────────────────────────────────────────────────────────────────
-	// applyJ — ξ̇_k = J₁·η_a + J₂·η_b
+	// applyJ — ξ̇_k = J_a·v_a + J_b·v_b
 	// ──────────────────────────────────────────────────────────────────────────
 	template<class TIn, class TOut>
 	void Frames2StrainCosseratMapping<TIn, TOut>::applyJ(
@@ -219,67 +258,16 @@ namespace Cosserat::mapping {
 			<< " ########## Frames2StrainCosseratMapping ApplyJ Function ########";
 
 		const sofa::VecDeriv_t<In> &frame_vel = dataVecIn.getValue();
-		sofa::VecDeriv_t<Out> &strain_vel     = *dataVecOut.beginEdit();
+		const Sections &sections =
+				sectionsAt(m_input->read(sofa::core::vec_id::read_access::position)->getValue());
 
-		// Current strain values are stored in the output state (we wrote them in apply())
-		const sofa::VecCoord_t<Out> &strain =
-				m_output->read(sofa::core::vec_id::read_access::position)->getValue();
-
-		// Frame coords (= the input "position" — they're absolute SE3 poses)
-		const sofa::VecCoord_t<In> framePositions =
-				m_input->read(sofa::core::vec_id::read_access::position)->getValue();
-
-		const auto section_count = this->d_curv_abs_section.getValue().size() - 1;
-		strain_vel.resize(section_count);
-		for (auto &vel : strain_vel)
-			vel.clear();
-
-		// Convert each frame to SE3 once
-		std::vector<SE3Types> g_frames(framePositions.size());
-		for (unsigned int i = 0; i < framePositions.size(); ++i) {
-			g_frames[i] = rigidCoordToSE3(framePositions[i]);
+		sofa::VecDeriv_t<Out> &strain_vel = *dataVecOut.beginEdit();
+		strain_vel.resize(sections.size());
+		for (std::size_t i = 0; i < sections.size(); ++i) {
+			strain_vel[i].clear();
+			if (sections[i])
+				fromVec6(sections[i]->element.strainRate(frame_vel), strain_vel[i]);
 		}
-
-		for (size_t i = 0; i < section_count; ++i) {
-			const auto &section = this->m_section_properties[i + 1];
-			double dx = section.getLength();
-
-			// With a Vec3 strain, γ is not stored and stays zero here: the angular rows of J₁ and J₂,
-			// the only ones then used, do not depend on it.
-			TangentVector strain_i = TangentVector::Zero();
-			for (unsigned int j = 0; j < Out::deriv_total_size; ++j)
-				strain_i[j] = strain[i][j];
-
-			TangentVector Omega_i  = dx * strain_i;
-			// dexp_inv = Jr⁻¹(Ω) = Jl⁻¹(-Ω): the right-trivialized inverse Jacobian.
-			AdjointMatrix dexp_inv = SE3Types::rightJacobianInverse(Omega_i);
-			AdjointMatrix J2       = (1. / dx) * dexp_inv;
-
-			SE3Types g_inv       = SE3Types::exp(-Omega_i); // = exp(-Ω)
-			AdjointMatrix Adg_inv = g_inv.adjoint();         // = Ad_{exp(-Ω)}
-			AdjointMatrix J1     = -(1. / dx) * dexp_inv * Adg_inv;
-
-			// Project frame velocities (global → local body twist).
-			// P(R) is anti-diagonal ⇒ P(R)ᵀ = P(R⁻¹), so we transpose the
-			// projector of the (non-inverted) frame instead of inverting it.
-			const SE3Types &ga            = g_frames[i];
-			AdjointMatrix a_projector     = ga.buildProjectionMatrix(ga.rotation().matrix());
-			TangentVector vela_global(frame_vel[i][0], frame_vel[i][1], frame_vel[i][2],
-									  frame_vel[i][3], frame_vel[i][4], frame_vel[i][5]);
-			TangentVector eta_a           = a_projector.transpose() * vela_global;
-
-			const SE3Types &gb            = g_frames[i + 1];
-			AdjointMatrix b_projector     = gb.buildProjectionMatrix(gb.rotation().matrix());
-			TangentVector velb_global(frame_vel[i + 1][0], frame_vel[i + 1][1], frame_vel[i + 1][2],
-									  frame_vel[i + 1][3], frame_vel[i + 1][4], frame_vel[i + 1][5]);
-			TangentVector eta_b           = b_projector.transpose() * velb_global;
-
-			TangentVector output_vel      = J1 * eta_a + J2 * eta_b;
-
-			for (unsigned int k = 0; k < Out::deriv_total_size; ++k)
-				strain_vel[i][k] = output_vel[k];
-		}
-
 		dataVecOut.endEdit();
 	}
 
@@ -299,64 +287,16 @@ namespace Cosserat::mapping {
 			<< " ########## Frames2StrainCosseratMapping ApplyJT Force Function ########";
 
 		const sofa::VecDeriv_t<Out> &strainForces = dataVecIn.getValue();
-		sofa::VecDeriv_t<In> &frameForces         = *dataVecOut.beginEdit();
-
-		const sofa::VecCoord_t<Out> &strainState =
-				m_output->read(sofa::core::vec_id::read_access::position)->getValue();
-
-		const sofa::VecCoord_t<In> framePositions =
+		const sofa::VecCoord_t<In> &framePositions =
 				m_input->read(sofa::core::vec_id::read_access::position)->getValue();
+		const Sections &sections = sectionsAt(framePositions);
 
+		sofa::VecDeriv_t<In> &frameForces = *dataVecOut.beginEdit();
 		frameForces.resize(framePositions.size());
-
-		// Convert each frame to SE3 once
-		std::vector<SE3Types> g_frames(framePositions.size());
-		for (unsigned int i = 0; i < framePositions.size(); ++i) {
-			g_frames[i] = rigidCoordToSE3(framePositions[i]);
+		for (std::size_t i = 0; i < sections.size() && i < strainForces.size(); ++i) {
+			if (sections[i])
+				sections[i]->element.addForces(toVec6(strainForces[i]), frameForces);
 		}
-
-		const auto section_count = this->d_curv_abs_section.getValue().size() - 1;
-
-		for (unsigned int i = 0; i < section_count; ++i) {
-			const auto &section = this->m_section_properties[i + 1];
-			double dx = section.getLength();
-
-			TangentVector strain_i = TangentVector::Zero();
-			TangentVector lambda   = TangentVector::Zero();
-			for (unsigned int j = 0; j < Out::deriv_total_size; ++j) {
-				strain_i[j] = strainState[i][j];
-				lambda[j]   = strainForces[i][j];
-			}
-
-			TangentVector Omega_i  = dx * strain_i;
-			// dexp_inv = Jr⁻¹(Ω) = Jl⁻¹(-Ω): the right-trivialized inverse Jacobian.
-			AdjointMatrix dexp_inv = SE3Types::rightJacobianInverse(Omega_i);
-			AdjointMatrix J2       = (1. / dx) * dexp_inv;
-
-			SE3Types g_inv        = SE3Types::exp(-Omega_i);
-			AdjointMatrix Adg_inv = g_inv.adjoint();
-			AdjointMatrix J1      = -(1. / dx) * dexp_inv * Adg_inv;
-
-			// NB: the dx factor is already baked into J1/J2 (via -1/dx and 1/dx)
-			TangentVector fa_local = J1.transpose() * lambda;
-			TangentVector fb_local = J2.transpose() * lambda;
-
-			// Project (local → global). P(R) is orthogonal ⇒ P⁻ᵀ = P, so the
-			// projector applies directly (no transpose/inverse needed).
-			const SE3Types &ga          = g_frames[i];
-			AdjointMatrix a_projector   = ga.buildProjectionMatrix(ga.rotation().matrix());
-			TangentVector fa_global     = a_projector * fa_local;
-
-			const SE3Types &gb          = g_frames[i + 1];
-			AdjointMatrix b_projector   = gb.buildProjectionMatrix(gb.rotation().matrix());
-			TangentVector fb_global     = b_projector * fb_local;
-
-			for (int k = 0; k < 6; ++k) {
-				frameForces[i][k]     += fa_global[k];
-				frameForces[i + 1][k] += fb_global[k];
-			}
-		}
-
 		dataVecOut.endEdit();
 	}
 
@@ -375,77 +315,22 @@ namespace Cosserat::mapping {
 		msg_info_when(this->d_debug.getValue())
 			<< " ########## Frames2StrainCosseratMapping ApplyJT Constraint Function ########";
 
-		sofa::MatrixDeriv_t<In> &out         = *dataMatOut.beginEdit();
-		const sofa::MatrixDeriv_t<Out> &in   = dataMatIn.getValue();
+		const sofa::MatrixDeriv_t<Out> &in = dataMatIn.getValue();
+		const Sections &sections =
+				sectionsAt(m_input->read(sofa::core::vec_id::read_access::position)->getValue());
 
-		const sofa::VecCoord_t<In> framePositions =
-				m_input->read(sofa::core::vec_id::read_access::position)->getValue();
-
-		const sofa::VecCoord_t<Out> &strainState =
-				m_output->read(sofa::core::vec_id::read_access::position)->getValue();
-
-		// Convert each frame to SE3 once
-		std::vector<SE3Types> g_frames(framePositions.size());
-		for (unsigned int i = 0; i < framePositions.size(); ++i) {
-			g_frames[i] = rigidCoordToSE3(framePositions[i]);
-		}
-
-		// Process constraints
+		sofa::MatrixDeriv_t<In> &out = *dataMatOut.beginEdit();
 		for (auto rowIt = in.begin(); rowIt != in.end(); ++rowIt) {
-			auto colIt = rowIt.begin();
-			if (colIt == rowIt.end())
+			if (rowIt.begin() == rowIt.end())
 				continue;
 
 			typename sofa::MatrixDeriv_t<In>::RowIterator o = out.writeLine(rowIt.index());
-
-			while (colIt != rowIt.end()) {
-				int strainIndex = colIt.index();
-				const auto &section = this->m_section_properties[strainIndex + 1];
-
-				TangentVector strain          = TangentVector::Zero();
-				TangentVector constraintValue = TangentVector::Zero();
-
-				const sofa::Deriv_t<Out> val = colIt.val();
-				for (unsigned int j = 0; j < Out::deriv_total_size; ++j) {
-					strain[j]          = strainState[strainIndex][j];
-					constraintValue[j] = val[j];
-				}
-
-				double dx = section.getLength();
-				TangentVector Omega    = dx * strain;
-				// dexp_inv = Jr⁻¹(Ω) = Jl⁻¹(-Ω): the right-trivialized inverse Jacobian.
-				AdjointMatrix dexp_inv = SE3Types::rightJacobianInverse(Omega);
-				AdjointMatrix J2       = (1. / dx) * dexp_inv;
-
-				SE3Types g_inv        = SE3Types::exp(-Omega);
-				AdjointMatrix Adg_inv = g_inv.adjoint();
-				AdjointMatrix J1      = -(1. / dx) * dexp_inv * Adg_inv;
-
-				TangentVector fa_local = J1.transpose() * constraintValue;
-				TangentVector fb_local = J2.transpose() * constraintValue;
-
-				// Project (local → global). P(R) orthogonal ⇒ P⁻ᵀ = P.
-				const SE3Types &ga          = g_frames[strainIndex];
-				AdjointMatrix a_projector   = ga.buildProjectionMatrix(ga.rotation().matrix());
-				TangentVector fa_global     = a_projector * fa_local;
-
-				const SE3Types &gb          = g_frames[strainIndex + 1];
-				AdjointMatrix b_projector   = gb.buildProjectionMatrix(gb.rotation().matrix());
-				TangentVector fb_global     = b_projector * fb_local;
-
-				sofa::type::Vec<6, double> fa_vec, fb_vec;
-				for (int k = 0; k < 6; ++k) {
-					fa_vec[k] = fa_global[k];
-					fb_vec[k] = fb_global[k];
-				}
-
-				o.addCol(strainIndex,     fa_vec);
-				o.addCol(strainIndex + 1, fb_vec);
-
-				colIt++;
+			for (auto colIt = rowIt.begin(); colIt != rowIt.end(); ++colIt) {
+				const std::size_t i = colIt.index();
+				if (i < sections.size() && sections[i])
+					sections[i]->element.addConstraint(toVec6(colIt.val()), o);
 			}
 		}
-
 		dataMatOut.endEdit();
 	}
 
