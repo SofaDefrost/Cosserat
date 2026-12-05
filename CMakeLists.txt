@@ -55,6 +55,8 @@ set(HEADER_FILES
   ${SRC_ROOT_DIR}/forcefield/standard/BeamHookeLawForceField.h
   ${SRC_ROOT_DIR}/forcefield/standard/BeamHookeLawForceField.inl
   ${SRC_ROOT_DIR}/forcefield/standard/BeamSectionStiffness.h
+  ${SRC_ROOT_DIR}/forcefield/standard/BaseCosseratFramesForceField.h
+  ${SRC_ROOT_DIR}/forcefield/standard/CosseratFramesForceField.h
   ${SRC_ROOT_DIR}/forcefield/rigid/BeamHookeLawForceFieldRigid.h
   ${SRC_ROOT_DIR}/forcefield/rigid/BeamHookeLawForceFieldRigid.inl
   ${SRC_ROOT_DIR}/forcefield/base/HookeSeratBaseForceField.h
@@ -94,6 +96,8 @@ set(SOURCE_FILES
     ${SRC_ROOT_DIR}/engine/PointsManager.cpp
     ${SRC_ROOT_DIR}/forcefield/standard/BaseBeamForceField.cpp
     ${SRC_ROOT_DIR}/forcefield/standard/BeamHookeLawForceField.cpp
+    ${SRC_ROOT_DIR}/forcefield/standard/BaseCosseratFramesForceField.cpp
+    ${SRC_ROOT_DIR}/forcefield/standard/CosseratFramesForceField.cpp
     ${SRC_ROOT_DIR}/forcefield/base/HookeSeratBaseForceField.cpp
     ${SRC_ROOT_DIR}/forcefield/rigid/BeamHookeLawForceFieldRigid.cpp
     ${SRC_ROOT_DIR}/forcefield/standard/HookeSeratPCSForceField.cpp
