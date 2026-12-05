@@ -57,26 +57,26 @@ namespace sofa::component::cosserat::liegroups::testing {
 		using Vector3 = typename TestFixture::Vector3;
 
 		SE23 g1;
-		EXPECT_TRUE(g1.computeIdentity().computeIsApprox(g1, this->eps));
+        EXPECT_TRUE(g1.Identity().isApprox(g1, this->eps));
 
 		SE3<Scalar> pose;
 		Vector3 vel = Vector3::Random();
 		SE23 g2(pose, vel);
-		EXPECT_TRUE(g2.pose().computeIsApprox(pose, this->eps));
+        EXPECT_TRUE(g2.pose().isApprox(pose, this->eps));
 		EXPECT_TRUE(g2.velocity().isApprox(vel, this->eps));
 	}
 
 	/**
 	 * @brief Tests the identity element of the SE23 group.
-	 * Verifies that the `computeIdentity()` method returns an SE23 element with identity pose and zero velocity.
+         * Verifies that the `Identity()` method returns an SE23 element with identity pose and zero velocity.
 	 */
 	TYPED_TEST(SE23Test, Identity) {
 		using SE23 = typename TestFixture::SE23;
 		using Scalar = typename TestFixture::Scalar;
 		using Vector3 = typename TestFixture::Vector3;
 
-		SE23 identity = SE23::computeIdentity();
-		EXPECT_TRUE(identity.pose().computeIsApprox(SE3<Scalar>::computeIdentity(), this->eps));
+        SE23 identity = SE23::Identity();
+        EXPECT_TRUE(identity.pose().isApprox(SE3<Scalar>::Identity(), this->eps));
 		EXPECT_TRUE(identity.velocity().isApprox(Vector3::Zero(), this->eps));
 	}
 
@@ -84,19 +84,19 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 * @brief Tests the inverse operation of the SE23 group.
 	 * Verifies that composing an SE23 element with its inverse results in the identity element.
 	 */
-	TYPED_TEST(SE23Test, Inverse) {
-		using SE23 = typename TestFixture::SE23;
-		using Scalar = typename TestFixture::Scalar;
-		using Vector3 = typename TestFixture::Vector3;
+        TYPED_TEST(SE23Test, Inverse) {
+            using SE23 = typename TestFixture::SE23;
+            using Scalar = typename TestFixture::Scalar;
+            using Vector3 = typename TestFixture::Vector3;
 
-		SE3<Scalar> pose(SO3<Scalar>(0.1, Vector3(1.0, 0.0, 0.0)), Vector3(1.0, 2.0, 3.0));
-		Vector3 vel(0.4, 0.5, 0.6);
-		SE23 g(pose, vel);
-		SE23 inv_g = g.computeInverse();
+            SE3<Scalar> pose(SO3<Scalar>(0.1, Vector3(1.0, 0.0, 0.0)), Vector3(1.0, 2.0, 3.0));
+            Vector3 vel(0.4, 0.5, 0.6);
+            SE23 g(pose, vel);
+            SE23 inv_g = g.inverse();
 
-		SE23 composed = g.compose(inv_g);
-		EXPECT_TRUE(composed.computeIdentity().computeIsApprox(composed, this->eps));
-	}
+            SE23 composed = g.compose(inv_g);
+            EXPECT_TRUE(composed.Identity().isApprox(composed, this->eps));
+        }
 
 	/**
 	 * @brief Tests the exponential and logarithmic maps of the SE23 group.
@@ -105,12 +105,11 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(SE23Test, ExpLog) {
 		using SE23 = typename TestFixture::SE23;
-		using Scalar = typename TestFixture::Scalar;
 		using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector twist = TangentVector::Random();
-		SE23 g = SE23::computeExp(twist);
-		TangentVector log_g = g.computeLog();
+                SE23 g = SE23::exp(twist);
+                TangentVector log_g = g.log();
 		EXPECT_TRUE(log_g.isApprox(twist, this->eps));
 	}
 
@@ -131,7 +130,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		ActionVector point_vel;
 		point_vel << 1.0, 2.0, 3.0, 0.1, 0.2, 0.3; // point, velocity
 
-		ActionVector transformed_point_vel = g.computeAction(point_vel);
+                ActionVector transformed_point_vel = g.act(point_vel);
 		EXPECT_TRUE(transformed_point_vel.allFinite());
 	}
 
@@ -152,7 +151,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		Vector3 vel2(0.4, 0.5, 0.6);
 		SE23 g2(pose2, vel2);
 
-		EXPECT_TRUE(g1.computeIsApprox(g2, this->eps));
+                EXPECT_TRUE(g1.isApprox(g2, this->eps));
 	}
 
 	/**
@@ -162,8 +161,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	TYPED_TEST(SE23Test, Random) {
 		using SE23 = typename TestFixture::SE23;
 		std::mt19937 gen(0);
-		SE23 r = SE23::computeRandom(gen);
-		EXPECT_TRUE(r.computeIsValid());
+                SE23 r = SE23::Random(gen);
+                EXPECT_TRUE(r.isValid());
 	}
 
 	/**
@@ -195,7 +194,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 		SE3<Scalar> pose(SO3<Scalar>(0.1, Vector3(1.0, 0.0, 0.0)), Vector3(1.0, 2.0, 3.0));
 		Vector3 vel(0.4, 0.5, 0.6);
 		SE23 g(pose, vel);
-		EXPECT_TRUE(g.computeIsValid());
+                EXPECT_TRUE(g.isValid());
 	}
 
 	/**
@@ -210,8 +209,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 		SE3<Scalar> pose(SO3<Scalar>(0.1, Vector3(1.0, 0.0, 0.0)), Vector3(1.0, 2.0, 3.0));
 		Vector3 vel(0.4, 0.5, 0.6);
 		SE23 g(pose, vel);
-		g.computeNormalize();
-		EXPECT_TRUE(g.pose().computeIsValid());
+                g.normalize();
+                EXPECT_TRUE(g.pose().isValid());
 	}
 
 } // namespace sofa::component::cosserat::liegroups::testing

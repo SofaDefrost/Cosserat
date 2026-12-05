@@ -88,21 +88,6 @@ namespace sofa::component::cosserat::liegroups {
 		explicit SE3(const Matrix4 &matrix) :
 			m_rotation(matrix.template block<3, 3>(0, 0)), m_translation(matrix.template block<3, 1>(0, 3)) {}
 
-		// ========== CRTP Implementations ==========
-
-		static SE3 computeIdentity() noexcept { return SE3(); }
-
-		SE3 computeInverse() const {
-			const SO3Type inv_rot = m_rotation.inverse();
-			return SE3(inv_rot, -(inv_rot.act(m_translation)));
-		}
-
-		SE3 computeCompose(const SE3 &other) const {
-			return SE3(m_rotation * other.m_rotation, m_rotation.act(other.m_translation) + m_translation);
-		}
-
-		ActionVector computeAction(const ActionVector &point) const { return m_rotation.act(point) + m_translation; }
-
 	/**
 	 * @brief Exponential map from se(3) to SE(3) using Cosserat-style approach.
 	 *
@@ -137,110 +122,16 @@ namespace sofa::component::cosserat::liegroups {
 			return computeExp(length * xi);
 		}
 
-		/**
-		 * @brief Standard SE(3) exponential map. Returns g = exp(ξ) with ξ = [φ; ρ].
-		 *
-		 * The translation part is t = V(φ) · ρ where
-		 *   V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²,  θ = ‖φ‖.
-		 *
-		 * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
-		 * (unitaire) avec les coefficients prévus pour K = [φ]× ; un facteur θ
-		 * manquant rendait log(exp(ξ)) ≠ ξ pour tout θ ≠ 1.
-		 *
-		 * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
-		 * small-angle :
-		 *   (1-cos θ)/θ² ≈ 1/2 − θ²/24
-		 *   (θ-sin θ)/θ³ ≈ 1/6 − θ²/120
-		 */
-		static SE3 computeExp(const TangentVector &xi) {
-			const Vector3 rho = xi.template tail<3>();
-			const Vector3 phi = xi.template head<3>();
-			const SO3Type R = SO3Type::exp(phi);
-			const Matrix3 K_phi = SO3Type::computeHat(phi); // [phi]x (not normalised)
-			// V(phi) = I + a [phi]x + b [phi]x^2 is the SO(3) left Jacobian; a, b come from the
-			// shared series / closed-form switch (no cancellation, see detail::so3JacobianCoefficients).
-			Scalar a, b, c;
-			detail::so3JacobianCoefficients(phi.norm(), a, b, c);
-			const Matrix3 V = Matrix3::Identity() + a * K_phi + b * (K_phi * K_phi);
-			return SE3(R, V * rho);
-		}
-
-		/**
-		 * @brief Logarithmic map from SE(3) to se(3).
-		 *
-		 * Returns ξ = [φ(head<3>), ρ(tail<3>)] ∈ se(3) such that computeExp(ξ) == *this.
-		 *
-		 * Convention (Cosserat, matches computeExp):
-		 *   head<3>() = φ  — angular part  (rotation axis-angle)
-		 *   tail<3>() = ρ  — linear part   (V⁻¹ · t)
-		 *
-		 * V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²
-		 * V⁻¹(φ) = I − ½ · [φ]× + c(θ) · [φ]×²
-		 *   with c(θ) = 1/θ² − (1+cos θ)/(2θ sin θ)
-		 *
-		 * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
-		 * (unitaire) avec les coefficients prévus pour K = [φ]× ; deux facteurs
-		 * θ et θ² manquaient sur les deux termes.
-		 *
-		 * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
-		 * small-angle :
-		 *   c(θ) ≈ 1/12 + θ²/720
-		 */
-		TangentVector computeLog() const {
-			const Vector3 phi = m_rotation.log();
-			const Matrix3 K_phi = SO3Type::computeHat(phi); // [phi]x (not normalised)
-			// V^-1(phi) = I - [phi]x/2 + c [phi]x^2 with c = 1/t^2 - 1/(2 t tan(t/2)); the half-angle
-			// form stays accurate up to t = pi where the (1 + cos t)/(2 t sin t) form had 1e-9 errors.
-			Scalar a, b, c;
-			detail::so3JacobianCoefficients(phi.norm(), a, b, c);
-			const Matrix3 V_inv = Matrix3::Identity() - Scalar(0.5) * K_phi + c * (K_phi * K_phi);
-			const Vector3 rho = V_inv * m_translation;
-			TangentVector result;
-			result.template head<3>() = phi; // angular first, consistent with computeExp()
-			result.template tail<3>() = rho; // linear second
-			return result;
-		}
-
-		AdjointMatrix computeAdjoint() const {
-			AdjointMatrix Ad = AdjointMatrix::Zero();
-			const Matrix3 R = m_rotation.matrix();
-			Ad.template block<3, 3>(0, 0) = R;
-			Ad.template block<3, 3>(3, 3) = R;
-			
-			Ad.template block<3, 3>(3, 0) = SO3Type::computeHat(m_translation) * R;
-			return Ad;
-		}
-
-
 		AdjointMatrix coAdjoint() const {
 			AdjointMatrix coAd = AdjointMatrix::Zero();
 			const Matrix3 R = m_rotation.matrix();
 			coAd.template block<3, 3>(0, 0) = R;
 			coAd.template block<3, 3>(3, 3) = R;
 			
-			coAd.template block<3, 3>(0, 3) = SO3Type::computeHat(m_translation) * R;
+                        coAd.template block<3, 3>(0, 3) = SO3Type::hat(m_translation) * R;
 			return coAd;
 		}
 
-		// ========== CRTP Interface Implementations ==========
-		/**
-		 * @brief hat operator of se(3): [phi ; rho] -> [[phi]x rho ; 0 0] (CRTP hook of LieGroup::hat,
-		 * used by the generic BCH(), matrixLog() and ad()).
-		 */
-		static Matrix4 computeHat(const TangentVector &xi) {
-			Matrix4 X = Matrix4::Zero();
-			X.template block<3, 3>(0, 0) = SO3Type::computeHat(Vector3(xi.template head<3>()));
-			X.template block<3, 1>(0, 3) = xi.template tail<3>();
-			return X;
-		}
-
-		/// vee operator of se(3), inverse of computeHat().
-		static TangentVector computeVee(const Matrix4 &X) {
-			TangentVector xi;
-			xi.template head<3>() = SO3Type::computeVee(Matrix3(X.template block<3, 3>(0, 0)));
-			xi.template tail<3>() = X.template block<3, 1>(0, 3);
-			return xi;
-		}
 
 		/**
 		 * @brief Lie bracket [v, w] of se(3) in the [phi ; rho] layout (angular first).
@@ -257,94 +148,6 @@ namespace sofa::component::cosserat::liegroups {
 			result.template head<3>() = phi_v.cross(phi_w);
 			result.template tail<3>() = phi_v.cross(rho_w) - phi_w.cross(rho_v);
 			return result;
-		}
-
-		/**
-		 * @brief Algebra adjoint operator ad_v of v = [phi ; rho]: ad_v w = [v, w].
-		 *
-		 *   ad_v = [ [phi]x      0     ]
-		 *          [ [rho]x   [phi]x   ]
-		 *
-		 * Independent of any group element (no rotation block); this is the derivative at t = 0 of
-		 * Ad(exp(t v)). Static, but can still be called on an instance for backward compatibility.
-		 * Also the CRTP hook LieGroup::ad() expects.
-		 */
-		static AdjointMatrix computeAd(const TangentVector &v) {
-			const Matrix3 phi_x = SO3Type::computeHat(Vector3(v.template head<3>()));
-			const Matrix3 rho_x = SO3Type::computeHat(Vector3(v.template tail<3>()));
-			AdjointMatrix ad = AdjointMatrix::Zero();
-			ad.template block<3, 3>(0, 0) = phi_x;
-			ad.template block<3, 3>(3, 3) = phi_x;
-			ad.template block<3, 3>(3, 0) = rho_x;
-			return ad;
-		}
-
-		/// ad_v = [[phi]x 0; [rho]x [phi]x] (see computeAd). Does not depend on this group element.
-		static AdjointMatrix ad(const TangentVector &v) { return computeAd(v); }
-
-		/**
-		 * @brief ad of the pure-translation generator [0 ; point]: [[0 0], [point]x 0]].
-		 *
-		 * The previous version split a 3-vector into "rho" and "omega" (both being the same 3 numbers),
-		 * which had no meaning; a point is interpreted here as a linear generator rho = point, phi = 0.
-		 */
-		static AdjointMatrix ad(const ActionVector &point) {
-			TangentVector v = TangentVector::Zero();
-			v.template tail<3>() = point;
-			return computeAd(v);
-		}
-
-		/// ad_v; the point argument was already ignored and still is (kept for API compatibility).
-		static AdjointMatrix ad(const TangentVector &v, const ActionVector & /*point*/) { return computeAd(v); }
-
-		/// ad_v; the point argument was already ignored and still is (kept for API compatibility).
-		static AdjointMatrix ad(const ActionVector & /*point*/, const TangentVector &v) { return computeAd(v); }
-
-		/// ad(v, w) = [v, w] = ad_v w = vee(hat(v) hat(w) - hat(w) hat(v)) (a 6-vector, not a matrix).
-		static TangentVector ad(const TangentVector &v, const TangentVector &w) { return lieBracket(v, w); }
-
-		/**
-		 * @brief Differential of the logarithm at this element, in the right convention:
-		 *   log(g exp(d)) = log(g) + dlog() d + O(d^2),  dlog() = Jr^-1(log g) = dexpInv(log g).
-		 *
-		 * Declared by LieGroup (generic implementation through computeRightJacobianInverse);
-		 * the SE3-specific override that used to be here returned the co-adjoint matrix
-		 * instead, so it is simply removed. SO3::dlog() uses the same (right) convention.
-		 */
-		using Base::dlog;
-
-		/**
-		 * @brief Approximate equality. The translations are compared with an absolute tolerance
-		 * scaled by max(1, |t|): Eigen's isApprox is relative (|a-b| <= eps min(|a|,|b|)), so it
-		 * is false for any non-zero difference when one translation is exactly 0, e.g. for
-		 * identity versus a product g * g^-1 whose translation is 1e-17.
-		 */
-		bool computeIsApprox(const SE3 &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
-			const Scalar scale = std::max(Scalar(1), std::max(m_translation.norm(), other.m_translation.norm()));
-			return m_rotation.isApprox(other.m_rotation, eps) &&
-				   (m_translation - other.m_translation).norm() <= eps * scale;
-		}
-
-		/**
-		 * @brief Checks if the current SE3 element is valid.
-		 * @return True if rotation is valid and translation is finite.
-		 */
-		bool computeIsValid() const {
-			// Check if rotation is valid (unit quaternion) and translation has finite values
-			// We can use a loose tolerance for the quaternion norm check
-			return m_rotation.computeIsApprox(m_rotation.normalized(), Scalar(1e-4)) && m_translation.allFinite();
-		}
-
-		/**
-		 * @brief Normalizes the SE3 element.
-		 * Normalizes the rotation component.
-		 */
-		void computeNormalize() {
-			// Normalize the quaternion to ensure it remains a valid rotation
-			// We can't modify m_rotation directly if it doesn't expose a normalize method that modifies in-place
-			// But SO3 is likely a wrapper around a quaternion
-			// Let's assume we can assign a normalized version back
-			m_rotation = m_rotation.normalized();
 		}
 
 		// ========== New Integrated Functions ==========
@@ -386,6 +189,15 @@ namespace sofa::component::cosserat::liegroups {
 			trajectory.push_back(waypoints.back());
 			return trajectory;
 		}
+
+                /**
+                 * @brief Differential of the logarithm at this element, in the right convention:
+                 *   log(g exp(d)) = log(g) + dlog() d + O(d^2),  dlog() = Jr^-1(log g) = dexpInv(log g).
+                 *          * Declared by LieGroup (generic implementation through computeRightJacobianInverse);
+                 * the SE3-specific override that used to be here returned the co-adjoint matrix
+                 * instead, so it is simply removed. SO3::dlog() uses the same (right) convention.
+                 */
+                using Base::dlog;
 
 	// ========== NEW: Differentiation Jacobians ==========
 
@@ -456,7 +268,7 @@ namespace sofa::component::cosserat::liegroups {
 		const Matrix3 R = m_rotation.matrix();
 
 		JacobianMatrix J;  // 3x6
-		J.template block<3, 3>(0, 0) = -R * SO3Type::computeHat(point);  // ∂y/∂φ
+                J.template block<3, 3>(0, 0) = -R * SO3Type::hat(point);  // ∂y/∂φ
 		J.template block<3, 3>(0, 3) = R;                                // ∂y/∂ρ
 
 		return J;
@@ -497,15 +309,15 @@ namespace sofa::component::cosserat::liegroups {
 	static Matrix3 so3LeftJacobianInverse(const Vector3 &phi) {
 		Scalar a, b, c;
 		detail::so3JacobianCoefficients(phi.norm(), a, b, c);
-		const Matrix3 Phi = SO3Type::computeHat(phi);
+                const Matrix3 Phi = SO3Type::hat(phi);
 		return Matrix3::Identity() - Scalar(0.5) * Phi + c * (Phi * Phi);
 	}
 
 	/// SE(3) coupling block Q(ρ,φ) — the lower-left 3×3 block of Jl(ξ).
 	static Matrix3 jacobianQ(const Vector3 &rho, const Vector3 &phi) {
 		const Scalar theta   = phi.norm();
-		const Matrix3 N      = SO3Type::computeHat(rho);
-		const Matrix3 Phi    = SO3Type::computeHat(phi);
+                const Matrix3 N      = SO3Type::hat(rho);
+                const Matrix3 Phi    = SO3Type::hat(phi);
 		const Matrix3 PhiN   = Phi * N;
 		const Matrix3 NPhi   = N * Phi;
 		const Matrix3 PhiNPhi = PhiN * Phi;
@@ -524,11 +336,138 @@ namespace sofa::component::cosserat::liegroups {
 			   c3 * (Phi * NPhi2 + Phi2 * NPhi);
 	}
 
+        //TODO(dmarchal) This breaks the CRTP design... please fix.
+                /// ad_v = [[phi]x 0; [rho]x [phi]x] (see computeAd). Does not depend on this group element.
+        static AdjointMatrix ad(const TangentVector &v) { return computeAd(v); }
+
+        /**
+         * @brief ad of the pure-translation generator [0 ; point]: [[0 0], [point]x 0]].
+         *          * The previous version split a 3-vector into "rho" and "omega" (both being the same 3 numbers),
+         * which had no meaning; a point is interpreted here as a linear generator rho = point, phi = 0.
+         */
+        static AdjointMatrix ad(const ActionVector &point) {
+            TangentVector v = TangentVector::Zero();
+            v.template tail<3>() = point;
+            return computeAd(v);
+        }
+
+                /// ad_v; the point argument was already ignored and still is (kept for API compatibility).
+        static AdjointMatrix ad(const TangentVector &v, const ActionVector & /*point*/) { return computeAd(v); }
+
+                /// ad_v; the point argument was already ignored and still is (kept for API compatibility).
+        static AdjointMatrix ad(const ActionVector & /*point*/, const TangentVector &v) { return computeAd(v); }
+
+                /// ad(v, w) = [v, w] = ad_v w = vee(hat(v) hat(w) - hat(w) hat(v)) (a 6-vector, not a matrix).
+        static TangentVector ad(const TangentVector &v, const TangentVector &w) { return lieBracket(v, w); }
+
+
+private:
+        // ========== Base::CRTP Interface Implementations ==========
+        friend Base;
+        static SE3 computeIdentity() noexcept { return SE3(); }
+
+        SE3 computeInverse() const {
+            const SO3Type inv_rot = m_rotation.inverse();
+            return SE3(inv_rot, -(inv_rot.act(m_translation)));
+        }
+
+        SE3 computeCompose(const SE3 &other) const {
+            return SE3(m_rotation * other.m_rotation, m_rotation.act(other.m_translation) + m_translation);
+        }
+
+        ActionVector computeAction(const ActionVector &point) const { return m_rotation.act(point) + m_translation; }
+
+
+        /**
+         * @brief Standard SE(3) exponential map. Returns g = exp(ξ) with ξ = [φ; ρ].
+         *                  * The translation part is t = V(φ) · ρ where
+         *   V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²,  θ = ‖φ‖.
+         *                  * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
+         * (unitaire) avec les coefficients prévus pour K = [φ]× ; un facteur θ
+         * manquant rendait log(exp(ξ)) ≠ ξ pour tout θ ≠ 1.
+         *                  * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
+         * small-angle :
+         *   (1-cos θ)/θ² ≈ 1/2 − θ²/24
+         *   (θ-sin θ)/θ³ ≈ 1/6 − θ²/120
+         */
+        static SE3 computeExp(const TangentVector &xi) {
+            const Vector3 rho = xi.template tail<3>();
+            const Vector3 phi = xi.template head<3>();
+            const SO3Type R = SO3Type::exp(phi);
+            const Matrix3 K_phi = SO3Type::hat(phi); // [phi]x (not normalised)
+            // V(phi) = I + a [phi]x + b [phi]x^2 is the SO(3) left Jacobian; a, b come from the
+            // shared series / closed-form switch (no cancellation, see detail::so3JacobianCoefficients).
+            Scalar a, b, c;
+            detail::so3JacobianCoefficients(phi.norm(), a, b, c);
+            const Matrix3 V = Matrix3::Identity() + a * K_phi + b * (K_phi * K_phi);
+            return SE3(R, V * rho);
+        }
+
+        /**
+         * @brief Logarithmic map from SE(3) to se(3).
+         *                  * Returns ξ = [φ(head<3>), ρ(tail<3>)] ∈ se(3) such that computeExp(ξ) == *this.
+         *                  * Convention (Cosserat, matches computeExp):
+         *   head<3>() = φ  — angular part  (rotation axis-angle)
+         *   tail<3>() = ρ  — linear part   (V⁻¹ · t)
+         *                  * V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²
+         * V⁻¹(φ) = I − ½ · [φ]× + c(θ) · [φ]×²
+         *   with c(θ) = 1/θ² − (1+cos θ)/(2θ sin θ)
+         *                  * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
+         * (unitaire) avec les coefficients prévus pour K = [φ]× ; deux facteurs
+         * θ et θ² manquaient sur les deux termes.
+         *                  * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
+         * small-angle :
+         *   c(θ) ≈ 1/12 + θ²/720
+         */
+        TangentVector computeLog() const {
+            const Vector3 phi = m_rotation.log();
+            const Matrix3 K_phi = SO3Type::hat(phi); // [phi]x (not normalised)
+            // V^-1(phi) = I - [phi]x/2 + c [phi]x^2 with c = 1/t^2 - 1/(2 t tan(t/2)); the half-angle
+            // form stays accurate up to t = pi where the (1 + cos t)/(2 t sin t) form had 1e-9 errors.
+            Scalar a, b, c;
+            detail::so3JacobianCoefficients(phi.norm(), a, b, c);
+            const Matrix3 V_inv = Matrix3::Identity() - Scalar(0.5) * K_phi + c * (K_phi * K_phi);
+            const Vector3 rho = V_inv * m_translation;
+            TangentVector result;
+            result.template head<3>() = phi; // angular first, consistent with computeExp()
+            result.template tail<3>() = rho; // linear second
+            return result;
+        }
+
+        AdjointMatrix computeAdjoint() const {
+            AdjointMatrix Ad = AdjointMatrix::Zero();
+            const Matrix3 R = m_rotation.matrix();
+            Ad.template block<3, 3>(0, 0) = R;
+            Ad.template block<3, 3>(3, 3) = R;
+
+            Ad.template block<3, 3>(3, 0) = SO3Type::hat(m_translation) * R;
+            return Ad;
+        }
+
+        /**
+         * @brief hat operator of se(3): [phi ; rho] -> [[phi]x rho ; 0 0] (CRTP hook of LieGroup::hat,
+         * used by the generic BCH(), matrixLog() and ad()).
+         */
+        static Matrix4 computeHat(const TangentVector &xi) {
+            Matrix4 X = Matrix4::Zero();
+            X.template block<3, 3>(0, 0) = SO3Type::hat(Vector3(xi.template head<3>()));
+            X.template block<3, 1>(0, 3) = xi.template tail<3>();
+            return X;
+        }
+
+                /// vee operator of se(3), inverse of hat().
+        static TangentVector computeVee(const Matrix4 &X) {
+            TangentVector xi;
+            xi.template head<3>() = SO3Type::vee(Matrix3(X.template block<3, 3>(0, 0)));
+            xi.template tail<3>() = X.template block<3, 1>(0, 3);
+            return xi;
+        }
+
 	/// Left Jacobian of SE(3) exp — CRTP hook for LieGroup::leftJacobian.
 	static AdjointMatrix computeLeftJacobian(const TangentVector &xi) {
 		const Vector3 phi = xi.template head<3>();
 		const Vector3 rho = xi.template tail<3>();
-		const Matrix3 Jl  = SO3Type::computeLeftJacobian(phi); // SO3 left Jacobian
+                const Matrix3 Jl  = SO3Type::leftJacobian(phi); // SO3 left Jacobian
 		const Matrix3 Q   = jacobianQ(rho, phi);
 		AdjointMatrix M = AdjointMatrix::Zero();
 		M.template block<3, 3>(0, 0) = Jl;
@@ -560,12 +499,58 @@ namespace sofa::component::cosserat::liegroups {
 		return computeLeftJacobianInverse(-xi);
 	}
 
-	// ========== Accessors ==========
+        /**
+         * @brief Algebra adjoint operator ad_v of v = [phi ; rho]: ad_v w = [v, w].
+         *          *   ad_v = [ [phi]x      0     ]
+         *          [ [rho]x   [phi]x   ]
+         *          * Independent of any group element (no rotation block); this is the derivative at t = 0 of
+         * Ad(exp(t v)). Static, but can still be called on an instance for backward compatibility.
+         * Also the CRTP hook LieGroup::ad() expects.
+         */
+        static AdjointMatrix computeAd(const TangentVector &v) {
+            const Matrix3 phi_x = SO3Type::hat(Vector3(v.template head<3>()));
+            const Matrix3 rho_x = SO3Type::hat(Vector3(v.template tail<3>()));
+            AdjointMatrix ad = AdjointMatrix::Zero();
+            ad.template block<3, 3>(0, 0) = phi_x;
+            ad.template block<3, 3>(3, 3) = phi_x;
+            ad.template block<3, 3>(3, 0) = rho_x;
+            return ad;
+        }
 
-	const SO3Type &rotation() const { return m_rotation; }
-	SO3Type &rotation() { return m_rotation; }
-	const Vector3 &translation() const { return m_translation; }
-	Vector3 &translation() { return m_translation; }
+        /**
+         * @brief Approximate equality. The translations are compared with an absolute tolerance
+         * scaled by max(1, |t|): Eigen's isApprox is relative (|a-b| <= eps min(|a|,|b|)), so it
+         * is false for any non-zero difference when one translation is exactly 0, e.g. for
+         * identity versus a product g * g^-1 whose translation is 1e-17.
+         */
+        bool computeIsApprox(const SE3 &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
+            const Scalar scale = std::max(Scalar(1), std::max(m_translation.norm(), other.m_translation.norm()));
+            return m_rotation.isApprox(other.m_rotation, eps) &&
+                   (m_translation - other.m_translation).norm() <= eps * scale;
+        }
+
+        /**
+         * @brief Checks if the current SE3 element is valid.
+         * @return True if rotation is valid and translation is finite.
+         */
+        bool computeIsValid() const {
+            // Check if rotation is valid (unit quaternion) and translation has finite values
+            // We can use a loose tolerance for the quaternion norm check
+            return m_rotation.isApprox(m_rotation.normalized(), Scalar(1e-4)) && m_translation.allFinite();
+        }
+
+        /**
+         * @brief Normalizes the SE3 element.
+         * Normalizes the rotation component.
+         */
+        void computeNormalize() {
+            // Normalize the quaternion to ensure it remains a valid rotation
+            // We can't modify m_rotation directly if it doesn't expose a normalize method that modifies in-place
+            // But SO3 is likely a wrapper around a quaternion
+            // Let's assume we can assign a normalized version back
+            m_rotation = m_rotation.normalized();
+        }
+
 
 		/**
 		 * @brief Generates a random SE3 element.
@@ -584,8 +569,16 @@ namespace sofa::component::cosserat::liegroups {
 			Vector3 t = Types<Scalar>::template randomVector<3>(gen);
 
 			// Haar-distributed rotation (see SO3::computeRandom)
-			return SE3(SO3Type::computeRandom(gen), t);
+                        return SE3(SO3Type::Random(gen), t);
 		}
+
+                // ========== Accessors ==========
+               public:
+                const SO3Type &rotation() const { return m_rotation; }
+                SO3Type &rotation() { return m_rotation; }
+                const Vector3 &translation() const { return m_translation; }
+                Vector3 &translation() { return m_translation; }
+
 
 		Matrix4 matrix() const {
 			Matrix4 T = Matrix4::Identity();

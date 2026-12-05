@@ -23,7 +23,7 @@ namespace sofa::component::cosserat::liegroups {
 		/**
 		 * @brief Default constructor
 		 */
-		GaussianOnManifold() : mean_(GroupType::computeIdentity()), covariance_(CovarianceMatrix::Identity()) {}
+                GaussianOnManifold() : mean_(GroupType::Identity()), covariance_(CovarianceMatrix::Identity()) {}
 
 		/**
 		 * @brief Constructor with mean and covariance
@@ -72,7 +72,7 @@ namespace sofa::component::cosserat::liegroups {
 			// Covariance: Adjoint(T) * cov * Adjoint(T)^T
 
 			GroupType new_mean = transform * mean_;
-			typename GroupType::AdjointMatrix adj = transform.computeAdjoint();
+                        typename GroupType::AdjointMatrix adj = transform.adjoint();
 			CovarianceMatrix new_cov = adj * covariance_ * adj.transpose();
 
 			return GaussianOnManifold(new_mean, new_cov);
@@ -93,7 +93,7 @@ namespace sofa::component::cosserat::liegroups {
 			// Covariance: cov + Adjoint(mean) * other.cov * Adjoint(mean)^T
 
 			GroupType new_mean = mean_ * other.mean_;
-			typename GroupType::AdjointMatrix adj = mean_.computeAdjoint();
+                        typename GroupType::AdjointMatrix adj = mean_.adjoint();
 			CovarianceMatrix new_cov = covariance_ + adj * other.covariance_ * adj.transpose();
 
 			return GaussianOnManifold(new_mean, new_cov);
@@ -113,7 +113,7 @@ namespace sofa::component::cosserat::liegroups {
 			// Covariance: Adjoint(mean^-1) * cov * Adjoint(mean^-1)^T
 
 			GroupType new_mean = mean_.computeInverse();
-			typename GroupType::AdjointMatrix adj = new_mean.computeAdjoint();
+                        typename GroupType::AdjointMatrix adj = new_mean.adjoint();
 			CovarianceMatrix new_cov = adj * covariance_ * adj.transpose();
 
 			return GaussianOnManifold(new_mean, new_cov);

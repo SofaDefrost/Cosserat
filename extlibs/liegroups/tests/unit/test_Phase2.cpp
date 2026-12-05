@@ -14,7 +14,7 @@ TEST(GaussianOnManifoldTest, Initialization) {
 
 	GaussianOnManifold<SE3Type> gaussian;
 
-	EXPECT_TRUE(gaussian.getMean().isApprox(SE3Type::computeIdentity()));
+        EXPECT_TRUE(gaussian.getMean().isApprox(SE3Type::Identity()));
 	EXPECT_TRUE(gaussian.getCovariance().isApprox(Eigen::Matrix<double, 6, 6>::Identity()));
 }
 
@@ -24,7 +24,7 @@ TEST(GaussianOnManifoldTest, Transformation) {
 
 	TangentVector v;
 	v << 1, 0, 0, 0, 0, 0;
-	SE3Type transform = SE3Type::computeExp(v);
+        SE3Type transform = SE3Type::exp(v);
 
 	GaussianOnManifold<SE3Type> gaussian;
 	auto transformed = gaussian.transform(transform);
@@ -39,7 +39,7 @@ TEST(GaussianOnManifoldTest, Transformation) {
 // Test BeamStateEstimator
 TEST(BeamStateEstimatorTest, Prediction) {
 	BeamStateEstimator estimator;
-	BeamStateEstimator::SE3Type initial_pose = BeamStateEstimator::SE3Type::computeIdentity();
+        BeamStateEstimator::SE3Type initial_pose = BeamStateEstimator::SE3Type::Identity();
 	BeamStateEstimator::CovarianceMatrix initial_cov = BeamStateEstimator::CovarianceMatrix::Identity() * 0.1;
 
 	estimator.initialize(initial_pose, initial_cov);

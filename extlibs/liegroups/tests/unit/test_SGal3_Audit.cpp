@@ -110,12 +110,12 @@ TEST(SGal3Audit, HatVeeAdAndAdjointAreTheLieAlgebra) {
 		const V10 x = randomXi(rng, angle), y = randomXi(rng, angle / 2 + 0.1);
 		EXPECT_LT((SGal3d::vee(SGal3d::hat(x)) - x).norm(), 1e-15);
 		const M10 comm = SGal3d::hat(x) * SGal3d::hat(y) - SGal3d::hat(y) * SGal3d::hat(x);
-		EXPECT_LT((SGal3d::computeAd(x) * y - SGal3d::vee(comm)).cwiseAbs().maxCoeff(), 1e-14) << angle;
-		EXPECT_LT(maxAbsDiff(SGal3d::computeAd(x), ad10(x.cast<LD>())), 1e-15) << angle;
+                EXPECT_LT((SGal3d::ad(x) * y - SGal3d::vee(comm)).cwiseAbs().maxCoeff(), 1e-14) << angle;
+                EXPECT_LT(maxAbsDiff(SGal3d::ad(x), ad10(x.cast<LD>())), 1e-15) << angle;
 	}
 	for (double angle : kAngles) {
 		const V10 xi = randomXi(rng, angle);
-		EXPECT_LT(maxAbsDiff(SGal3d::exp(xi).computeAdjoint(), expm<10>(ad10(xi.cast<LD>()))), 2e-14) << "angle " << angle;
+                EXPECT_LT(maxAbsDiff(SGal3d::exp(xi).adjoint(), expm<10>(ad10(xi.cast<LD>()))), 2e-14) << "angle " << angle;
 	}
 }
 
