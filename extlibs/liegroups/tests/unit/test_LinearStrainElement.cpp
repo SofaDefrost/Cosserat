@@ -46,7 +46,7 @@ Config randomConfig(std::uint64_t seed, double h = 0.3) {
 	std::mt19937_64 rng(seed);
 	Config c;
 	c.h = h;
-	c.ga = SE3d::computeExp(randomVec6(rng, 1.0, 1.0));
+	c.ga = SE3d::exp(randomVec6(rng, 1.0, 1.0));
 	c.xiBar = randomVec6(rng, 1.5, 0.1);
 	c.xiBar[3] += 1.0; // straight rod: ε = (1, 0, 0)
 	c.beta = randomVec6(rng, 2.0, 0.5);
@@ -64,12 +64,12 @@ Mat6 diagK() {
 SE3d perturbed(const SE3d &g, int i, double eps) {
 	Vec6 z = Vec6::Zero();
 	z[i] = eps;
-	return g.computeCompose(SE3d::computeExp(z));
+	return g.compose(SE3d::exp(z));
 }
 
 /// End pose by RK4 on the matrix ODE Y' = Y Ξ(s), Ξ(s) = hat(ξ̄ + (s - h/2) β), Y(0) = I.
 SE3d referenceEndPose(const Vec6 &xiBar, const Vec6 &beta, double h, int steps = 4000) {
-	auto Xi = [&](double s) { return SE3d::computeHat(Vec6(xiBar + (s - 0.5 * h) * beta)); };
+	auto Xi = [&](double s) { return SE3d::hat(Vec6(xiBar + (s - 0.5 * h) * beta)); };
 	Mat4 Y = Mat4::Identity();
 	const double dt = h / steps;
 	for (int k = 0; k < steps; ++k) {
@@ -85,13 +85,13 @@ SE3d referenceEndPose(const Vec6 &xiBar, const Vec6 &beta, double h, int steps =
 }
 
 double poseDistance(const SE3d &a, const SE3d &b) {
-	return a.computeInverse().computeCompose(b).computeLog().norm();
+	return a.inverse().compose(b).log().norm();
 }
 
 /// Element energy as a function of the 18 right perturbations (ζ_a, ζ_b, β) around a configuration.
 double energyAt(const Config &c, const Vec6 &xi0, const Mat6 &K, const Vec18 &dq) {
-	SE3d ga = c.ga.computeCompose(SE3d::computeExp(Vec6(dq.segment<6>(0))));
-	SE3d gb = c.gb.computeCompose(SE3d::computeExp(Vec6(dq.segment<6>(6))));
+	SE3d ga = c.ga.compose(SE3d::exp(Vec6(dq.segment<6>(0))));
+	SE3d gb = c.gb.compose(SE3d::exp(Vec6(dq.segment<6>(6))));
 	const Vec6 beta = c.beta + dq.segment<6>(12);
 	const Vec6 xiBar = LSE::meanStrain(ga, gb, beta, c.h);
 	return LSE::energy(xiBar, xi0, beta, K, c.h);
@@ -134,9 +134,9 @@ TEST(LinearStrainElement, MagnusSignOfSlopeTermMatchesRightInvariantKinematics) 
 	const double h = 0.2;
 	const SE3d ref = referenceEndPose(c.xiBar, c.beta, h);
 	const Vec6 omegaGood = LSE::integratedTwist(c.xiBar, c.beta, h);
-	const Vec6 omegaBad = h * c.xiBar + (h * h * h / 12.0) * (SE3d::computeAd(c.beta) * c.xiBar);
-	const double errGood = poseDistance(ref, SE3d::computeExp(omegaGood));
-	const double errBad = poseDistance(ref, SE3d::computeExp(omegaBad));
+	const Vec6 omegaBad = h * c.xiBar + (h * h * h / 12.0) * (SE3d::ad(c.beta) * c.xiBar);
+	const double errGood = poseDistance(ref, SE3d::exp(omegaGood));
+	const double errBad = poseDistance(ref, SE3d::exp(omegaBad));
 	EXPECT_GT(errBad / errGood, 50.0);
 }
 
@@ -166,13 +166,13 @@ TEST(LinearStrainElement, ConstantStrainLimit) {
 	c.gb = LSE::endPose(c.ga, c.xiBar, c.beta, c.h);
 	const LSE::Kinematics k = LSE::evaluate(c.ga, c.gb, c.beta, c.h);
 
-	const Vec6 omega = c.ga.computeInverse().computeCompose(c.gb).computeLog();
+	const Vec6 omega = c.ga.inverse().compose(c.gb).log();
 	EXPECT_LT((k.xiBar - omega / c.h).norm(), 1e-12);
 
-	const Mat6 JrInv = SE3d::computeRightJacobianInverse(omega);
+	const Mat6 JrInv = SE3d::rightJacobianInverse(omega);
 	EXPECT_LT((k.J2 - JrInv / c.h).cwiseAbs().maxCoeff(), 1e-12);
-	EXPECT_LT((k.J1 + JrInv * SE3d::computeExp(-omega).computeAdjoint() / c.h).cwiseAbs().maxCoeff(), 1e-12);
-	EXPECT_LT((k.J3 + c.h * c.h / 12.0 * SE3d::computeAd(k.xiBar)).cwiseAbs().maxCoeff(), 1e-12);
+	EXPECT_LT((k.J1 + JrInv * SE3d::exp(-omega).adjoint() / c.h).cwiseAbs().maxCoeff(), 1e-12);
+	EXPECT_LT((k.J3 + c.h * c.h / 12.0 * SE3d::ad(k.xiBar)).cwiseAbs().maxCoeff(), 1e-12);
 }
 
 TEST(LinearStrainElement, DeterminantOfAIsPositive) {

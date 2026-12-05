@@ -120,7 +120,7 @@ Solution solveNetwork(const Network &net, const Mat6 &K, bool withSlopes, int lo
 	auto apply = [&](const VecX &du, double alpha) {
 		for (int i = 0; i < nNodes; ++i)
 			if (dofOfNode[i] >= 0)
-				s.g[i] = s.g[i].computeCompose(SE3d::computeExp(Vec6(alpha * du.segment<6>(dofOfNode[i]))));
+				s.g[i] = s.g[i].compose(SE3d::exp(Vec6(alpha * du.segment<6>(dofOfNode[i]))));
 		if (withSlopes)
 			for (int e = 0; e < nElem; ++e)
 				s.beta[e] += alpha * du.segment<6>(nPose + 6 * e);
