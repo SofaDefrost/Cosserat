@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Cosserat/config.h>
+#include <sofa/defaulttype/RigidTypes.h>
 
 #include <sofa/core/behavior/ForceField.inl>
 #include <sofa/core/behavior/MechanicalState.h>
@@ -221,6 +222,7 @@ namespace sofa::component::forcefield {
 #if !defined(SOFA_COSSERAT_CPP_BaseBeamForceField)
 	extern template class SOFA_COSSERAT_API BaseBeamForceField<defaulttype::Vec3Types>;
 // extern template class SOFA_COSSERAT_API BaseBeamForceField<defaulttype::Vec6Types>;
+	extern template class SOFA_COSSERAT_API BaseBeamForceField<defaulttype::Rigid3Types>;
 #endif
 
 } // namespace sofa::component::forcefield

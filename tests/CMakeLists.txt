@@ -22,6 +22,7 @@ set(
     unit/Example.h
     unit/ClassName.h
     unit/Constraint.h
+    unit/CosseratFramesTestUtils.h
 )
 
 set(SOURCE_FILES
@@ -37,6 +38,7 @@ set(SOURCE_FILES
     unit/CosseratMappingKinematicsTest.cpp
     unit/CosseratFrameSectionTest.cpp
     unit/CosseratFrameLayoutTest.cpp
+    unit/CosseratFramesForceFieldTest.cpp
 )
 
     add_executable(${PROJECT_NAME} ${HEADER_FILES} ${SOURCE_FILES})
