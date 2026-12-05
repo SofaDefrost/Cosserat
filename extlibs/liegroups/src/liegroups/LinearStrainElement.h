@@ -92,7 +92,7 @@ public:
 	/// A = h·I − (h³/12) ad_β. Always invertible: ad_β has the eigenvalues of [κ_β]× (0, ±i‖κ_β‖),
 	/// hence det A = h⁶ (1 + (h²‖κ_β‖/12)²)² > 0.
 	static Mat6 computeA(const Vec6 &beta, Scalar h) {
-		return h * Mat6::Identity() - (h * h * h / Scalar(12)) * SE3Type::computeAd(beta);
+		return h * Mat6::Identity() - (h * h * h / Scalar(12)) * SE3Type::ad(beta);
 	}
 
 	/// Ω = A ξ̄, Eq. (5).
@@ -102,7 +102,7 @@ public:
 
 	/// g_b = g_a Exp(A ξ̄), Eq. (4)-(5): the far node of an element given its strain field.
 	static SE3Type endPose(const SE3Type &ga, const Vec6 &xiBar, const Vec6 &beta, Scalar h) {
-		return ga.computeCompose(SE3Type::computeExp(integratedTwist(xiBar, beta, h)));
+		return ga.compose(SE3Type::exp(integratedTwist(xiBar, beta, h)));
 	}
 
 	/// ξ̄ = A⁻¹ Log(g_a⁻¹ g_b), Eq. (6). With β = 0 this is Log(g_a⁻¹ g_b)/h, which is how a rest
@@ -120,13 +120,13 @@ public:
 		const Eigen::PartialPivLU<Mat6> lu(k.A);
 		k.xiBar = lu.solve(k.omega);
 
-		const Mat6 JrInv = SE3Type::computeRightJacobianInverse(k.omega);
-		const Mat6 AdExpMinusOmega = SE3Type::computeExp(-k.omega).computeAdjoint();
+		const Mat6 JrInv = SE3Type::rightJacobianInverse(k.omega);
+		const Mat6 AdExpMinusOmega = SE3Type::exp(-k.omega).adjoint();
 		const Mat6 AinvJrInv = lu.solve(JrInv);
 
 		k.J2 = AinvJrInv;
 		k.J1 = -AinvJrInv * AdExpMinusOmega;
-		k.J3 = -(h * h * h / Scalar(12)) * lu.solve(Mat6(SE3Type::computeAd(k.xiBar)));
+		k.J3 = -(h * h * h / Scalar(12)) * lu.solve(Mat6(SE3Type::ad(k.xiBar)));
 		return k;
 	}
 
@@ -161,7 +161,7 @@ public:
 
 private:
 	static Vec6 relativeLog(const SE3Type &ga, const SE3Type &gb) {
-		return ga.computeInverse().computeCompose(gb).computeLog();
+		return ga.inverse().compose(gb).log();
 	}
 };
 
