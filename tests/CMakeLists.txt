@@ -39,6 +39,7 @@ set(SOURCE_FILES
     unit/CosseratFrameSectionTest.cpp
     unit/CosseratFrameLayoutTest.cpp
     unit/CosseratFramesForceFieldTest.cpp
+    unit/LinearStrainElementForceFieldTest.cpp
 )
 
     add_executable(${PROJECT_NAME} ${HEADER_FILES} ${SOURCE_FILES})
