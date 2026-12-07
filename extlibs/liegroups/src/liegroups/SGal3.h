@@ -297,8 +297,8 @@ private:
      * @return The interpolated SGal3 element.
      */
     Self computeInterpolate(const Self &other, const Scalar &t) const {
-        const TangentVector delta = (this->computeInverse().computeCompose(other)).computeLog();
-        return this->computeCompose(Self::computeExp(t * delta));
+        const TangentVector delta = (this->inverse().compose(other)).log();
+        return compose(Self::exp(t * delta));
     }
 
 private:
