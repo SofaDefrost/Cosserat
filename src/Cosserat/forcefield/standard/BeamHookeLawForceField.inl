@@ -224,7 +224,9 @@ void BeamHookeLawForceField<DataTypes>::addForce(const MechanicalParams *mparams
         *(this->mstate->read(sofa::core::vec_id::read_access::restPosition)));
 
     f.resize(x.size());
-    for (unsigned int i = 0; i < x.size(); i++) f[i] -= (K[i] * (x[i] - x0[i])) * lengths[i];
+
+    for (unsigned int i = 0; i < x.size(); i++)
+        f[i] -= (K[i] * (x[i] - x0[i])) * lengths[i];
 }
 
 template<typename DataTypes>
@@ -270,12 +272,14 @@ void BeamHookeLawForceField<DataTypes>::addKToMatrix(const MechanicalParams *mpa
     unsigned int offset = mref.offset;
     Real kFact = (Real)mparams->kFactorIncludingRayleighDamping(this->rayleighStiffness.getValue());
 
+    //const VecCoord &pos = this->mstate->read(core::vec_id::read_access::restPosition)->getValue();
     const VecCoord &pos = this->mstate->read(core::vec_id::read_access::position)->getValue();
     auto &lengths = this->d_length.getValue();
+    constexpr int Dim = StiffnessMatrix::nbLines;
     for (unsigned int n = 0; n < pos.size(); n++) {
-        for (unsigned int i = 0; i < 3; i++)
-            for (unsigned int j = 0; j < 3; j++)
-                mat->add(offset + i + 3 * n, offset + j + 3 * n, -kFact * K[n][i][j] * lengths[n]);
+        for (unsigned int i = 0; i < Dim; i++)
+            for (unsigned int j = 0; j < Dim; j++)
+                mat->add(offset + i + Dim * n, offset + j + Dim * n, -kFact * K[n][i][j] * lengths[n]);
     }
 }
 

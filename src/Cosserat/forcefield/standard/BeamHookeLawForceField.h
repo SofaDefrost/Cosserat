@@ -56,6 +56,8 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     typedef Mat<3, 3, Real> Mat33;
     typedef Mat<6, 6, Real> Mat66;
 
+    typedef Mat<DataTypes::spatial_dimensions, DataTypes::spatial_dimensions, Real> StiffnessMatrix;
+
    public:
     BeamHookeLawForceField();
     virtual ~BeamHookeLawForceField();
@@ -106,37 +108,12 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
 
     bool compute_df;
 
-    type::vector<Mat33> K;
-
-    // The stiffness matrix for the beam section in 6x6 format (Vec6Types)
-    Mat66 m_K_section66;
-    // One 6x6 stiffness matrix per section when variantSections is true (Vec6Types), empty
-    // otherwise
-    type::vector<Mat66> m_K_section66List;
-
-    /// 6x6 stiffness of section i: its own when the sections are variant, the common one otherwise.
-    const Mat66 &getSectionStiffness66(const std::size_t i) const {
-        return m_K_section66List.empty() ? m_K_section66 : m_K_section66List[i];
-    }
+    type::vector<StiffnessMatrix> K;
 };
 
 // Explicit declaration of this spécialisation
 template<>
 void BeamHookeLawForceField<sofa::defaulttype::Vec6Types>::reinit();
-template<>
-void BeamHookeLawForceField<sofa::defaulttype::Vec6Types>::addForce(const MechanicalParams *mparams,
-                                                                    DataVecDeriv &f,
-                                                                    const DataVecCoord &x,
-                                                                    const DataVecDeriv &v);
-template<>
-void BeamHookeLawForceField<sofa::defaulttype::Vec6Types>::addDForce(
-    const MechanicalParams *mparams, DataVecDeriv &df, const DataVecDeriv &dx);
-template<>
-void BeamHookeLawForceField<sofa::defaulttype::Vec6Types>::addKToMatrix(
-    const MechanicalParams *mparams, const MultiMatrixAccessor *matrix);
-template<>
-double BeamHookeLawForceField<sofa::defaulttype::Vec6Types>::getPotentialEnergy(
-    const MechanicalParams *mparams, const DataVecCoord &x) const;
 
 #if !defined(SOFA_COSSERAT_CPP_BeamHookeLawForceField)
 extern template class SOFA_COSSERAT_API BeamHookeLawForceField<defaulttype::Vec3Types>;
