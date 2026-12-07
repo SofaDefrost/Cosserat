@@ -114,22 +114,6 @@ namespace Cosserat::mapping {
 		sofa::Data<sofa::type::vector<int>> d_index;
 		sofa::Data<unsigned int> d_baseIndex;
 
-		/// Integration method for the Cosserat ODE  g'(s) = g(s)·hat(ξ(s)).
-		/// 0 = Euler (order 1, equivalent to expCosserat — default for backward compat.)
-		/// 1 = Midpoint (order 2, RKMK2)
-		/// 2 = RKMK4   (order 4, Magnus expansion — recommended for non-constant strains)
-		///
-		/// For piecewise-constant strains (current standard use), all methods give
-		/// identical results. The option unlocks higher accuracy when combined with
-		/// Legendre polynomial strain parameterisations.
-		sofa::Data<int> d_integrationMethod;
-
-		/// Number of samples per section for the smoothed centerline path.
-		/// Used by computeSmoothedPath() and the draw() visualization.
-		/// 1 = section endpoints only (same as the discrete simulation).
-		/// Higher values → smoother rendered rod, more Bézier evaluations.
-		sofa::Data<int> d_smoothPathSamples;
-
 		/// Isotropic strain noise level σ² used by computeUncertainties().
 		/// Σ_ξ = σ² · I₆ for each rod section.
 		/// Units: [1/m]² (strain = curvature/elongation per unit length).

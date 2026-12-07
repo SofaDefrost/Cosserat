@@ -47,7 +47,7 @@ namespace sofapython3 {
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-static Eigen::MatrixXd vec3_to_matrix(
+static Eigen::MatrixXd vec3ToMatrix(
         const sofa::type::vector<sofa::type::Vec3d>& v) {
     Eigen::MatrixXd m(static_cast<Eigen::Index>(v.size()), 3);
     for (Eigen::Index i = 0; i < static_cast<Eigen::Index>(v.size()); ++i) {
@@ -58,7 +58,7 @@ static Eigen::MatrixXd vec3_to_matrix(
     return m;
 }
 
-static sofa::type::vector<sofa::type::Vec3d> matrix_to_vec3(
+static sofa::type::vector<sofa::type::Vec3d> matrixToVec3(
         const Eigen::MatrixXd& m) {
     sofa::type::vector<sofa::type::Vec3d> v(static_cast<size_t>(m.rows()));
     for (Eigen::Index i = 0; i < m.rows(); ++i)
@@ -94,7 +94,7 @@ getNbSegments()                 → int
         // ── Positions ──────────────────────────────────────────────────────────
         .def("getPositions",
              [](CIS& self) -> Eigen::MatrixXd {
-                 return vec3_to_matrix(self.getPositions());
+                 return vec3ToMatrix(self.getPositions());
              },
              "Node positions as numpy array of shape (N+1, 3).")
 
@@ -236,7 +236,7 @@ getSegmentTorques()→ numpy (N, 3)
              [](PBFF& self, const Eigen::MatrixXd& arr) {
                  if (arr.cols() != 3) throw py::value_error("Expected shape (N+1, 3).");
                  auto& data = *self.d_dx_positions.beginEdit();
-                 data = matrix_to_vec3(arr);
+                 data = matrixToVec3(arr);
                  self.d_dx_positions.endEdit();
              },
              py::arg("dx"),
@@ -246,7 +246,7 @@ getSegmentTorques()→ numpy (N, 3)
              [](PBFF& self, const Eigen::MatrixXd& arr) {
                  if (arr.cols() != 3) throw py::value_error("Expected shape (N, 3).");
                  auto& data = *self.d_dx_angles.beginEdit();
-                 data = matrix_to_vec3(arr);
+                 data = matrixToVec3(arr);
                  self.d_dx_angles.endEdit();
              },
              py::arg("dw"),
@@ -255,25 +255,25 @@ getSegmentTorques()→ numpy (N, 3)
         // ── Read force outputs ─────────────────────────────────────────────────
         .def("getNodalForces",
              [](PBFF& self) -> Eigen::MatrixXd {
-                 return vec3_to_matrix(self.d_nodalForces.getValue());
+                 return vec3ToMatrix(self.d_nodalForces.getValue());
              },
              "Elastic forces on N+1 nodes (world frame), filled by addForce.")
 
         .def("getSegmentTorques",
              [](PBFF& self) -> Eigen::MatrixXd {
-                 return vec3_to_matrix(self.d_segmentTorques.getValue());
+                 return vec3ToMatrix(self.d_segmentTorques.getValue());
              },
              "Elastic torques on N segments (body frame), filled by addForce.")
 
         .def("getDfPositions",
              [](PBFF& self) -> Eigen::MatrixXd {
-                 return vec3_to_matrix(self.d_df_positions.getValue());
+                 return vec3ToMatrix(self.d_df_positions.getValue());
              },
              "Differential forces on N+1 nodes, filled by computeDForcesFromData.")
 
         .def("getDfAngles",
              [](PBFF& self) -> Eigen::MatrixXd {
-                 return vec3_to_matrix(self.d_df_angles.getValue());
+                 return vec3ToMatrix(self.d_df_angles.getValue());
              },
              "Differential torques on N segments, filled by computeDForcesFromData.");
 

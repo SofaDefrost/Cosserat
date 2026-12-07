@@ -94,14 +94,14 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::init()
     for (unsigned int i = 0; i < xfrom.size(); i++)
         m_vecTransform.push_back(xfrom[i]);
 
-    update_geometry_info();
+    updateGeometryInfo();
     doBaseCosseratInit();
     Inherit1::init();
 }
 
 //___________________________________________________________________________
 template <class TIn1, class TIn2, class TOut>
-void BaseCosseratMapping<TIn1, TIn2, TOut>::update_geometry_info()
+void BaseCosseratMapping<TIn1, TIn2, TOut>::updateGeometryInfo()
 {
     // For each frame in the global frame, find the segment of the beam to which
     // it is attached. Here we only use the information from the curvilinear

@@ -56,6 +56,8 @@ class SGal3 : public LieGroup<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>
 
 public:
     using Base = LieGroup<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>;
+    using Self = SGal3<_Scalar>;
+
     using Scalar = typename Base::Scalar;
     using Vector = typename Base::Vector;
     using Matrix = typename Base::Matrix;
@@ -66,6 +68,12 @@ public:
     using Matrix3 = Eigen::Matrix<Scalar, 3, 3>;
     using Matrix4 = Eigen::Matrix<Scalar, 4, 4>;
     static constexpr int Dim = Base::Dim;
+
+    using Pose = SE3<Scalar>;
+    using Rotation = SO3<Scalar>;
+    using Position = Vector3;
+    using Velocity = Vector3;   ///< Linear velocity v
+    using Time = Scalar;        ///< Time parameter t
 
     /**
      * @brief Default constructor creates an identity element.
@@ -79,7 +87,7 @@ public:
      * @param velocity The 3D linear velocity vector.
      * @param time The time parameter.
      */
-    SGal3(const SE3<Scalar> &pose, const Vector3 &velocity, const Scalar &time) :
+    SGal3(const Pose &pose, const Velocity &velocity, const Time &time) :
             m_pose(pose), m_velocity(velocity), m_time(time) {}
 
     /**
@@ -89,19 +97,19 @@ public:
      * @param velocity The 3D linear velocity vector.
      * @param time The time parameter.
      */
-    SGal3(const SO3<Scalar> &rotation, const Vector3 &position, const Vector3 &velocity, const Scalar &time) :
+    SGal3(const Rotation &rotation, const Vector3 &position, const Vector3 &velocity, const Scalar &time) :
             m_pose(rotation, position), m_velocity(velocity), m_time(time) {}
 
     /**
      * @brief Access the pose component (const version).
      * @return A const reference to the SE3 pose component.
      */
-    const SE3<Scalar> &pose() const { return m_pose; }
+    const Pose &pose() const { return m_pose; }
     /**
      * @brief Access the pose component (mutable version).
      * @return A mutable reference to the SE3 pose component.
      */
-    SE3<Scalar> &pose() { return m_pose; }
+    Pose &pose() { return m_pose; }
 
     /**
      * @brief Access the velocity component (const version).
@@ -147,52 +155,26 @@ public:
 
     static constexpr std::string_view getTypeName() { return "SGal3"; }
 
-    /**
-     * @brief Computes the interpolation between two SGal3 elements.
-     * @param other The target SGal3 element.
-     * @param t The interpolation parameter (between 0 and 1).
-     * @return The interpolated SGal3 element.
-     */
-    SGal3<Scalar> computeInterpolate(const SGal3<Scalar> &other, const Scalar &t) const {
-        const TangentVector delta = (this->inverse().compose(other)).computeLog();
-        return this->compose(SGal3<Scalar>::exp(t * delta));
-    }
-
-private:
-    SE3<Scalar> m_pose;   ///< Rigid body transformation (R, p)
-    Vector3 m_velocity;   ///< Linear velocity v
-    Scalar m_time;        ///< Time parameter t
-
 private:
     friend Base;
-    // CRTP implementation
-    bool computeIsValid() const { return m_pose.isValid() && m_velocity.allFinite() && std::isfinite(m_time); }
-    std::ostream &print(std::ostream &os) const {
-        os << "SGal3(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ", time=" << m_time << ")";
-        return os;
-    }
-    void computeNormalize() { m_pose.normalize(); }
+    static Self computeIdentity() noexcept { return Self(); }
 
-    // ---- CRTP hooks of LieGroup (public: the base class and the callers use them) ----
-
-    static SGal3<Scalar> computeIdentity() noexcept { return SGal3(); }
-
-            /// (R1,v1,p1,t1)(R2,v2,p2,t2) = (R1 R2, R1 v2 + v1, R1 p2 + p1 + v1 t2, t1 + t2).
-    SGal3<Scalar> computeCompose(const SGal3 &other) const {
+    /// (R1,v1,p1,t1)(R2,v2,p2,t2) = (R1 R2, R1 v2 + v1, R1 p2 + p1 + v1 t2, t1 + t2).
+    Self computeCompose(const Self &other) const {
         const Matrix3 R = m_pose.rotation().matrix();
-        return SGal3(SE3<Scalar>(m_pose.rotation() * other.m_pose.rotation(),
+        return Self(Pose(m_pose.rotation() * other.m_pose.rotation(),
                                  R * other.m_pose.translation() + m_pose.translation() + m_velocity * other.m_time),
                      R * other.m_velocity + m_velocity, m_time + other.m_time);
     }
 
-    SGal3<Scalar> computeInverse() const {
-        const SO3<Scalar> Rinv = m_pose.rotation().inverse();
-        return SGal3(SE3<Scalar>(Rinv, -(Rinv.act(m_pose.translation() - m_time * m_velocity))),
+    Self computeInverse() const {
+        const Rotation Rinv = m_pose.rotation().inverse();
+        return Self(Pose(Rinv, -(Rinv.act(m_pose.translation() - m_time * m_velocity))),
                      -(Rinv.act(m_velocity)), -m_time);
     }
 
-            /// exp([rho ; w ; beta ; tau]) = (exp(w^), V beta, V rho + tau E beta, tau).
-    static SGal3<Scalar> computeExp(const TangentVector &algebra_element) {
+    /// exp([rho ; w ; beta ; tau]) = (exp(w^), V beta, V rho + tau E beta, tau).
+    static Self computeExp(const TangentVector &algebra_element) {
         const Vector3 rho = algebra_element.template segment<3>(0); // Linear velocity
         const Vector3 w = algebra_element.template segment<3>(3);   // Angular velocity
         const Vector3 beta = algebra_element.template segment<3>(6); // Boost
@@ -201,11 +183,11 @@ private:
         Scalar A, B, C, c1, c2, c3;
         detail::so3JacobianCoefficients(w.norm(), A, B, C);
         detail::se3QCoefficients(w.norm(), c1, c2, c3);
-        const Matrix3 W = SO3<Scalar>::hat(w);
+        const Matrix3 W = Rotation::hat(w);
         const Matrix3 W2 = W * W;
         const Matrix3 V = Matrix3::Identity() + A * W + B * W2;
         const Matrix3 E = Scalar(0.5) * Matrix3::Identity() + c1 * W + c2 * W2; // sum W^k/(k+2)!
-        return SGal3(SE3<Scalar>(SO3<Scalar>::exp(w), V * rho + tau * (E * beta)), V * beta, tau);
+        return Self(Pose(Rotation::exp(w), V * rho + tau * (E * beta)), V * beta, tau);
     }
 
     TangentVector computeLog() const {
@@ -213,7 +195,7 @@ private:
         Scalar A, B, C, c1, c2, c3;
         detail::so3JacobianCoefficients(w.norm(), A, B, C);
         detail::se3QCoefficients(w.norm(), c1, c2, c3);
-        const Matrix3 W = SO3<Scalar>::hat(w);
+        const Matrix3 W = Rotation::hat(w);
         const Matrix3 W2 = W * W;
         const Matrix3 V_inv = Matrix3::Identity() - Scalar(0.5) * W + C * W2;
         const Matrix3 E = Scalar(0.5) * Matrix3::Identity() + c1 * W + c2 * W2;
@@ -231,17 +213,17 @@ private:
         const Matrix3 R = m_pose.rotation().matrix();
         Ad.template block<3, 3>(0, 0) = R;
         Ad.template block<3, 3>(0, 3) =
-            SO3<Scalar>::hat(Vector3(m_pose.translation() - m_time * m_velocity)) * R;
+                Rotation::hat(Vector3(m_pose.translation() - m_time * m_velocity)) * R;
         Ad.template block<3, 3>(0, 6) = -m_time * R;
         Ad.template block<3, 1>(0, 9) = m_velocity;
         Ad.template block<3, 3>(3, 3) = R;
-        Ad.template block<3, 3>(6, 3) = SO3<Scalar>::hat(m_velocity) * R;
+        Ad.template block<3, 3>(6, 3) = Rotation::hat(m_velocity) * R;
         Ad.template block<3, 3>(6, 6) = R;
         Ad(9, 9) = Scalar(1);
         return Ad;
     }
 
-    bool computeIsApprox(const SGal3 &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
+    bool computeIsApprox(const Self &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
         const Scalar scale = std::max({Scalar(1), m_velocity.norm(), other.m_velocity.norm()});
         return m_pose.isApprox(other.m_pose, eps) && (m_velocity - other.m_velocity).norm() <= eps * scale &&
                std::abs(m_time - other.m_time) <= eps * std::max(Scalar(1), std::abs(m_time));
@@ -261,7 +243,7 @@ private:
             /// hat(xi) = [[w^, beta, rho], [0, 0, tau], [0, 0, 0]] (5x5) in the top-left corner of the 10x10 AlgebraMatrix.
     static Matrix computeHat(const TangentVector &xi) {
         Matrix result = Matrix::Zero();
-        result.template block<3, 3>(0, 0) = SO3<Scalar>::hat(Vector3(xi.template segment<3>(3)));
+        result.template block<3, 3>(0, 0) = Rotation::hat(Vector3(xi.template segment<3>(3)));
         result.template block<3, 1>(0, 3) = xi.template segment<3>(6);
         result.template block<3, 1>(0, 4) = xi.template segment<3>(0);
         result(3, 4) = xi[9];
@@ -271,7 +253,7 @@ private:
     static TangentVector computeVee(const Matrix &X) {
         TangentVector xi;
         xi.template segment<3>(0) = X.template block<3, 1>(0, 4);
-        xi.template segment<3>(3) = SO3<Scalar>::vee(Matrix3(X.template block<3, 3>(0, 0)));
+        xi.template segment<3>(3) = Rotation::vee(Matrix3(X.template block<3, 3>(0, 0)));
         xi.template segment<3>(6) = X.template block<3, 1>(0, 3);
         xi[9] = X(3, 4);
         return xi;
@@ -282,17 +264,47 @@ private:
     static AdjointMatrix computeAd(const TangentVector &xi) {
         AdjointMatrix ad = AdjointMatrix::Zero();
         const Vector3 rho = xi.template segment<3>(0), beta = xi.template segment<3>(6);
-        const Matrix3 W = SO3<Scalar>::hat(Vector3(xi.template segment<3>(3)));
+        const Matrix3 W = Rotation::hat(Vector3(xi.template segment<3>(3)));
         ad.template block<3, 3>(0, 0) = W;
-        ad.template block<3, 3>(0, 3) = SO3<Scalar>::hat(rho);
+        ad.template block<3, 3>(0, 3) = Rotation::hat(rho);
         ad.template block<3, 3>(0, 6) = -xi[9] * Matrix3::Identity();
         ad.template block<3, 1>(0, 9) = beta;
         ad.template block<3, 3>(3, 3) = W;
-        ad.template block<3, 3>(6, 3) = SO3<Scalar>::hat(beta);
+        ad.template block<3, 3>(6, 3) = Rotation::hat(beta);
         ad.template block<3, 3>(6, 6) = W;
         return ad;
     }
 
+    template<typename Generator>
+    static Self computeRandom(Generator &gen) {
+        return Self(Pose::computeRandom(gen), Types<Scalar>::template randomVector<3>(gen),
+                     Types<Scalar>::randomScalar(gen));
+    }
+
+    std::ostream &print(std::ostream &os) const {
+        os << "SGal3(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ", time=" << m_time << ")";
+        return os;
+    }
+
+    bool computeIsValid() const { return m_pose.isValid() && m_velocity.allFinite() && std::isfinite(m_time); }
+
+    void computeNormalize() { m_pose.normalize(); }
+
+    /**
+     * @brief Computes the interpolation between two SGal3 elements.
+     * @param other The target SGal3 element.
+     * @param t The interpolation parameter (between 0 and 1).
+     * @return The interpolated SGal3 element.
+     */
+    Self computeInterpolate(const Self &other, const Scalar &t) const {
+        const TangentVector delta = (this->inverse().compose(other)).log();
+        return compose(Self::exp(t * delta));
+    }
+
+private:
+    Pose m_pose;   ///< Rigid body transformation (R, p)
+    Vector3 m_velocity;   ///< Linear velocity v
+    Scalar m_time;        ///< Time parameter t
 };
 
 using SGal3d = SGal3<double>;
