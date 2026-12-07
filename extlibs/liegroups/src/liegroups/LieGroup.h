@@ -476,6 +476,26 @@ namespace sofa::component::cosserat::liegroups {
 		 */
 		[[nodiscard]] static AdjointMatrix ad(const TangentVector &v);
 
+                /**
+                 * @brief Compute the Lie bracket of two Lie algebra elements.
+                 *                  * Computes the Lie bracket:
+                 *                  *     [a, b] = ad_a(b)
+                 *                  * This represents the infinitesimal adjoint action of a on b.
+                 *                  * For matrix Lie algebras, the Lie bracket is defined as:
+                 *                  *     [a, b] = a*b - b*a
+                 *                  * This operation is equivalent to applying the adjoint matrix
+                 * of a to b:
+                 *                  *     lieBracket(a, b) = ad(a) * b
+                 *                  * @param a First element of the Lie algebra.
+                 * @param b Second element of the Lie algebra.
+                 * @return Lie bracket of a and b.
+                 */
+                [[nodiscard]] static TangentVector lieBracket(const TangentVector &a, const TangentVector &b)
+                    requires requires { Derived::computeLieBracket(a, b); }
+                {
+                    Derived::computeLieBracket(a,b);
+                }
+
 		/**
 		 * @brief Compute the group manifold dimension
 		 * @return The dimension of the manifold

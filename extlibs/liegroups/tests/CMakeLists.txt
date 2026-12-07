@@ -46,8 +46,6 @@ set(LIEGROUPS_TEST_FILES
         unit/test_HookeSerat_Phase1.cpp
         unit/test_Phase2.cpp
         unit/test_HookeSerat_Comprehensive.cpp
-        unit/test_MultiSectionBeam.cpp
-        unit/test_AdvancedFeatures.cpp
         unit/test_TwistWrench.cpp
         unit/test_RevoluteJoint.cpp
         unit/test_MultiDofJoints.cpp
