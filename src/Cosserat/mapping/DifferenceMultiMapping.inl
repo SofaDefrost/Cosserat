@@ -426,7 +426,7 @@ namespace Cosserat::mapping {
 			if (colIt == colItEnd) {
 				continue;
 			}
-			typename In1MatrixDeriv::RowIterator o1 = out1.writeLine(rowIt.index()); // we store the constraint number
+                        typename In1MatrixDeriv::RowIterator o1 = out1.writeLine(rowIt.index()); // we store the constraint number
 			typename In2MatrixDeriv::RowIterator o2 = out2.writeLine(rowIt.index());
 
 			if (d_lastPointIsFixed.getValue()) {

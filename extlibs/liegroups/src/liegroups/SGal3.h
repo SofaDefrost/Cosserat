@@ -55,7 +55,7 @@ class SGal3 : public LieGroup<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>
 {
 
 public:
-    using Base = LieGroupBase<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>;
+    using Base = LieGroup<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>;
     using Self = SGal3<_Scalar>;
 
     using Scalar = typename Base::Scalar;
@@ -155,34 +155,8 @@ public:
 
     static constexpr std::string_view getTypeName() { return "SGal3"; }
 
-    /**
-     * @brief Computes the interpolation between two SGal3 elements.
-     * @param other The target SGal3 element.
-     * @param t The interpolation parameter (between 0 and 1).
-     * @return The interpolated SGal3 element.
-     */
-    SGal3<Scalar> computeInterpolate(const SGal3<Scalar> &other, const Scalar &t) const {
-        const TangentVector delta = (this->inverse().compose(other)).computeLog();
-        return this->compose(SGal3<Scalar>::exp(t * delta));
-    }
-
-private:
-    SE3<Scalar> m_pose;   ///< Rigid body transformation (R, p)
-    Vector3 m_velocity;   ///< Linear velocity v
-    Scalar m_time;        ///< Time parameter t
-
 private:
     friend Base;
-    // CRTP implementation
-    bool computeIsValid() const { return m_pose.isValid() && m_velocity.allFinite() && std::isfinite(m_time); }
-    std::ostream &print(std::ostream &os) const {
-        os << "SGal3(pose=" << m_pose << ", velocity=" << m_velocity.transpose() << ", time=" << m_time << ")";
-        return os;
-    }
-    void computeNormalize() { m_pose.normalize(); }
-
-    // ---- CRTP hooks of LieGroup (public: the base class and the callers use them) ----
-
     static Self computeIdentity() noexcept { return Self(); }
 
     /// (R1,v1,p1,t1)(R2,v2,p2,t2) = (R1 R2, R1 v2 + v1, R1 p2 + p1 + v1 t2, t1 + t2).
@@ -209,7 +183,7 @@ private:
         Scalar A, B, C, c1, c2, c3;
         detail::so3JacobianCoefficients(w.norm(), A, B, C);
         detail::se3QCoefficients(w.norm(), c1, c2, c3);
-        const Matrix3 W = Rotation::computeHat(w);
+        const Matrix3 W = Rotation::hat(w);
         const Matrix3 W2 = W * W;
         const Matrix3 V = Matrix3::Identity() + A * W + B * W2;
         const Matrix3 E = Scalar(0.5) * Matrix3::Identity() + c1 * W + c2 * W2; // sum W^k/(k+2)!
@@ -221,7 +195,7 @@ private:
         Scalar A, B, C, c1, c2, c3;
         detail::so3JacobianCoefficients(w.norm(), A, B, C);
         detail::se3QCoefficients(w.norm(), c1, c2, c3);
-        const Matrix3 W = Rotation::computeHat(w);
+        const Matrix3 W = Rotation::hat(w);
         const Matrix3 W2 = W * W;
         const Matrix3 V_inv = Matrix3::Identity() - Scalar(0.5) * W + C * W2;
         const Matrix3 E = Scalar(0.5) * Matrix3::Identity() + c1 * W + c2 * W2;
@@ -239,11 +213,11 @@ private:
         const Matrix3 R = m_pose.rotation().matrix();
         Ad.template block<3, 3>(0, 0) = R;
         Ad.template block<3, 3>(0, 3) =
-                Rotation::computeHat(Vector3(m_pose.translation() - m_time * m_velocity)) * R;
+                Rotation::hat(Vector3(m_pose.translation() - m_time * m_velocity)) * R;
         Ad.template block<3, 3>(0, 6) = -m_time * R;
         Ad.template block<3, 1>(0, 9) = m_velocity;
         Ad.template block<3, 3>(3, 3) = R;
-        Ad.template block<3, 3>(6, 3) = Rotation::computeHat(m_velocity) * R;
+        Ad.template block<3, 3>(6, 3) = Rotation::hat(m_velocity) * R;
         Ad.template block<3, 3>(6, 6) = R;
         Ad(9, 9) = Scalar(1);
         return Ad;
@@ -269,7 +243,7 @@ private:
             /// hat(xi) = [[w^, beta, rho], [0, 0, tau], [0, 0, 0]] (5x5) in the top-left corner of the 10x10 AlgebraMatrix.
     static Matrix computeHat(const TangentVector &xi) {
         Matrix result = Matrix::Zero();
-        result.template block<3, 3>(0, 0) = Rotation::computeHat(Vector3(xi.template segment<3>(3)));
+        result.template block<3, 3>(0, 0) = Rotation::hat(Vector3(xi.template segment<3>(3)));
         result.template block<3, 1>(0, 3) = xi.template segment<3>(6);
         result.template block<3, 1>(0, 4) = xi.template segment<3>(0);
         result(3, 4) = xi[9];
@@ -279,7 +253,7 @@ private:
     static TangentVector computeVee(const Matrix &X) {
         TangentVector xi;
         xi.template segment<3>(0) = X.template block<3, 1>(0, 4);
-        xi.template segment<3>(3) = Rotation::computeVee(Matrix3(X.template block<3, 3>(0, 0)));
+        xi.template segment<3>(3) = Rotation::vee(Matrix3(X.template block<3, 3>(0, 0)));
         xi.template segment<3>(6) = X.template block<3, 1>(0, 3);
         xi[9] = X(3, 4);
         return xi;
@@ -290,13 +264,13 @@ private:
     static AdjointMatrix computeAd(const TangentVector &xi) {
         AdjointMatrix ad = AdjointMatrix::Zero();
         const Vector3 rho = xi.template segment<3>(0), beta = xi.template segment<3>(6);
-        const Matrix3 W = Rotation::computeHat(Vector3(xi.template segment<3>(3)));
+        const Matrix3 W = Rotation::hat(Vector3(xi.template segment<3>(3)));
         ad.template block<3, 3>(0, 0) = W;
-        ad.template block<3, 3>(0, 3) = Rotation::computeHat(rho);
+        ad.template block<3, 3>(0, 3) = Rotation::hat(rho);
         ad.template block<3, 3>(0, 6) = -xi[9] * Matrix3::Identity();
         ad.template block<3, 1>(0, 9) = beta;
         ad.template block<3, 3>(3, 3) = W;
-        ad.template block<3, 3>(6, 3) = Rotation::computeHat(beta);
+        ad.template block<3, 3>(6, 3) = Rotation::hat(beta);
         ad.template block<3, 3>(6, 6) = W;
         return ad;
     }
@@ -312,11 +286,9 @@ private:
         return os;
     }
 
-    static constexpr std::string_view getTypeName() { return "SGal3"; }
+    bool computeIsValid() const { return m_pose.isValid() && m_velocity.allFinite() && std::isfinite(m_time); }
 
-    bool computeIsValid() const { return m_pose.computeIsValid() && m_velocity.allFinite() && std::isfinite(m_time); }
-
-    void computeNormalize() { m_pose.computeNormalize(); }
+    void computeNormalize() { m_pose.normalize(); }
 
     /**
      * @brief Computes the interpolation between two SGal3 elements.
