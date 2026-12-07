@@ -50,8 +50,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(RnTest, Constructors) {
 		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
-		using Vector = typename TestFixture::Vector;
+                using Vector = typename TestFixture::Vector;
 
 		Rn g1;
                 EXPECT_TRUE(g1.Identity().isApprox(g1, this->eps));
@@ -66,8 +65,8 @@ namespace sofa::component::cosserat::liegroups::testing {
          * Verifies that the `Identity()` method returns a zero vector.
 	 */
 	TYPED_TEST(RnTest, Identity) {
-                using Rn = typename TestFixture::Rn;
-		using Vector = typename TestFixture::Vector;
+		using Rn = typename TestFixture::Rn;
+                using Vector = typename TestFixture::Vector;
 
                 Rn identity = Rn::Identity();
                 EXPECT_TRUE(identity.log().isApprox(Vector::Zero(), this->eps));
@@ -79,8 +78,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 * the identity element (zero vector).
 	 */
 	TYPED_TEST(RnTest, Inverse) {
-                using Rn = typename TestFixture::Rn;
-		using Vector = typename TestFixture::Vector;
+		using Rn = typename TestFixture::Rn;
+                using Vector = typename TestFixture::Vector;
 
 		Vector v = Vector::Random();
 		Rn g(v);
@@ -97,8 +96,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 * returns the original Lie algebra element. For Rn, both `exp` and `log` are identity functions.
 	 */
 	TYPED_TEST(RnTest, ExpLog) {
-                using Rn = typename TestFixture::Rn;
-		using TangentVector = typename TestFixture::TangentVector;
+		using Rn = typename TestFixture::Rn;
+                using TangentVector = typename TestFixture::TangentVector;
 
 		TangentVector v = TangentVector::Random();
                 Rn g = Rn::exp(v);
@@ -110,8 +109,8 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 * Verifies that the action is equivalent to vector addition.
 	 */
 	TYPED_TEST(RnTest, Action) {
-                using Rn = typename TestFixture::Rn;
-		using Vector = typename TestFixture::Vector;
+		using Rn = typename TestFixture::Rn;
+                using Vector = typename TestFixture::Vector;
 
 		Vector g_data = Vector::Random();
 		Rn g(g_data);
@@ -126,8 +125,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(RnTest, IsApprox) {
 		using Rn = typename TestFixture::Rn;
-		using Scalar = typename TestFixture::Scalar;
-		using Vector = typename TestFixture::Vector;
+                using Vector = typename TestFixture::Vector;
 
 		Vector v = Vector::Random();
 		Rn g1(v);
@@ -159,7 +157,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(RnTest, Adjoint) {
 		using Rn = typename TestFixture::Rn;
-        using TangentVector = typename TestFixture::TangentVector;
+                using TangentVector = typename TestFixture::TangentVector;
 		using AdjointMatrix = typename Rn::AdjointMatrix;
 
 		TangentVector v = TangentVector::Random();
@@ -251,7 +249,7 @@ namespace sofa::component::cosserat::liegroups::testing {
 	 */
 	TYPED_TEST(RnTest, Interpolate) {
 		using Rn = typename TestFixture::Rn;
-		using Vector = typename TestFixture::Vector;
+                using Vector = typename TestFixture::Vector;
 
 		Vector v1 = Vector::Random();
 		Vector v2 = Vector::Random();
