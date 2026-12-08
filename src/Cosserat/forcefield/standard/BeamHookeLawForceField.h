@@ -56,18 +56,9 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     typedef Mat<3, 3, Real> Mat33;
     typedef Mat<6, 6, Real> Mat66;
 
-    //typedef  StiffnessMatrix;
-
     class StiffnessMatrix : public Mat<DataTypes::spatial_dimensions, DataTypes::spatial_dimensions, Real>
     {
        public:
-        StiffnessMatrix() = default;
-        StiffnessMatrix(const StiffnessMatrix&) = default;
-        StiffnessMatrix(StiffnessMatrix&&) = default;
-
-        StiffnessMatrix& operator=(const StiffnessMatrix&) = default;
-        StiffnessMatrix& operator=(StiffnessMatrix&&) = default;
-
         static constexpr auto N = DataTypes::spatial_dimensions;
 
         // Vec6
