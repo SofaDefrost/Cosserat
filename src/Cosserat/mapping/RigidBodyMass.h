@@ -39,6 +39,7 @@
 #include <sofa/core/behavior/BaseLocalMassMatrix.h>
 #include <sofa/core/behavior/Mass.h>
 #include <sofa/core/behavior/MechanicalState.h>
+#include <sofa/core/MechanicalParams.h>
 #include <sofa/defaulttype/RigidTypes.h>
 #include <sofa/type/Vec.h>
 #include <sofa/type/vector.h>
