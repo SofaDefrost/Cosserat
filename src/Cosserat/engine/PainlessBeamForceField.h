@@ -3,7 +3,6 @@
 #include <Cosserat/config.h>
 #include <Cosserat/engine/CosseratIntrinsicState.h>
 #include <liegroups/SO3.h>
-
 #include <sofa/core/behavior/BaseForceField.h>
 #include <sofa/core/behavior/MultiMatrixAccessor.h>
 #include <sofa/core/objectmodel/Data.h>
@@ -100,9 +99,9 @@ class SOFA_COSSERAT_API PainlessBeamForceField : public sofa::core::behavior::Ba
    public:
     SOFA_CLASS(PainlessBeamForceField, sofa::core::behavior::BaseForceField);
 
-    using Vec3d    = sofa::type::Vec3d;
-    using Mat3x3d  = sofa::type::Mat3x3d;
-    using SO3      = sofa::component::cosserat::liegroups::SO3<double>;
+    using Vec3d = sofa::type::Vec3d;
+    using Mat3x3d = sofa::type::Mat3x3d;
+    using SO3 = sofa::component::cosserat::liegroups::SO3<double>;
     using VecVec3d = sofa::type::vector<Vec3d>;
 
     // ── Stiffness parameters ───────────────────────────────────────────────────
@@ -113,12 +112,10 @@ class SOFA_COSSERAT_API PainlessBeamForceField : public sofa::core::behavior::Ba
     sofa::core::objectmodel::Data<double> d_EIz;  ///< Bending stiffness E·Iz
 
     // ── Link to the mechanical state ───────────────────────────────────────────
-    sofa::core::objectmodel::SingleLink<
-        PainlessBeamForceField,
-        CosseratIntrinsicState,
-        sofa::core::objectmodel::BaseLink::FLAG_STOREPATH |
-        sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK
-    > l_state;
+    sofa::core::objectmodel::SingleLink<PainlessBeamForceField, CosseratIntrinsicState,
+                                        sofa::core::objectmodel::BaseLink::FLAG_STOREPATH |
+                                            sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK>
+        l_state;
 
     // ── Force/torque outputs ───────────────────────────────────────────────────
     /// Elastic forces on N+1 position DOFs (world frame).
@@ -142,7 +139,7 @@ class SOFA_COSSERAT_API PainlessBeamForceField : public sofa::core::behavior::Ba
 
     void init() override;
     void reinit() override;
-    void handleEvent(sofa::core::objectmodel::Event* e) override;
+    void handleEvent(sofa::core::objectmodel::Event *e) override;
 
     // ── BaseForceField interface ───────────────────────────────────────────────
     //
@@ -152,18 +149,19 @@ class SOFA_COSSERAT_API PainlessBeamForceField : public sofa::core::behavior::Ba
     //   getPotentialEnergy(mparams)   — scalar energy
     //   addKToMatrix(mparams, matrix) — sparse stiffness assembly
     //
-    void addForce(const sofa::core::MechanicalParams* mparams,
-                  sofa::core::MultiVecDerivId fId,
-                  sofa::core::ConstMultiVecCoordId xId, sofa::core::ConstMultiVecDerivId vId) override;
+    void addForce(const sofa::core::MechanicalParams *mparams, sofa::core::MultiVecDerivId fId,
+                  sofa::core::ConstMultiVecCoordId xId,
+                  sofa::core::ConstMultiVecDerivId vId) override;
 
-    void addDForce(const sofa::core::MechanicalParams* mparams,
-        sofa::core::MultiVecDerivId dfId, sofa::core::ConstMultiVecDerivId dxId,
-        sofa::core::ConstMultiVecCoordId xId, sofa::core::ConstMultiVecDerivId vId) override;
+    void addDForce(const sofa::core::MechanicalParams *mparams, sofa::core::MultiVecDerivId dfId,
+                   sofa::core::ConstMultiVecDerivId dxId, sofa::core::ConstMultiVecCoordId xId,
+                   sofa::core::ConstMultiVecDerivId vId) override;
 
-    void addKToMatrix(const sofa::core::MechanicalParams* mparams,
-                      const sofa::core::behavior::MultiMatrixAccessor* matrix) override;
+    void addKToMatrix(const sofa::core::MechanicalParams *mparams,
+                      const sofa::core::behavior::MultiMatrixAccessor *matrix) override;
 
-    SReal getPotentialEnergy(const sofa::core::MechanicalParams* mparams, core::ConstMultiVecCoordId x) const override;
+    SReal getPotentialEnergy(const sofa::core::MechanicalParams *mparams,
+                             core::ConstMultiVecCoordId x) const override;
 
     // ── Direct Python/C++ API ──────────────────────────────────────────────────
 
@@ -198,11 +196,8 @@ class SOFA_COSSERAT_API PainlessBeamForceField : public sofa::core::behavior::Ba
      * @param[out] df_pos  Differential forces  on N+1 nodes (world frame).
      * @param[out] df_ang  Differential torques on N segments (body frame).
      */
-    void computeDForces(const VecVec3d& dx_pos,
-                        const VecVec3d& dx_ang,
-                        double          kFactor,
-                        VecVec3d&       df_pos,
-                        VecVec3d&       df_ang) const;
+    void computeDForces(const VecVec3d &dx_pos, const VecVec3d &dx_ang, double kFactor,
+                        VecVec3d &df_pos, VecVec3d &df_ang) const;
 
     // ── Debug controls ─────────────────────────────────────────────────────────
     /// Print detailed diagnostics every N calls to computeAndStoreForces() (the per-animation-step
@@ -220,9 +215,7 @@ class SOFA_COSSERAT_API PainlessBeamForceField : public sofa::core::behavior::Ba
 
     /// Computes forces/torques and returns the elastic energy. @p debug advances the call
     /// counter and allows the periodic summary print (see d_printEvery).
-    double computeForcesAndTorques(VecVec3d& f_nodes,
-                                   VecVec3d& tau_segs,
-                                   bool debug = false) const;
+    double computeForcesAndTorques(VecVec3d &f_nodes, VecVec3d &tau_segs, bool debug = false) const;
 
     /// Call counter for computeAndStoreForces() (debug prints only).
     mutable int m_step = 0;

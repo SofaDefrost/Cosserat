@@ -21,23 +21,20 @@
  ******************************************************************************/
 #pragma once
 #include <Cosserat/config.h>
-
 #include <Cosserat/mapping/BaseCosseratMapping.h>
 #include <Cosserat/mapping/FrameBiasAcceleration.h>
 #include <sofa/helper/ColorMap.h>
 
-namespace Cosserat::mapping
-{
-namespace
-{
+namespace Cosserat::mapping {
+namespace {
 using Mat3x6 = sofa::type::Mat<3, 6, SReal>;
 using Mat6x3 = sofa::type::Mat<6, 3, SReal>;
+using sofa::Data;
 using sofa::type::Mat4x4;
+using sofa::type::Quat;
 using sofa::type::Vec3;
 using sofa::type::Vec6;
-using sofa::type::Quat;
-using sofa::Data;
-}
+}  // namespace
 
 /*!
  * \class DiscreteCosseratMapping
@@ -51,9 +48,10 @@ using sofa::Data;
  * @tparam TIn2 The second input type for the mapping
  * @tparam TOut The output type for the mapping
  */
-template <class TIn1, class TIn2, class TOut>
-class DiscreteCosseratMapping : public BaseCosseratMapping<TIn1, TIn2, TOut>, public FrameBiasAcceleration {
-public:
+template<class TIn1, class TIn2, class TOut>
+class DiscreteCosseratMapping : public BaseCosseratMapping<TIn1, TIn2, TOut>,
+                                public FrameBiasAcceleration {
+   public:
     SOFA_CLASS(SOFA_TEMPLATE3(DiscreteCosseratMapping, TIn1, TIn2, TOut),
                SOFA_TEMPLATE3(Cosserat::mapping::BaseCosseratMapping, TIn1, TIn2, TOut));
 
@@ -61,8 +59,6 @@ public:
     typedef TIn1 In1;
     typedef TIn2 In2;
     typedef TOut Out;
-
-
 
     using Coord1 = sofa::Coord_t<In1>;
     using Deriv1 = sofa::Deriv_t<In1>;
@@ -72,20 +68,20 @@ public:
     //////////////////////////////////////////////////////////////////////
     /// @name Data Fields
     /// @{
-    Data<int>   d_deformationAxis;
+    Data<int> d_deformationAxis;
     Data<SReal> d_max;
     Data<SReal> d_min;
     Data<SReal> d_radius;
-    Data<bool>  d_drawMapBeam;
+    Data<bool> d_drawMapBeam;
     Data<sofa::type::RGBAColor> d_color;
-    Data<vector<int>>  d_index;
+    Data<vector<int>> d_index;
     Data<unsigned int> d_baseIndex;
     /// Enables the PARTIAL geometric stiffness of applyDJT (off by default).
-    Data<bool>  d_geometricStiffness;
+    Data<bool> d_geometricStiffness;
     /// @}
     //////////////////////////////////////////////////////////////////////
 
-public:
+   public:
     //////////////////////////////////////////////////////////////////////
     /// The following methods are inherited from BaseObject
     /// @{
@@ -94,15 +90,13 @@ public:
     /// @}
     //////////////////////////////////////////////////////////////////////
 
-
     //////////////////////////////////////////////////////////////////////
     /// The following method are inherited from MultiMapping
     /// @{
-    auto apply(const sofa::core::MechanicalParams* /* mparams */,
-               const vector<sofa::DataVecCoord_t<Out>*>& dataVecOutPos,
-               const vector<const sofa::DataVecCoord_t<In1>*>& dataVecIn1Pos,
-               const vector<const sofa::DataVecCoord_t<In2>*>& dataVecIn2Pos) ->
-        void override;
+    auto apply(const sofa::core::MechanicalParams * /* mparams */,
+               const vector<sofa::DataVecCoord_t<Out> *> &dataVecOutPos,
+               const vector<const sofa::DataVecCoord_t<In1> *> &dataVecIn1Pos,
+               const vector<const sofa::DataVecCoord_t<In2> *> &dataVecIn2Pos) -> void override;
 
     void applyJ(const sofa::core::MechanicalParams * /* mparams */,
                 const vector<sofa::DataVecDeriv_t<Out> *> &dataVecOutVel,
@@ -126,30 +120,27 @@ public:
     /// where F_tot_k is the accumulated wrench at section k, T_k is the tangent
     /// exponential, and B is the strain selector (angular-only for Vec3, identity for Vec6).
     ///
-    /// This is only part of the exact derivative, and it makes implicit dynamics diverge at time steps
-    /// that are stable without it: it is added only if the Data `geometricStiffness` is true.
+    /// This is only part of the exact derivative, and it makes implicit dynamics diverge at time
+    /// steps that are stable without it: it is added only if the Data `geometricStiffness` is true.
     /// See docs/geometric_stiffness_mapping.md for the full derivation.
-    void applyDJT(const sofa::core::MechanicalParams* mparams,
-                  sofa::core::MultiVecDerivId inForce,
+    void applyDJT(const sofa::core::MechanicalParams *mparams, sofa::core::MultiVecDerivId inForce,
                   sofa::core::ConstMultiVecDerivId outForce) override;
 
     /// Jdot qdot of the frames, used by CosseratBiasForceField
     void computeBiasAcceleration(FrameVecDeriv &bias) override;
 
     /// Support for constraints.
-    void applyJT(
-            const sofa::core::ConstraintParams *cparams,
-            const vector<sofa::DataMatrixDeriv_t<In1> *> &dataMatOut1Const,
-            const vector<sofa::DataMatrixDeriv_t<In2> *> &dataMatOut2Const,
-            const vector<const sofa::DataMatrixDeriv_t<Out> *> &dataMatInConst) override;
+    void applyJT(const sofa::core::ConstraintParams *cparams,
+                 const vector<sofa::DataMatrixDeriv_t<In1> *> &dataMatOut1Const,
+                 const vector<sofa::DataMatrixDeriv_t<In2> *> &dataMatOut2Const,
+                 const vector<const sofa::DataMatrixDeriv_t<Out> *> &dataMatInConst) override;
     /// @}
     /////////////////////////////////////////////////////////////////////////////
-
 
     void computeBBox(const sofa::core::ExecParams *params, bool onlyVisible) override;
     void computeLogarithm(const double &x, const Mat4x4 &gX, Mat4x4 &log_gX);
 
-protected:
+   protected:
     ////////////////////////// Inherited attributes ////////////////////////////
     /// https://gcc.gnu.org/onlinedocs/gcc/Name-lookup.html
     /// Bring inherited attributes and function in the current lookup context.
@@ -178,9 +169,10 @@ protected:
     //////////////////////////////////////////////////////////////////////////////
 
     sofa::helper::ColorMap m_colorMap;
-protected:
-    /// Projector taking a wrench from the frame of the first node to the world frame, from the rotation of
-    /// the rigid base: the first output frame is not necessarily at that node.
+
+   protected:
+    /// Projector taking a wrench from the frame of the first node to the world frame, from the
+    /// rotation of the rigid base: the first output frame is not necessarily at that node.
     TangentTransform buildBaseProjector();
 
     DiscreteCosseratMapping();
@@ -189,11 +181,9 @@ protected:
 
 #if !defined(SOFA_COSSERAT_CPP_DiscreteCosseratMapping)
 extern template class SOFA_COSSERAT_API DiscreteCosseratMapping<
-        sofa::defaulttype::Vec3Types, sofa::defaulttype::Rigid3Types,
-        sofa::defaulttype::Rigid3Types>;
+    sofa::defaulttype::Vec3Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
 extern template class SOFA_COSSERAT_API DiscreteCosseratMapping<
-        sofa::defaulttype::Vec6Types, sofa::defaulttype::Rigid3Types,
-        sofa::defaulttype::Rigid3Types>;
+    sofa::defaulttype::Vec6Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
 #endif
 
-} // namespace Cosserat::mapping
+}  // namespace Cosserat::mapping

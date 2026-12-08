@@ -20,14 +20,14 @@
  * Contact information: contact@sofa-framework.org                             *
  ******************************************************************************/
 #define SOFA_COSSERAT_CPP_BaseCosseratMapping
-#include <Cosserat/mapping/BaseCosseratMapping.inl>
 #include <sofa/defaulttype/VecTypes.h>
 
-namespace Cosserat::mapping
-{
-template class SOFA_COSSERAT_API
-    BaseCosseratMapping<sofa::defaulttype::Vec3Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
-template class SOFA_COSSERAT_API
-    BaseCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
+#include <Cosserat/mapping/BaseCosseratMapping.inl>
 
-} // namespace cosserat::mapping
+namespace Cosserat::mapping {
+template class SOFA_COSSERAT_API BaseCosseratMapping<
+    sofa::defaulttype::Vec3Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
+template class SOFA_COSSERAT_API BaseCosseratMapping<
+    sofa::defaulttype::Vec6Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
+
+}  // namespace Cosserat::mapping

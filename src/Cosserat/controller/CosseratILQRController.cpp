@@ -17,33 +17,34 @@
  ******************************************************************************/
 #define SOFA_COSSERAT_CPP_CosseratILQRController
 
-#include <Cosserat/controller/CosseratILQRController.inl>
 #include <sofa/core/ObjectFactory.h>
+
+#include <Cosserat/controller/CosseratILQRController.inl>
 
 namespace Cosserat::controller {
 
-	using namespace sofa::defaulttype;
+using namespace sofa::defaulttype;
 
-	// ── Explicit instantiation ────────────────────────────────────────────────
+// ── Explicit instantiation ────────────────────────────────────────────────
 
-	template class SOFA_COSSERAT_API CosseratILQRController<
-		Vec3Types, Rigid3Types, Rigid3Types>;
+template class SOFA_COSSERAT_API CosseratILQRController<Vec3Types, Rigid3Types, Rigid3Types>;
 
-	// ── SOFA factory registration ─────────────────────────────────────────────
+// ── SOFA factory registration ─────────────────────────────────────────────
 
-	void registerCosseratILQRController(sofa::core::ObjectFactory *factory) {
-		factory->registerObjects(sofa::core::ObjectRegistrationData(
-			"Quasi-static iLQR tip-tracking controller for Cosserat rods.\n"
-			"\n"
-			"Computes optimal strain corrections at each simulation step to\n"
-			"drive the rod tip toward a desired target pose.  Two modes:\n"
-			"  mode=0  Gradient descent (fast, may need small stepSize)\n"
-			"  mode=1  Gauss-Newton    (quadratic convergence near solution)\n"
-			"\n"
-			"Requires a link to a Strain2FramesCosseratMapping (mapping=@...).\n"
-			"The strain corrections are written back to the strain mechanical\n"
-			"state at the start of each AnimateBeginEvent.")
-			.add<CosseratILQRController<Vec3Types, Rigid3Types, Rigid3Types>>(true));
-	}
+void registerCosseratILQRController(sofa::core::ObjectFactory *factory) {
+    factory->registerObjects(
+        sofa::core::ObjectRegistrationData(
+            "Quasi-static iLQR tip-tracking controller for Cosserat rods.\n"
+            "\n"
+            "Computes optimal strain corrections at each simulation step to\n"
+            "drive the rod tip toward a desired target pose.  Two modes:\n"
+            "  mode=0  Gradient descent (fast, may need small stepSize)\n"
+            "  mode=1  Gauss-Newton    (quadratic convergence near solution)\n"
+            "\n"
+            "Requires a link to a Strain2FramesCosseratMapping (mapping=@...).\n"
+            "The strain corrections are written back to the strain mechanical\n"
+            "state at the start of each AnimateBeginEvent.")
+            .add<CosseratILQRController<Vec3Types, Rigid3Types, Rigid3Types>>(true));
+}
 
-} // namespace Cosserat::controller
+}  // namespace Cosserat::controller

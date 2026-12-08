@@ -4,17 +4,15 @@
 
 #pragma once
 
-#include<sofa/defaulttype/VecTypes.h>
-#include <sofa/defaulttype/config.h>
 #include <SofaConstraint/UnilateralInteractionConstraint.h>
+#include <sofa/defaulttype/VecTypes.h>
+#include <sofa/defaulttype/config.h>
 
 #include "../../src/constraint/CosseratUnilateralInteractionConstraint.h"
 
-
 using namespace sofa::defaulttype;
 
-bool testUpdateList(){
-
+bool testUpdateList() {
     //
     //
 

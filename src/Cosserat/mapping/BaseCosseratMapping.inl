@@ -23,8 +23,6 @@
 
 #include <Cosserat/config.h>
 #include <Cosserat/mapping/BaseCosseratMapping.h>
-
-#include <sofa/core/Multi2Mapping.inl>
 #include <sofa/core/behavior/MechanicalState.h>
 #include <sofa/core/objectmodel/BaseContext.h>
 #include <sofa/core/visual/VisualParams.h>
@@ -32,52 +30,45 @@
 #include <sofa/helper/logging/Message.h>
 #include <sofa/type/Quat.h>
 
+#include <sofa/core/Multi2Mapping.inl>
 #include <string>
 
 // To go further =>
 // https://www.mathworks.com/matlabcentral/fileexchange/83038-sorosim/
 
-namespace Cosserat::mapping
-{
+namespace Cosserat::mapping {
 
 using sofa::helper::getReadAccessor;
-using sofa::type::Vec6;
-using sofa::type::Vec3;
 using sofa::type::Quat;
+using sofa::type::Vec3;
+using sofa::type::Vec6;
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 BaseCosseratMapping<TIn1, TIn2, TOut>::BaseCosseratMapping()
     // TODO(dmarchal: 2024/06/12): please add the help comments !
-    : d_curv_abs_section(initData(&d_curv_abs_section, "curv_abs_input",
-                                  " need to be com....")),
-      d_curv_abs_frames(initData(&d_curv_abs_frames, "curv_abs_output",
-                                 " need to be com....")),
+    : d_curv_abs_section(initData(&d_curv_abs_section, "curv_abs_input", " need to be com....")),
+      d_curv_abs_frames(initData(&d_curv_abs_frames, "curv_abs_output", " need to be com....")),
       d_debug(initData(&d_debug, false, "debug", "printf for the debug")),
       m_indexInput(0) {}
 
+template<class TIn1, class TIn2, class TOut>
+void BaseCosseratMapping<TIn1, TIn2, TOut>::init() {
+    m_strain_state = nullptr;
+    m_rigid_base = nullptr;
+    m_global_frames = nullptr;
 
-template <class TIn1, class TIn2, class TOut>
-void BaseCosseratMapping<TIn1, TIn2, TOut>::init()
-{
-  m_strain_state = nullptr;
-  m_rigid_base = nullptr;
-  m_global_frames = nullptr;
-
-    if(fromModels1.empty())
-    {
-        msg_error() << "input1 not found" ;
+    if (fromModels1.empty()) {
+        msg_error() << "input1 not found";
         return;
     }
 
-    if(fromModels2.empty())
-    {
-        msg_error() << "input2 not found" ;
+    if (fromModels2.empty()) {
+        msg_error() << "input2 not found";
         return;
     }
 
-    if(toModels.empty())
-    {
-        msg_error() << "output missing" ;
+    if (toModels.empty()) {
+        msg_error() << "output missing";
         return;
     }
 
@@ -86,13 +77,11 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::init()
     m_global_frames = toModels[0];
 
     // Get initial frame state
-    auto xfromData =
-        m_global_frames->read(sofa::core::vec_id::read_access::position);
+    auto xfromData = m_global_frames->read(sofa::core::vec_id::read_access::position);
     const vector<OutCoord> xfrom = xfromData->getValue();
 
     m_vecTransform.clear();
-    for (unsigned int i = 0; i < xfrom.size(); i++)
-        m_vecTransform.push_back(xfrom[i]);
+    for (unsigned int i = 0; i < xfrom.size(); i++) m_vecTransform.push_back(xfrom[i]);
 
     updateGeometryInfo();
     doBaseCosseratInit();
@@ -100,36 +89,34 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::init()
 }
 
 //___________________________________________________________________________
-template <class TIn1, class TIn2, class TOut>
-void BaseCosseratMapping<TIn1, TIn2, TOut>::updateGeometryInfo()
-{
+template<class TIn1, class TIn2, class TOut>
+void BaseCosseratMapping<TIn1, TIn2, TOut>::updateGeometryInfo() {
     // For each frame in the global frame, find the segment of the beam to which
     // it is attached. Here we only use the information from the curvilinear
     // abscissa of each frame.
     auto curv_abs_section = getReadAccessor(d_curv_abs_section);
     auto curv_abs_frames = getReadAccessor(d_curv_abs_frames);
 
-    msg_info()
-        << " curv_abs_section: " << curv_abs_section.size()
-        << "\ncurv_abs_frames: " << curv_abs_frames.size();
+    msg_info() << " curv_abs_section: " << curv_abs_section.size()
+               << "\ncurv_abs_frames: " << curv_abs_frames.size();
 
     m_indicesVectors.clear();
     m_framesLengthVectors.clear();
     m_beamLengthVectors.clear();
-    m_indicesVectorsDraw.clear(); // just for drawing
+    m_indicesVectorsDraw.clear();  // just for drawing
 
     const auto sz = curv_abs_frames.size();
     auto sectionIndex = 1;
     /*
      * Each frame is attached to the section sectionIndex (1-based) such that
      *   curv_abs_section[sectionIndex-1] < curv_abs_frame <= curv_abs_section[sectionIndex].
-     * The frames are sorted, so sectionIndex only moves forward; it may advance by SEVERAL sections between
-     * two consecutive frames (fewer frames than sections), hence the loop. The index used for drawing is the
-     * following section when the frame sits exactly on a section node (historical behaviour).
+     * The frames are sorted, so sectionIndex only moves forward; it may advance by SEVERAL sections
+     * between two consecutive frames (fewer frames than sections), hence the loop. The index used
+     * for drawing is the following section when the frame sits exactly on a section node
+     * (historical behaviour).
      * */
     const auto lastSection = static_cast<decltype(sectionIndex)>(curv_abs_section.size()) - 1;
-    for (auto i = 0; i < sz; ++i)
-    {
+    for (auto i = 0; i < sz; ++i) {
         while (sectionIndex < lastSection && curv_abs_section[sectionIndex] < curv_abs_frames[i])
             sectionIndex++;
 
@@ -140,28 +127,24 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateGeometryInfo()
 
         // Fill the vector m_framesLengthVectors with the distance
         // between frame(output) and the closest beam node toward the base
-        m_framesLengthVectors.emplace_back(
-                    curv_abs_frames[i] - curv_abs_section[m_indicesVectors.back() - 1]);
+        m_framesLengthVectors.emplace_back(curv_abs_frames[i] -
+                                           curv_abs_section[m_indicesVectors.back() - 1]);
     }
 
     // One length per section (the number of sections is independent of the number of frames)
-    for (std::size_t j = 0; j + 1 < curv_abs_section.size(); ++j)
-    {
+    for (std::size_t j = 0; j + 1 < curv_abs_section.size(); ++j) {
         m_beamLengthVectors.emplace_back(curv_abs_section[j + 1] - curv_abs_section[j]);
     }
 
-    msg_info()
-            << "m_indicesVectors : " << m_indicesVectors << msgendl
-            << "m_framesLengthVectors : " << msgendl
-            << "m_BeamLengthVectors : " << msgendl;
+    msg_info() << "m_indicesVectors : " << m_indicesVectors << msgendl
+               << "m_framesLengthVectors : " << msgendl << "m_BeamLengthVectors : " << msgendl;
 }
 
-auto buildXiHat(const Vec3& strain_i) -> se3
-{
+auto buildXiHat(const Vec3 &strain_i) -> se3 {
     se3 Xi_hat;
 
     Xi_hat[0][1] = -strain_i[2];
-    Xi_hat[0][2] =  strain_i[1];
+    Xi_hat[0][2] = strain_i[1];
     Xi_hat[1][2] = -strain_i[0];
 
     Xi_hat[1][0] = -Xi_hat(0, 1);
@@ -173,21 +156,18 @@ auto buildXiHat(const Vec3& strain_i) -> se3
     return Xi_hat;
 }
 
-auto buildXiHat(const Vec6& strain_i) -> se3
-{
+auto buildXiHat(const Vec6 &strain_i) -> se3 {
     se3 Xi = buildXiHat(Vec3(strain_i(0), strain_i(1), strain_i(2)));
 
-    for (unsigned int i = 0; i < 3; i++)
-      Xi[i][3] += strain_i(i + 3);
+    for (unsigned int i = 0; i < 3; i++) Xi[i][3] += strain_i(i + 3);
 
     return Xi;
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeExponentialSE3(const double &sub_section_length,
                                                                   const Coord1 &strain_n,
-                                                                  Frame &g_X_n)
-{
+                                                                  Frame &g_X_n) {
     const auto I4 = Mat4x4::Identity();
 
     // Get the angular part of the strain
@@ -197,15 +177,11 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeExponentialSE3(const double &
     SE3 _g_X;
     se3 Xi_hat_n = buildXiHat(strain_n);
 
-    //todo: change double to Real
-    if (theta <= std::numeric_limits<double>::epsilon())
-    {
+    // todo: change double to Real
+    if (theta <= std::numeric_limits<double>::epsilon()) {
         _g_X = I4 + sub_section_length * Xi_hat_n;
-    }
-    else
-    {
-        double scalar1 =
-                (1.0 - std::cos(sub_section_length * theta)) / std::pow(theta, 2);
+    } else {
+        double scalar1 = (1.0 - std::cos(sub_section_length * theta)) / std::pow(theta, 2);
         double scalar2 = (sub_section_length * theta - std::sin(sub_section_length * theta)) /
                          std::pow(theta, 3);
         // Taylor expansion of exponential
@@ -214,18 +190,18 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeExponentialSE3(const double &
     }
 
     Mat3x3 M;
-    _g_X.getsub(0, 0, M); // get the rotation matrix
+    _g_X.getsub(0, 0, M);  // get the rotation matrix
 
     // convert the rotation 3x3 matrix to a quaternion
-    Quat<SReal> R; R.fromMatrix(M);
+    Quat<SReal> R;
+    R.fromMatrix(M);
     g_X_n = Frame(Vec3(_g_X(0, 3), _g_X(1, 3), _g_X(2, 3)), R);
 }
 
 // Fill exponential vectors
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::updateExponentialSE3(
-        const vector<Coord1> &strain_state)
-{
+    const vector<Coord1> &strain_state) {
     auto curv_abs_frames = getReadAccessor(d_curv_abs_frames);
 
     m_framesExponentialSE3Vectors.clear();
@@ -233,50 +209,43 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateExponentialSE3(
     m_nodesLogarithmSE3Vectors.clear();
 
     const auto sz = curv_abs_frames.size();
-    for (auto i = 0; i < sz; ++i)
-    {
+    for (auto i = 0; i < sz; ++i) {
         Frame g_X_frame_i;
 
         const Coord1 strain_n =
-            strain_state[m_indicesVectors[i] - 1]; // Cosserat reduce coordinates (strain)
+            strain_state[m_indicesVectors[i] - 1];  // Cosserat reduce coordinates (strain)
 
         // the size varies from 3 to 6
         // The distance between the frame node and the closest beam node toward the base
         const SReal sub_section_length = m_framesLengthVectors[i];
         computeExponentialSE3(sub_section_length, strain_n, g_X_frame_i);
         m_framesExponentialSE3Vectors.push_back(g_X_frame_i);
-        
-        msg_info()
-                << "_________________" << i << "_________________________" << msgendl
-                << "x :" << sub_section_length << "; strain :" << strain_n << msgendl
-                << "m_framesExponentialSE3Vectors :" << g_X_frame_i;
+
+        msg_info() << "_________________" << i << "_________________________" << msgendl
+                   << "x :" << sub_section_length << "; strain :" << strain_n << msgendl
+                   << "m_framesExponentialSE3Vectors :" << g_X_frame_i;
     }
-    
+
     // Compute the exponential on the nodes
     m_nodesExponentialSE3Vectors.push_back(
-        Frame(Vec3(0.0, 0.0, 0.0),
-                          Quat(0., 0., 0., 1.))); // The first node.
-    //todo : merge this section with the previous one
-    for (unsigned int j = 0; j < strain_state.size(); ++j)
-    {
+        Frame(Vec3(0.0, 0.0, 0.0), Quat(0., 0., 0., 1.)));  // The first node.
+    // todo : merge this section with the previous one
+    for (unsigned int j = 0; j < strain_state.size(); ++j) {
         Coord1 strain_n = strain_state[j];
         const SReal section_length = m_beamLengthVectors[j];
         Frame g_X_node_j;
         computeExponentialSE3(section_length, strain_n, g_X_node_j);
         m_nodesExponentialSE3Vectors.push_back(g_X_node_j);
 
-        msg_info()
-                << "_________________Beam Node Expo___________________" << msgendl
-                << "Node m_framesExponentialSE3Vectors :" << g_X_node_j << msgendl
-                << "_________________Beam Node Expo___________________";
-
+        msg_info() << "_________________Beam Node Expo___________________" << msgendl
+                   << "Node m_framesExponentialSE3Vectors :" << g_X_node_j << msgendl
+                   << "_________________Beam Node Expo___________________";
     }
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeAdjoint(const Frame &frame,
-                                                           TangentTransform &adjoint)
-{
+                                                           TangentTransform &adjoint) {
     Mat3x3 R = extractRotMatrix(frame);
     Vec3 u = frame.getOrigin();
     Mat3x3 tilde_u = getTildeMatrix(u);
@@ -284,9 +253,7 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeAdjoint(const Frame &frame,
     buildAdjoint(R, tilde_u_R, adjoint);
 }
 
-
-
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeCoAdjoint(const Frame &frame,
                                                              TangentTransform &co_adjoint) {
     Mat3x3 R = extractRotMatrix(frame);
@@ -296,20 +263,17 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeCoAdjoint(const Frame &frame,
     buildCoAdjoint(R, tilde_u_R, co_adjoint);
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeAdjoint(const Vec6 &eta,
-                                                           TangentTransform &adjoint)
-{
+                                                           TangentTransform &adjoint) {
     Mat3x3 tildeMat1 = getTildeMatrix(Vec3(eta[0], eta[1], eta[2]));
     Mat3x3 tildeMat2 = getTildeMatrix(Vec3(eta[3], eta[4], eta[5]));
     buildAdjoint(tildeMat1, tildeMat2, adjoint);
 }
 
-
-template <class TIn1, class TIn2, class TOut>
-auto BaseCosseratMapping<TIn1, TIn2, TOut>::computeLogarithm(const double &x,
-                                                             const Mat4x4 &gX) -> Mat4x4
-{
+template<class TIn1, class TIn2, class TOut>
+auto BaseCosseratMapping<TIn1, TIn2, TOut>::computeLogarithm(const double &x, const Mat4x4 &gX)
+    -> Mat4x4 {
     // Compute theta before everything
     const double theta = computeTheta(x, gX);
     Mat4x4 I4 = Mat4x4::Identity();
@@ -327,23 +291,20 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::computeLogarithm(const double &x,
     if (theta <= std::numeric_limits<double>::epsilon())
         log_gX = I4;
     else {
-        log_gX = cst * ((x_theta * cos_2XTheta - sin_XTheta) * I4 -
-                        (x_theta * cos_XTheta + 2.0 * x_theta * cos_2XTheta -
-                         sin_XTheta - sin_2XTheta) *
-                        gX +
-                        (2.0 * x_theta * cos_XTheta + x_theta * cos_2XTheta -
-                         sin_XTheta - sin_2XTheta) *
-                        (gX * gX) -
-                        (x_theta * cos_XTheta - sin_XTheta) * (gX * gX * gX));
+        log_gX =
+            cst *
+            ((x_theta * cos_2XTheta - sin_XTheta) * I4 -
+             (x_theta * cos_XTheta + 2.0 * x_theta * cos_2XTheta - sin_XTheta - sin_2XTheta) * gX +
+             (2.0 * x_theta * cos_XTheta + x_theta * cos_2XTheta - sin_XTheta - sin_2XTheta) *
+                 (gX * gX) -
+             (x_theta * cos_XTheta - sin_XTheta) * (gX * gX * gX));
     }
 
     return log_gX;
 }
 
-template <class TIn1, class TIn2, class TOut>
-void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
-        const vector<Coord1> &inDeform) {
-
+template<class TIn1, class TIn2, class TOut>
+void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(const vector<Coord1> &inDeform) {
     // Curv abscissa of nodes and frames
     auto curv_abs_section = getReadAccessor(d_curv_abs_section);
     auto curv_abs_frames = getReadAccessor(d_curv_abs_frames);
@@ -352,8 +313,7 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
     m_framesTangExpVectors.resize(sz);
 
     // Compute tangExpo at frame points
-    for (unsigned int i = 0; i < sz; i++)
-    {
+    for (unsigned int i = 0; i < sz; i++) {
         AdjointMatrix temp;
 
         Coord1 strain_frame_i = inDeform[m_indicesVectors[i] - 1];
@@ -362,9 +322,8 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
 
         m_framesTangExpVectors[i] = toTangentTransform(temp);
 
-        msg_info()
-                <<  "x :" << curv_abs_x_i << "; k :" << strain_frame_i << msgendl
-                 << "m_framesTangExpVectors :" << m_framesTangExpVectors[i];
+        msg_info() << "x :" << curv_abs_x_i << "; k :" << strain_frame_i << msgendl
+                   << "m_framesTangExpVectors :" << m_framesTangExpVectors[i];
     }
 
     // Compute the TangExpSE3 at the nodes
@@ -383,34 +342,31 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::updateTangExpSE3(
     msg_info() << "Node TangExpo : " << m_nodesTangExpVectors;
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExp(double &curv_abs_n,
                                                            const Coord1 &strain_i,
-                                                           AdjointMatrix &TgX)
-{
+                                                           AdjointMatrix &TgX) {
     // The tangent operator needs the full generator of the section, xi + [0 ; e_x], the same one as
-    // computeExponentialSE3 integrates: the strain state is measured from the straight rod at unit stretch.
+    // computeExponentialSE3 integrates: the strain state is measured from the straight rod at unit
+    // stretch.
     Vec6 full;
-    for (unsigned int k = 0; k < Coord1::static_size; ++k)
-        full[k] = strain_i[k];
+    for (unsigned int k = 0; k < Coord1::static_size; ++k) full[k] = strain_i[k];
     full[3] += 1.0;
     computeTangExpImplementation(curv_abs_n, full, TgX);
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExpImplementation(double &curv_abs_n,
                                                                          const Vec6 &strain_i,
-                                                                         AdjointMatrix &TgX)
-{
+                                                                         AdjointMatrix &TgX) {
     SE3Lie::TangentVector xi;
-    for (unsigned int k = 0; k < 6; ++k)
-        xi[k] = strain_i[k];
+    for (unsigned int k = 0; k < 6; ++k) xi[k] = strain_i[k];
 
     const SReal theta = xi.head<3>().norm();
     const AdjointMatrix ad_Xi = SE3Lie::ad(xi);
     const AdjointMatrix Id6 = AdjointMatrix::Identity();
-    // For small angles the closed form below cancels catastrophically (its last coefficient divides by
-    // theta^5): use the Taylor series  T = sum_k s^(k+1) / (k+1)! ad^k  instead.
+    // For small angles the closed form below cancels catastrophically (its last coefficient divides
+    // by theta^5): use the Taylor series  T = sum_k s^(k+1) / (k+1)! ad^k  instead.
     if (std::abs(curv_abs_n) * theta < 0.05) {
         AdjointMatrix term = curv_abs_n * Id6;
         TgX = term;
@@ -419,34 +375,28 @@ void BaseCosseratMapping<TIn1, TIn2, TOut>::computeTangExpImplementation(double 
             TgX += term;
         }
     } else {
-        double scalar1 = (4.0 - 4.0 * cos(curv_abs_n * theta) -
-                          curv_abs_n * theta * sin(curv_abs_n * theta)) /
-                         (2.0 * theta * theta);
-        double scalar2 = (4.0 * curv_abs_n * theta +
-                          curv_abs_n * theta * cos(curv_abs_n * theta) -
+        double scalar1 =
+            (4.0 - 4.0 * cos(curv_abs_n * theta) - curv_abs_n * theta * sin(curv_abs_n * theta)) /
+            (2.0 * theta * theta);
+        double scalar2 = (4.0 * curv_abs_n * theta + curv_abs_n * theta * cos(curv_abs_n * theta) -
                           5.0 * sin(curv_abs_n * theta)) /
                          (2.0 * theta * theta * theta);
-        double scalar3 = (2.0 - 2.0 * cos(curv_abs_n * theta) -
-                          curv_abs_n * theta * sin(curv_abs_n * theta)) /
-                         (2.0 * theta * theta * theta * theta);
-        double scalar4 = (2.0 * curv_abs_n * theta +
-                          curv_abs_n * theta * cos(curv_abs_n * theta) -
+        double scalar3 =
+            (2.0 - 2.0 * cos(curv_abs_n * theta) - curv_abs_n * theta * sin(curv_abs_n * theta)) /
+            (2.0 * theta * theta * theta * theta);
+        double scalar4 = (2.0 * curv_abs_n * theta + curv_abs_n * theta * cos(curv_abs_n * theta) -
                           3.0 * sin(curv_abs_n * theta)) /
                          (2.0 * theta * theta * theta * theta * theta);
 
         TgX = curv_abs_n * Id6 + scalar1 * ad_Xi + scalar2 * ad_Xi * ad_Xi +
-              scalar3 * ad_Xi * ad_Xi * ad_Xi +
-              scalar4 * ad_Xi * ad_Xi * ad_Xi * ad_Xi;
+              scalar3 * ad_Xi * ad_Xi * ad_Xi + scalar4 * ad_Xi * ad_Xi * ad_Xi * ad_Xi;
     }
 }
 
-template <class TIn1, class TIn2, class TOut>
-[[maybe_unused]] Vec6
-BaseCosseratMapping<TIn1, TIn2, TOut>::computeETA(const Vec6 &baseEta,
-                                                  const vector<Deriv1> &k_dot,
-                                                  const double abs_input)
-{
-
+template<class TIn1, class TIn2, class TOut>
+[[maybe_unused]] Vec6 BaseCosseratMapping<TIn1, TIn2, TOut>::computeETA(const Vec6 &baseEta,
+                                                                        const vector<Deriv1> &k_dot,
+                                                                        const double abs_input) {
     // Get the positions from model 0. This function returns the position wrapped in a Data<>
     auto d_x1 = m_strain_state->read(sofa::core::vec_id::read_access::position);
 
@@ -457,16 +407,14 @@ BaseCosseratMapping<TIn1, TIn2, TOut>::computeETA(const Vec6 &baseEta,
     // Same as for x1, query a read accessor so we can access the content of d_curv_abs_section
     auto curv_abs_input = getReadAccessor(d_curv_abs_section);
 
-    auto& kdot = k_dot[m_indexInput];
-    Vec6 Xi_dot {kdot[0], kdot[1], kdot[2],
-                 0,0,0};
+    auto &kdot = k_dot[m_indexInput];
+    Vec6 Xi_dot{kdot[0], kdot[1], kdot[2], 0, 0, 0};
 
     // if m_indexInput is == 0
     double diff0 = abs_input;
     double _diff0 = -abs_input;
 
-    if (m_indexInput != 0)
-    {
+    if (m_indexInput != 0) {
         diff0 = abs_input - curv_abs_input[m_indexInput - 1];
         _diff0 = curv_abs_input[m_indexInput - 1] - abs_input;
     }
@@ -483,33 +431,28 @@ BaseCosseratMapping<TIn1, TIn2, TOut>::computeETA(const Vec6 &baseEta,
     return adjointMatrix * (baseEta + toTangentTransform(tangentMatrix) * Xi_dot);
 }
 
-
-template <class TIn1, class TIn2, class TOut>
-double BaseCosseratMapping<TIn1, TIn2, TOut>::computeTheta(const double &x,
-                                                           const Mat4x4 &gX) {
+template<class TIn1, class TIn2, class TOut>
+double BaseCosseratMapping<TIn1, TIn2, TOut>::computeTheta(const double &x, const Mat4x4 &gX) {
     double Tr_gx = sofa::type::trace(gX);
 
-    if (x > std::numeric_limits<double>::epsilon())
-        return (1.0 / x) * std::acos((Tr_gx / 2.0) - 1);
+    if (x > std::numeric_limits<double>::epsilon()) return (1.0 / x) * std::acos((Tr_gx / 2.0) - 1);
 
     return 0.0;
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 void BaseCosseratMapping<TIn1, TIn2, TOut>::printMatrix(const TangentTransform R) {
     // TODO(dmarchal: 2024/06/07): Remove the use of printf in addition to
     // reconsider the implementation of common utility functions in instance
     // method.
     for (unsigned int k = 0; k < 6; k++) {
-        for (unsigned int i = 0; i < 6; i++)
-            printf("  %lf", R[k][i]);
+        for (unsigned int i = 0; i < 6; i++) printf("  %lf", R[k][i]);
         printf("\n");
     }
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 Mat3x3 BaseCosseratMapping<TIn1, TIn2, TOut>::extractRotMatrix(const Frame &frame) {
-
     Quat q = frame.getOrientation();
 
     // TODO(dmarchal: 2024/06/07) The following code should probably become
@@ -519,14 +462,12 @@ Mat3x3 BaseCosseratMapping<TIn1, TIn2, TOut>::extractRotMatrix(const Frame &fram
     q.buildRotationMatrix(R);
     Mat3x3 mat;
     for (unsigned int k = 0; k < 3; k++)
-        for (unsigned int i = 0; i < 3; i++)
-            mat[k][i] = R[k][i];
+        for (unsigned int i = 0; i < 3; i++) mat[k][i] = R[k][i];
     return mat;
 }
 
-template <class TIn1, class TIn2, class TOut>
-auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildProjector(const Frame &T)
--> TangentTransform {
+template<class TIn1, class TIn2, class TOut>
+auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildProjector(const Frame &T) -> TangentTransform {
     TangentTransform P;
 
     // TODO(dmarchal: 2024/06/07) The following code should probably become
@@ -543,9 +484,8 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildProjector(const Frame &T)
     return P;
 }
 
-template <class TIn1, class TIn2, class TOut>
-auto BaseCosseratMapping<TIn1, TIn2, TOut>::getTildeMatrix(const Vec3 &u)
--> Mat3x3 {
+template<class TIn1, class TIn2, class TOut>
+auto BaseCosseratMapping<TIn1, TIn2, TOut>::getTildeMatrix(const Vec3 &u) -> Mat3x3 {
     sofa::type::Matrix3 tild;
     tild[0][1] = -u[2];
     tild[0][2] = u[1];
@@ -557,15 +497,12 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::getTildeMatrix(const Vec3 &u)
     return tild;
 }
 
-template <class TIn1, class TIn2, class TOut>
-auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildAdjoint(const Mat3x3 &A,
-                                                         const Mat3x3 &B,
+template<class TIn1, class TIn2, class TOut>
+auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildAdjoint(const Mat3x3 &A, const Mat3x3 &B,
                                                          TangentTransform &Adjoint) -> void {
     Adjoint.clear();
-    for (unsigned int i = 0; i < 3; ++i)
-    {
-        for (int j = 0; j < 3; ++j)
-        {
+    for (unsigned int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) {
             Adjoint[i][j] = A[i][j];
             Adjoint[i + 3][j + 3] = A[i][j];
             Adjoint[i + 3][j] = B[i][j];
@@ -573,15 +510,12 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildAdjoint(const Mat3x3 &A,
     }
 }
 
-template <class TIn1, class TIn2, class TOut>
-auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildCoAdjoint(const Mat3x3 &A,
-                                                           const Mat3x3 &B,
+template<class TIn1, class TIn2, class TOut>
+auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildCoAdjoint(const Mat3x3 &A, const Mat3x3 &B,
                                                            TangentTransform &coAdjoint) -> void {
     coAdjoint.clear();
-    for (unsigned int i = 0; i < 3; ++i)
-    {
-        for (int j = 0; j < 3; ++j)
-        {
+    for (unsigned int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) {
             coAdjoint[i][j] = A[i][j];
             coAdjoint[i + 3][j + 3] = A[i][j];
 
@@ -590,20 +524,16 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::buildCoAdjoint(const Mat3x3 &A,
             coAdjoint[i][j + 3] = B[i][j];
         }
     }
-    
 }
 
-template <class TIn1, class TIn2, class TOut>
-auto BaseCosseratMapping<TIn1, TIn2, TOut>::convertTransformToMatrix4x4(
-        const Frame &T) -> Mat4x4 {
+template<class TIn1, class TIn2, class TOut>
+auto BaseCosseratMapping<TIn1, TIn2, TOut>::convertTransformToMatrix4x4(const Frame &T) -> Mat4x4 {
     Mat4x4 M = Mat4x4::Identity();
     Mat3x3 R = extractRotMatrix(T);
     Vec3 trans = T.getOrigin();
 
-    for (unsigned int i = 0; i < 3; i++)
-    {
-        for (unsigned int j = 0; j < 3; j++)
-        {
+    for (unsigned int i = 0; i < 3; i++) {
+        for (unsigned int j = 0; j < 3; j++) {
             M(i, j) = R[i][j];
             M(i, 3) = trans[i];
         }
@@ -611,7 +541,7 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::convertTransformToMatrix4x4(
     return M;
 }
 
-template <class TIn1, class TIn2, class TOut>
+template<class TIn1, class TIn2, class TOut>
 auto BaseCosseratMapping<TIn1, TIn2, TOut>::piecewiseLogmap(const _SE3 &g_x) -> Vec6 {
     _SE3 Xi_hat;
 
@@ -631,20 +561,20 @@ auto BaseCosseratMapping<TIn1, TIn2, TOut>::piecewiseLogmap(const _SE3 &g_x) -> 
         Matrix4d gp2 = g_x * g_x;
         Matrix4d gp3 = gp2 * g_x;
 
-        Xi_hat = 1.0 / x *
-                 (0.125 *
-                  (1.0 / std::sin(x_theta / 2.0) / std::sin(x_theta / 2.0) /
-                   std::sin(x_theta / 2.0)) *
-                  std::cos(x_theta / 2.0) *
-                  ((t5 - sin_x_theta) * Matrix4d::Identity() -
-                   (x_theta * cos_x_theta + 2 * t5 - sin_x_theta - t3) * g_x +
-                   (2 * x_theta * cos_x_theta + t5 - sin_x_theta - t3) * gp2 -
-                   (x_theta * cos_x_theta - sin_x_theta) * gp3));
+        Xi_hat =
+            1.0 / x *
+            (0.125 *
+             (1.0 / std::sin(x_theta / 2.0) / std::sin(x_theta / 2.0) / std::sin(x_theta / 2.0)) *
+             std::cos(x_theta / 2.0) *
+             ((t5 - sin_x_theta) * Matrix4d::Identity() -
+              (x_theta * cos_x_theta + 2 * t5 - sin_x_theta - t3) * g_x +
+              (2 * x_theta * cos_x_theta + t5 - sin_x_theta - t3) * gp2 -
+              (x_theta * cos_x_theta - sin_x_theta) * gp3));
     }
 
-    Vec6 xci = Vec6(Xi_hat(2, 1), Xi_hat(0, 2), Xi_hat(1, 0), Xi_hat(0, 3),
-                    Xi_hat(1, 3), Xi_hat(2, 3));
+    Vec6 xci =
+        Vec6(Xi_hat(2, 1), Xi_hat(0, 2), Xi_hat(1, 0), Xi_hat(0, 3), Xi_hat(1, 3), Xi_hat(2, 3));
     return xci;
 }
 
-} // namespace cosserat::mapping
+}  // namespace Cosserat::mapping

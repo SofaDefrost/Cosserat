@@ -30,34 +30,31 @@
 #pragma once
 
 #include <Cosserat/config.h>
-#include <sofa/type/vector.h>
-#include <sofa/type/Mat.h>
 #include <sofa/defaulttype/SolidTypes.h>
+#include <sofa/type/Mat.h>
+#include <sofa/type/vector.h>
+
 #include <Eigen/Dense>
-namespace Cosserat
-{
+namespace Cosserat {
 
-    namespace type
-    {
-        using SE3 =  sofa::type::Matrix4;
+namespace type {
+using SE3 = sofa::type::Matrix4;
 
-        typedef typename sofa::defaulttype::SolidTypes<SReal>::Transform Frame;
-        typedef typename sofa::type::vector<SReal> List;
+typedef typename sofa::defaulttype::SolidTypes<SReal>::Transform Frame;
+typedef typename sofa::type::vector<SReal> List;
 
-        typedef typename Eigen::Matrix3d RotMat;
-        typedef typename Eigen::Matrix<SReal, 6, 1> Vector6d;
+typedef typename Eigen::Matrix3d RotMat;
+typedef typename Eigen::Matrix<SReal, 6, 1> Vector6d;
 
-        /// 6x6 operator on twists and wrenches: adjoint, co-adjoint, tangent exponential, projector
-        class TangentTransform : public sofa::type::Mat<6, 6, SReal>
-        {
-        public:
-            using Matrix = sofa::type::Mat<6, 6, SReal>;
+/// 6x6 operator on twists and wrenches: adjoint, co-adjoint, tangent exponential, projector
+class TangentTransform : public sofa::type::Mat<6, 6, SReal> {
+   public:
+    using Matrix = sofa::type::Mat<6, 6, SReal>;
 
-            TangentTransform() = default;
-            /// So that the result of an operation between matrices can be stored in a TangentTransform
-            TangentTransform(const Matrix &matrix) : Matrix(matrix) {}
-        };
+    TangentTransform() = default;
+    /// So that the result of an operation between matrices can be stored in a TangentTransform
+    TangentTransform(const Matrix &matrix) : Matrix(matrix) {}
+};
 
-    }
-}
-
+}  // namespace type
+}  // namespace Cosserat

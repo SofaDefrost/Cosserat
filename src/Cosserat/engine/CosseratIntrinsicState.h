@@ -4,10 +4,10 @@
 #include <liegroups/SO3.h>
 #include <sofa/core/objectmodel/BaseObject.h>
 #include <sofa/core/objectmodel/Data.h>
-#include <sofa/type/Vec.h>
-#include <sofa/type/Mat.h>
-#include <sofa/type/vector.h>
 #include <sofa/core/objectmodel/Link.h>
+#include <sofa/type/Mat.h>
+#include <sofa/type/Vec.h>
+#include <sofa/type/vector.h>
 
 namespace sofa::component::cosserat::engine {
 
@@ -38,9 +38,7 @@ class SOFA_COSSERAT_API CosseratIntrinsicState : public sofa::core::objectmodel:
      * Registers this component under the "Vec3d" template so that Python scenes
      * can use `template="Vec3d"` when calling `node.addObject("CosseratIntrinsicState", ...)`.
      */
-    static std::string templateName(const CosseratIntrinsicState* = nullptr) {
-        return "Vec3d";
-    }
+    static std::string templateName(const CosseratIntrinsicState * = nullptr) { return "Vec3d"; }
 
     CosseratIntrinsicState();
     virtual ~CosseratIntrinsicState() = default;
@@ -60,7 +58,7 @@ class SOFA_COSSERAT_API CosseratIntrinsicState : public sofa::core::objectmodel:
         d_angularAccelerations;  // R3 (so3) for segments
 
     // Secure accessors
-    const sofa::type::vector<Vec3d>& getPositions() const { return d_positions.getValue(); }
+    const sofa::type::vector<Vec3d> &getPositions() const { return d_positions.getValue(); }
 
     /// Returns segment orientations as SO3 objects (converted from stored rotation vectors).
     sofa::type::vector<SO3> getOrientations() const;
@@ -104,22 +102,21 @@ class SOFA_COSSERAT_API CosseratIntrinsicState : public sofa::core::objectmodel:
      * @param omega The angular velocity vector.
      * @return The 3x3 inverse Jacobian matrix.
      */
-    static sofa::type::Mat3x3d getInverseLieJacobian(const sofa::type::Vec3d& omega);
+    static sofa::type::Mat3x3d getInverseLieJacobian(const sofa::type::Vec3d &omega);
 
     void updateStrainsCache();
 
-protected:
+   protected:
     void init() override;
 
-private:
+   private:
     std::vector<sofa::type::Vec3d> cached_linear_strains;
     std::vector<sofa::type::Vec3d> cached_angular_strains;
     std::vector<double> rest_lengths;
-    int last_positions_counter    = 0;   // same type as Data::getCounter()
+    int last_positions_counter = 0;  // same type as Data::getCounter()
     int last_orientations_counter = 0;
     /// Count of cache recomputations (for sparse debug prints in updateStrainsCache).
     mutable int cache_update_count_ = 0;
-
 };
 
 }  // namespace sofa::component::cosserat::engine

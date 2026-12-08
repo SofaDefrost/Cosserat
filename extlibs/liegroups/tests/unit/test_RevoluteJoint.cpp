@@ -24,13 +24,11 @@ SE3d rotationAboutLine(const Vec3 &u, const Vec3 &p, double q) {
     return SE3d(SO3d(R), p - R * p);
 }
 
-SE3d samplePose() {
-    return SE3d(SO3d(0.7, Vec3(1, 2, -1)), Vec3(0.3, -0.4, 1.1));
-}
+SE3d samplePose() { return SE3d(SO3d(0.7, Vec3(1, 2, -1)), Vec3(0.3, -0.4, 1.1)); }
 
 double poseError(const SE3d &a, const SE3d &b) { return (a.matrix() - b.matrix()).norm(); }
 
-} // namespace
+}  // namespace
 
 TEST(RevoluteJointTest, ZeroAngleGivesRestPose) {
     const SE3d rest(SO3d(0.3, Vec3(0, 1, 0)), Vec3(0.5, 0, 0));
@@ -70,9 +68,12 @@ TEST(RevoluteJointTest, PivotPointIsFixedForBothBodies) {
 TEST(RevoluteJointTest, RigidityDistancesAreConserved) {
     const RevoluteJoint<double> joint(Vec3(0, 0, 1), Vec3(1, 0, 0), SE3d(SO3d(), Vec3(1, 0, 0)));
     const SE3d parent = samplePose();
-    const Vec3 pointA(0.3, 0.1, 0.2), pointB(-0.2, 0.5, 0.4); // two points fixed in the child frame
+    const Vec3 pointA(0.3, 0.1, 0.2),
+        pointB(-0.2, 0.5, 0.4);  // two points fixed in the child frame
 
-    const double d0 = (joint.childPose(parent, 0.0).act(pointA) - joint.childPose(parent, 0.0).act(pointB)).norm();
+    const double d0 =
+        (joint.childPose(parent, 0.0).act(pointA) - joint.childPose(parent, 0.0).act(pointB))
+            .norm();
     for (double q : {0.5, 1.5, -2.0}) {
         const SE3d child = joint.childPose(parent, q);
         EXPECT_NEAR((child.act(pointA) - child.act(pointB)).norm(), d0, kTol);
@@ -113,15 +114,17 @@ TEST(RevoluteJointTest, PlanarDoublePendulumClosedForm) {
     // Three bodies: world -> link1 -> link2, hinges about z at the end of each link.
     // Tip of link 2 (at distance l2 along its x axis) has a known analytic position.
     const double l1 = 0.8, l2 = 0.5;
-    const RevoluteJoint<double> j1(Vec3(0, 0, 1), Vec3::Zero());                          // at the world origin
-    const RevoluteJoint<double> j2(Vec3(0, 0, 1), Vec3(l1, 0, 0), SE3d(SO3d(), Vec3(l1, 0, 0))); // at the end of link 1
+    const RevoluteJoint<double> j1(Vec3(0, 0, 1), Vec3::Zero());  // at the world origin
+    const RevoluteJoint<double> j2(Vec3(0, 0, 1), Vec3(l1, 0, 0),
+                                   SE3d(SO3d(), Vec3(l1, 0, 0)));  // at the end of link 1
 
     for (double q1 : {-0.9, 0.0, 0.6, 2.0}) {
         for (double q2 : {-1.5, 0.3, 1.1}) {
             const SE3d link1 = j1.childPose(SE3d(), q1);
             const SE3d link2 = j2.childPose(link1, q2);
             const Vec3 tip = link2.act(Vec3(l2, 0, 0));
-            const Vec3 expected(l1 * std::cos(q1) + l2 * std::cos(q1 + q2), l1 * std::sin(q1) + l2 * std::sin(q1 + q2), 0.0);
+            const Vec3 expected(l1 * std::cos(q1) + l2 * std::cos(q1 + q2),
+                                l1 * std::sin(q1) + l2 * std::sin(q1 + q2), 0.0);
             EXPECT_LT((tip - expected).norm(), kTol) << "q1=" << q1 << " q2=" << q2;
             // Orientation of link 2: pure rotation of q1+q2 about z.
             EXPECT_NEAR(link2.rotation().log().z(), q1 + q2, 1e-11);
@@ -136,7 +139,8 @@ TEST(RevoluteJointTest, JointTwistMatchesFiniteDifference) {
 
     for (double q : {-1.0, 0.0, 0.8}) {
         // Central difference of the body twist: log(T(q-h)^-1 T(q+h)) / 2h
-        const Vec6 fd = (joint.relativePose(q - h).inverse() * joint.relativePose(q + h)).log() / (2 * h);
+        const Vec6 fd =
+            (joint.relativePose(q - h).inverse() * joint.relativePose(q + h)).log() / (2 * h);
         EXPECT_LT((fd - joint.jointTwistInChild(q)).norm(), 1e-6) << "q = " << q;
     }
 }
@@ -147,7 +151,7 @@ TEST(RevoluteJointTest, ChildBodyTwistMatchesFiniteDifference) {
     const SE3d rest(SO3d(0.5, Vec3(0, 0, 1)), Vec3(1.0, 0.0, 0.0));
     const RevoluteJoint<double> joint(Vec3(0, 1, 1), Vec3(0.2, 0, 0.1), rest);
     Vec6 Vp;
-    Vp << 0.2, -0.1, 0.3, 0.5, 0.1, -0.2; // [angular; linear], parent frame
+    Vp << 0.2, -0.1, 0.3, 0.5, 0.1, -0.2;  // [angular; linear], parent frame
     const SE3d parent0 = samplePose();
     const double q0 = 0.4, qdot = 1.3, h = 1e-6;
 

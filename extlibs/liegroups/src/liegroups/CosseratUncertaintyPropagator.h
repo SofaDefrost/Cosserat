@@ -17,10 +17,11 @@
  ******************************************************************************/
 #pragma once
 
-#include <vector>
 #include <cmath>
-#include "SE3.h"
+#include <vector>
+
 #include "GaussianOnManifold.h"
+#include "SE3.h"
 
 namespace sofa::component::cosserat::liegroups {
 
@@ -76,23 +77,23 @@ namespace sofa::component::cosserat::liegroups {
  */
 template<typename _Scalar>
 class CosseratUncertaintyPropagator {
-public:
-    using Scalar    = _Scalar;
-    using SE3Type   = SE3<Scalar>;
+   public:
+    using Scalar = _Scalar;
+    using SE3Type = SE3<Scalar>;
     using GaussianSE3 = GaussianOnManifold<SE3Type>;
 
-    using Matrix6  = typename Types<Scalar>::Matrix6;
-    using Vector6  = typename Types<Scalar>::Vector6;
+    using Matrix6 = typename Types<Scalar>::Matrix6;
+    using Vector6 = typename Types<Scalar>::Vector6;
     using TangentVector = typename SE3Type::TangentVector;
-    using Vector3  = typename SE3Type::Vector3;
+    using Vector3 = typename SE3Type::Vector3;
 
     /**
      * @brief Data for one rod section (one integration step).
      */
     struct Section {
-        TangentVector strain    = TangentVector::Zero(); ///< Nominal strain ξ_k ∈ se(3)
-        Scalar        length    = Scalar(0);             ///< Arc-length L_k of this section
-        Matrix6       strain_cov = Matrix6::Zero();      ///< Strain noise covariance Σ_ξk
+        TangentVector strain = TangentVector::Zero();  ///< Nominal strain ξ_k ∈ se(3)
+        Scalar length = Scalar(0);                     ///< Arc-length L_k of this section
+        Matrix6 strain_cov = Matrix6::Zero();          ///< Strain noise covariance Σ_ξk
     };
 
     // ── Single-step propagation ───────────────────────────────────────────────
@@ -110,10 +111,8 @@ public:
      * @param section  Section geometry and strain noise.
      * @return         Gaussian pose distribution at the end of the section.
      */
-    [[nodiscard]] static GaussianSE3 propagateStep(
-        const GaussianSE3& prior,
-        const Section&     section)
-    {
+    [[nodiscard]] static GaussianSE3 propagateStep(const GaussianSE3 &prior,
+                                                   const Section &section) {
         // ── Mean propagation ─────────────────────────────────────────────────
         const SE3Type g = SE3Type::expCosserat(section.strain, section.length);
         const SE3Type new_mean = prior.getMean().compose(g);
@@ -121,7 +120,7 @@ public:
         // ── Covariance propagation ───────────────────────────────────────────
         // 1. Transport of existing pose uncertainty
         const Matrix6 Ad_g_inv = g.adjoint().inverse();
-        const typename GaussianSE3::CovarianceMatrix& Sigma_k = prior.getCovariance();
+        const typename GaussianSE3::CovarianceMatrix &Sigma_k = prior.getCovariance();
         const typename GaussianSE3::CovarianceMatrix transport =
             Ad_g_inv * Sigma_k * Ad_g_inv.transpose();
 
@@ -148,15 +147,12 @@ public:
      * @return          N+1 Gaussian distributions: [base, g1, g2, …, gN].
      */
     [[nodiscard]] static std::vector<GaussianSE3> propagateAlongRod(
-        const GaussianSE3&         base,
-        const std::vector<Section>& sections)
-    {
+        const GaussianSE3 &base, const std::vector<Section> &sections) {
         std::vector<GaussianSE3> result;
         result.reserve(sections.size() + 1);
         result.push_back(base);
 
-        for (const auto& sec : sections)
-            result.push_back(propagateStep(result.back(), sec));
+        for (const auto &sec : sections) result.push_back(propagateStep(result.back(), sec));
 
         return result;
     }
@@ -172,8 +168,7 @@ public:
      *
      * @param g  Gaussian SE(3) distribution at a section.
      */
-    [[nodiscard]] static Eigen::Matrix<Scalar, 3, 3>
-    translationCovariance(const GaussianSE3& g) {
+    [[nodiscard]] static Eigen::Matrix<Scalar, 3, 3> translationCovariance(const GaussianSE3 &g) {
         return g.getCovariance().template block<3, 3>(3, 3);
     }
 
@@ -185,8 +180,7 @@ public:
      *
      * @param g  Gaussian SE(3) distribution at a section.
      */
-    [[nodiscard]] static Eigen::Matrix<Scalar, 3, 3>
-    rotationCovariance(const GaussianSE3& g) {
+    [[nodiscard]] static Eigen::Matrix<Scalar, 3, 3> rotationCovariance(const GaussianSE3 &g) {
         return g.getCovariance().template block<3, 3>(0, 0);
     }
 
@@ -200,14 +194,12 @@ public:
      *
      * @param g  Gaussian SE(3) distribution at a section.
      */
-    [[nodiscard]] static Eigen::Matrix<Scalar, 3, 1>
-    tipConfidenceRadii(const GaussianSE3& g) {
-        Eigen::SelfAdjointEigenSolver<Eigen::Matrix<Scalar, 3, 3>> eig(
-            translationCovariance(g));
+    [[nodiscard]] static Eigen::Matrix<Scalar, 3, 1> tipConfidenceRadii(const GaussianSE3 &g) {
+        Eigen::SelfAdjointEigenSolver<Eigen::Matrix<Scalar, 3, 3>> eig(translationCovariance(g));
         return Scalar(3) * eig.eigenvalues().cwiseSqrt();
     }
 
-private:
+   private:
     /**
      * @brief Tangent-exponential map T(L, ξ): se(3) → se(3).
      *
@@ -225,35 +217,37 @@ private:
      * @param L      Arc-length of the section.
      * @param strain Strain vector ξ = [φ, ρ] (angular, linear).
      */
-    [[nodiscard]] static Matrix6 computeTangentExp(Scalar L, const TangentVector& strain) {
+    [[nodiscard]] static Matrix6 computeTangentExp(Scalar L, const TangentVector &strain) {
         const Vector3 phi = strain.template head<3>();
         const Scalar theta = phi.norm();
 
         // Build ad_ξ (small adjoint matrix of the strain)
         const Matrix6 ad_xi = computeSmallAdjoint(strain);
-        const Matrix6 I6    = Matrix6::Identity();
+        const Matrix6 I6 = Matrix6::Identity();
 
         if (theta <= std::numeric_limits<Scalar>::epsilon() * Scalar(100)) {
             // Small-angle approximation: T ≈ L·I + (L²/2)·ad_ξ
             return L * I6 + (L * L / Scalar(2)) * ad_xi;
         }
 
-        const Scalar Lt     = L * theta;
+        const Scalar Lt = L * theta;
         const Scalar cos_Lt = std::cos(Lt);
         const Scalar sin_Lt = std::sin(Lt);
-        const Scalar t2     = theta * theta;
-        const Scalar t3     = t2 * theta;
-        const Scalar t4     = t2 * t2;
-        const Scalar t5     = t4 * theta;
+        const Scalar t2 = theta * theta;
+        const Scalar t3 = t2 * theta;
+        const Scalar t4 = t2 * t2;
+        const Scalar t5 = t4 * theta;
 
-        const Scalar a1 = (Scalar(4) - Scalar(4)*cos_Lt - Lt*sin_Lt) / (Scalar(2)*t2);
-        const Scalar a2 = (Scalar(4)*Lt*theta + Lt*theta*cos_Lt - Scalar(5)*sin_Lt) / (Scalar(2)*t3);
-        const Scalar a3 = (Scalar(2) - Scalar(2)*cos_Lt - Lt*sin_Lt) / (Scalar(2)*t4);
-        const Scalar a4 = (Scalar(2)*Lt*theta + Lt*theta*cos_Lt - Scalar(3)*sin_Lt) / (Scalar(2)*t5);
+        const Scalar a1 = (Scalar(4) - Scalar(4) * cos_Lt - Lt * sin_Lt) / (Scalar(2) * t2);
+        const Scalar a2 =
+            (Scalar(4) * Lt * theta + Lt * theta * cos_Lt - Scalar(5) * sin_Lt) / (Scalar(2) * t3);
+        const Scalar a3 = (Scalar(2) - Scalar(2) * cos_Lt - Lt * sin_Lt) / (Scalar(2) * t4);
+        const Scalar a4 =
+            (Scalar(2) * Lt * theta + Lt * theta * cos_Lt - Scalar(3) * sin_Lt) / (Scalar(2) * t5);
 
         const Matrix6 ad2 = ad_xi * ad_xi;
-        const Matrix6 ad3 = ad2   * ad_xi;
-        const Matrix6 ad4 = ad3   * ad_xi;
+        const Matrix6 ad3 = ad2 * ad_xi;
+        const Matrix6 ad4 = ad3 * ad_xi;
 
         return L * I6 + a1 * ad_xi + a2 * ad2 + a3 * ad3 + a4 * ad4;
     }
@@ -264,7 +258,7 @@ private:
      * ad_ξ = [ φ×   0  ]  (6×6)
      *         [ ρ×   φ× ]
      */
-    [[nodiscard]] static Matrix6 computeSmallAdjoint(const TangentVector& xi) {
+    [[nodiscard]] static Matrix6 computeSmallAdjoint(const TangentVector &xi) {
         Matrix6 ad = Matrix6::Zero();
         const Vector3 phi = xi.template head<3>();
         const Vector3 rho = xi.template tail<3>();
@@ -272,17 +266,15 @@ private:
         const Eigen::Matrix<Scalar, 3, 3> phi_x = skew(phi);
         const Eigen::Matrix<Scalar, 3, 3> rho_x = skew(rho);
 
-        ad.template block<3,3>(0,0) = phi_x;
-        ad.template block<3,3>(3,3) = phi_x;
-        ad.template block<3,3>(3,0) = rho_x;
+        ad.template block<3, 3>(0, 0) = phi_x;
+        ad.template block<3, 3>(3, 3) = phi_x;
+        ad.template block<3, 3>(3, 0) = rho_x;
         return ad;
     }
 
-    static Eigen::Matrix<Scalar,3,3> skew(const Vector3& v) {
-        Eigen::Matrix<Scalar,3,3> S;
-        S <<  Scalar(0), -v[2],  v[1],
-               v[2],  Scalar(0), -v[0],
-              -v[1],   v[0],  Scalar(0);
+    static Eigen::Matrix<Scalar, 3, 3> skew(const Vector3 &v) {
+        Eigen::Matrix<Scalar, 3, 3> S;
+        S << Scalar(0), -v[2], v[1], v[2], Scalar(0), -v[0], -v[1], v[0], Scalar(0);
         return S;
     }
 };
@@ -292,4 +284,4 @@ private:
 using CosseratUncertaintyPropagator_d = CosseratUncertaintyPropagator<double>;
 using CosseratUncertaintyPropagator_f = CosseratUncertaintyPropagator<float>;
 
-} // namespace sofa::component::cosserat::liegroups
+}  // namespace sofa::component::cosserat::liegroups

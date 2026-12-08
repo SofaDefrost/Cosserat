@@ -19,16 +19,16 @@
 /**
  * @file autodiff_forward_mode.cpp
  * @brief Example demonstrating forward mode automatic differentiation with SO3
- * 
+ *
  * This example shows how to:
  * - Use autodiff::dual for forward mode differentiation
  * - Compute derivatives of rotation operations
  * - Compare with analytical jacobians
- * 
+ *
  * Forward mode is efficient when you have:
  * - Few inputs (e.g., 3 parameters)
  * - Many outputs (e.g., 100 values)
- * 
+ *
  * Compile with:
  *   cmake -DCOSSERAT_BUILD_EXAMPLES=ON -DCOSSERAT_WITH_AUTODIFF=ON ..
  *   make
@@ -36,11 +36,12 @@
 
 #ifdef COSSERAT_WITH_AUTODIFF
 
-#include <iostream>
-#include <iomanip>
 #include <autodiff/forward/dual.hpp>
-#include "../src/liegroups/SO3.h"
+#include <iomanip>
+#include <iostream>
+
 #include "../src/liegroups/AutodiffSupport.h"
+#include "../src/liegroups/SO3.h"
 
 using namespace autodiff;
 using namespace sofa::component::cosserat::liegroups;
@@ -51,11 +52,11 @@ using namespace sofa::component::cosserat::liegroups;
 
 /**
  * @brief Computes the angle of rotation from an axis-angle vector
- * 
+ *
  * For omega in R^3, this returns ||omega|| (the rotation angle).
  * The gradient is: d(||omega||)/d(omega) = omega / ||omega||
  */
-dual rotationAngle(const Eigen::Matrix<dual, 3, 1>& omega) {
+dual rotationAngle(const Eigen::Matrix<dual, 3, 1> &omega) {
     using SO3dual = SO3<dual>;
     SO3dual R = SO3dual::exp(omega);
     return R.log().norm();  // Returns angle
@@ -87,7 +88,8 @@ void example1RotationAngle() {
 
     std::cout << "Analytical gradient:   [" << gradient_analytical.transpose() << "]\n";
     std::cout << "Autodiff gradient:     [" << gradient_autodiff.transpose() << "]\n";
-    std::cout << "Error:                 " << (gradient_analytical - gradient_autodiff).norm() << "\n";
+    std::cout << "Error:                 " << (gradient_analytical - gradient_autodiff).norm()
+              << "\n";
 
     std::cout << "\n✓ Forward mode correctly computed gradient of rotation angle!\n";
 }
@@ -99,7 +101,7 @@ void example1RotationAngle() {
 /**
  * @brief Returns a specific entry of the rotation matrix
  */
-dual rotationMatrixEntry(const Eigen::Matrix<dual, 3, 1>& omega, int row, int col) {
+dual rotationMatrixEntry(const Eigen::Matrix<dual, 3, 1> &omega, int row, int col) {
     using SO3dual = SO3<dual>;
     SO3dual R = SO3dual::exp(omega);
     return R.matrix()(row, col);
@@ -115,12 +117,11 @@ void example2MatrixEntry() {
 
     // Compute R(0,0) and its gradient
     dual R00 = rotationMatrixEntry(omega, 0, 0);
-    
+
     Eigen::Vector3d gradient;
     for (int i = 0; i < 3; i++) {
-        gradient[i] = derivative([](const auto& w) { 
-            return rotationMatrixEntry(w, 0, 0); 
-        }, wrt(omega[i]), at(omega));
+        gradient[i] = derivative([](const auto &w) { return rotationMatrixEntry(w, 0, 0); },
+                                 wrt(omega[i]), at(omega));
     }
 
     // Also compute the full rotation matrix
@@ -142,7 +143,7 @@ void example2MatrixEntry() {
 
 /**
  * @brief Compute all 9 rotation matrix entries and their gradients
- * 
+ *
  * This demonstrates forward mode's strength: computing many outputs
  * from few inputs is efficient (3 forward passes for 9 outputs).
  */
@@ -161,19 +162,16 @@ void example3MultipleOutputs() {
     for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 3; col++) {
             Eigen::Vector3d gradient;
-            
+
             // One forward pass per omega component
             for (int k = 0; k < 3; k++) {
                 gradient[k] = derivative(
-                    [row, col](const auto& w) { return rotationMatrixEntry(w, row, col); },
-                    wrt(omega[k]), 
-                    at(omega)
-                );
+                    [row, col](const auto &w) { return rotationMatrixEntry(w, row, col); },
+                    wrt(omega[k]), at(omega));
             }
 
-            std::cout << "∂R(" << row << "," << col << ")/∂omega = ["
-                      << std::setw(8) << std::setprecision(4) << gradient.transpose() 
-                      << " ]\n";
+            std::cout << "∂R(" << row << "," << col << ")/∂omega = [" << std::setw(8)
+                      << std::setprecision(4) << gradient.transpose() << " ]\n";
         }
     }
 
@@ -205,13 +203,11 @@ void example4Comparison() {
     for (int out = 0; out < 3; out++) {
         for (int in = 0; in < 3; in++) {
             J_autodiff(out, in) = derivative(
-                [out](const auto& w) { 
+                [out](const auto &w) {
                     SO3dual R = SO3dual::exp(w);
                     return R.log()[out];
                 },
-                wrt(omega[in]),
-                at(omega)
-            );
+                wrt(omega[in]), at(omega));
         }
     }
 
@@ -254,7 +250,7 @@ int main() {
         std::cout << "All examples completed successfully!\n";
         std::cout << std::string(70, '=') << "\n\n";
 
-    } catch (const std::exception& e) {
+    } catch (const std::exception &e) {
         std::cerr << "\n❌ Error: " << e.what() << "\n";
         return 1;
     }
@@ -271,4 +267,4 @@ int main() {
     return 1;
 }
 
-#endif // COSSERAT_WITH_AUTODIFF
+#endif  // COSSERAT_WITH_AUTODIFF

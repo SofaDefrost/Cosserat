@@ -24,14 +24,18 @@ Vec3 randomRotationVector(std::mt19937_64 &rng, double angle) {
 
 const double kAngles[] = {1e-9, 1e-6, 1e-3, 0.1, 1.0, 2.0, 3.0};
 
-} // namespace
+}  // namespace
 
 TEST(SO3Jacobians, RightAndLeftAreInverseOfTheirInverse) {
     std::mt19937_64 rng(1);
     for (double angle : kAngles) {
         const Vec3 w = randomRotationVector(rng, angle);
-        EXPECT_LT((Rot::rightJacobian(w) * Rot::rightJacobianInverse(w) - Mat3::Identity()).norm(), 1e-12) << angle;
-        EXPECT_LT((Rot::leftJacobian(w) * Rot::leftJacobianInverse(w) - Mat3::Identity()).norm(), 1e-12) << angle;
+        EXPECT_LT((Rot::rightJacobian(w) * Rot::rightJacobianInverse(w) - Mat3::Identity()).norm(),
+                  1e-12)
+            << angle;
+        EXPECT_LT((Rot::leftJacobian(w) * Rot::leftJacobianInverse(w) - Mat3::Identity()).norm(),
+                  1e-12)
+            << angle;
         EXPECT_LT((Rot::leftJacobian(w) - Rot::rightJacobian(-w)).norm(), 1e-15) << angle;
     }
 }
@@ -83,9 +87,11 @@ TEST(SO3Jacobians, BchThirdOrderErrorIsFourthOrder) {
             const Vec3 exact = (Rot::exp(v) * Rot::exp(w)).log();
             worst = std::max(worst, (Rot::BCH(v, w, 3) - exact).norm());
             // The third-order term must improve on the second order one.
-            EXPECT_LT((Rot::BCH(v, w, 3) - exact).norm(), (Rot::BCH(v, w, 2) - exact).norm() + 1e-15);
+            EXPECT_LT((Rot::BCH(v, w, 3) - exact).norm(),
+                      (Rot::BCH(v, w, 2) - exact).norm() + 1e-15);
         }
-        if (previous > 0.0) EXPECT_GT(previous / worst, 10.0) << "error should drop ~16x when halving the angles";
+        if (previous > 0.0)
+            EXPECT_GT(previous / worst, 10.0) << "error should drop ~16x when halving the angles";
         previous = worst;
     }
 }
@@ -93,7 +99,8 @@ TEST(SO3Jacobians, BchThirdOrderErrorIsFourthOrder) {
 TEST(SO3Jacobians, DistanceAndInterpolateAreGeodesic) {
     std::mt19937_64 rng(5);
     for (int i = 0; i < 100; ++i) {
-        const Rot a = Rot::exp(randomRotationVector(rng, 1.5)), b = Rot::exp(randomRotationVector(rng, 1.2));
+        const Rot a = Rot::exp(randomRotationVector(rng, 1.5)),
+                  b = Rot::exp(randomRotationVector(rng, 1.2));
         const double t = 0.37, d = a.distance(b);
         EXPECT_NEAR(d, (a.inverse() * b).log().norm(), 1e-12);
         const Rot m = a.interpolate(b, t);

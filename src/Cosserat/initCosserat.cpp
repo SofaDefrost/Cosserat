@@ -64,7 +64,7 @@ extern void registerRigidDistanceMapping(sofa::core::ObjectFactory *factory);
 
 namespace controller {
 extern void registerCosseratILQRController(sofa::core::ObjectFactory *factory);
-} // namespace controller
+}  // namespace controller
 
 extern "C" {
 SOFA_COSSERAT_API void initExternalModule();

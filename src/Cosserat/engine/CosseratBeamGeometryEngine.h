@@ -41,7 +41,8 @@ class CosseratBeamGeometryEngine {
      *
      * @param totalLength Total length of the beam.
      * @param nbSections Number of sections (segments).
-     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each segment.
+     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each
+     * segment.
      * @param nodes Output vector of node positions.
      * @param frames Output vector of node orientations (SO3).
      * @param edges Output vector of edges (connectivity).
@@ -56,7 +57,8 @@ class CosseratBeamGeometryEngine {
      *
      * @param totalLength Total length of the beam.
      * @param nbSections Number of sections (segments).
-     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each segment.
+     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each
+     * segment.
      * @param nodes Output vector of node positions (size N+1).
      * @param frames Output vector of segment orientations (size N).
      * @param edges Output vector of edges (connectivity).

@@ -28,37 +28,36 @@
 #include <sofa/core/behavior/MechanicalState.h>
 #include <sofa/helper/vector.h>
 
-namespace sofa::component::container
-{
+namespace sofa::component::container {
 
-    using namespace core::behavior;
-    using namespace core::objectmodel;
-    using namespace sofa::defaulttype;
-    using namespace sofa::core::topology;
-    using sofa::type::Vec3;
+using namespace core::behavior;
+using namespace core::objectmodel;
+using namespace sofa::defaulttype;
+using namespace sofa::core::topology;
+using sofa::type::Vec3;
 
-    template <class DataTypes>
-    class TemperatureState : public sofa::component::container::MechanicalObject<DataTypes>
-    {
-    public:
-        SOFA_CLASS(SOFA_TEMPLATE(TemperatureState, DataTypes), SOFA_TEMPLATE(sofa::core::behavior::MechanicalState, DataTypes));
+template<class DataTypes>
+class TemperatureState : public sofa::component::container::MechanicalObject<DataTypes> {
+   public:
+    SOFA_CLASS(SOFA_TEMPLATE(TemperatureState, DataTypes),
+               SOFA_TEMPLATE(sofa::core::behavior::MechanicalState, DataTypes));
 
-        typedef sofa::core::behavior::MechanicalState<DataTypes> Inherited;
-        typedef typename DataTypes::VecCoord VecCoord;
-        typedef typename DataTypes::VecDeriv VecDeriv;
-        typedef typename DataTypes::Coord Coord;
-        typedef typename DataTypes::Deriv Deriv;
-        typedef typename Coord::value_type Real;
+    typedef sofa::core::behavior::MechanicalState<DataTypes> Inherited;
+    typedef typename DataTypes::VecCoord VecCoord;
+    typedef typename DataTypes::VecDeriv VecDeriv;
+    typedef typename DataTypes::Coord Coord;
+    typedef typename DataTypes::Deriv Deriv;
+    typedef typename Coord::value_type Real;
 
-        /// assumes the mechanical object type (3D)
-        typedef Vec<3, Real> Vec3;
-        typedef StdVectorTypes<Vec3, Vec3, Real> MechanicalTypes;
+    /// assumes the mechanical object type (3D)
+    typedef Vec<3, Real> Vec3;
+    typedef StdVectorTypes<Vec3, Vec3, Real> MechanicalTypes;
 
-        TemperatureState();
+    TemperatureState();
 
-        /// compute the bounding box of the current state
-        Data<bool> computeBoundingBox;
-        void computeBBox(const core::ExecParams *params);
-    };
+    /// compute the bounding box of the current state
+    Data<bool> computeBoundingBox;
+    void computeBBox(const core::ExecParams *params);
+};
 
-} // namespace container
+}  // namespace sofa::component::container

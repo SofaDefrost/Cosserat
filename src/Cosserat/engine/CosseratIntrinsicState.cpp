@@ -28,9 +28,8 @@ CosseratIntrinsicState::CosseratIntrinsicState()
       d_angularAccelerations(initData(&d_angularAccelerations, "angularAccelerations",
                                       "Angular accelerations of segments in tangent space")) {}
 
-sofa::type::vector<CosseratIntrinsicState::SO3>
-CosseratIntrinsicState::getOrientations() const {
-    const auto& omegas = d_orientations.getValue();
+sofa::type::vector<CosseratIntrinsicState::SO3> CosseratIntrinsicState::getOrientations() const {
+    const auto &omegas = d_orientations.getValue();
     sofa::type::vector<SO3> Rs(omegas.size());
     for (size_t i = 0; i < omegas.size(); ++i)
         Rs[i] = SO3::exp(SO3::TangentVector(omegas[i].x(), omegas[i].y(), omegas[i].z()));
@@ -40,21 +39,23 @@ CosseratIntrinsicState::getOrientations() const {
 void CosseratIntrinsicState::init() {
     BaseObject::init();
 
-    const auto& pos    = d_positions.getValue();
-    const auto& omegas = d_orientations.getValue();
-    size_t nbSections  = omegas.size();
+    const auto &pos = d_positions.getValue();
+    const auto &omegas = d_orientations.getValue();
+    size_t nbSections = omegas.size();
 
     rest_lengths.clear();
     rest_lengths.reserve(nbSections);
 
     dmsg_info() << "┌─ CosseratIntrinsicState INIT ──────────────────────────────";
-    dmsg_info() << "│  d_positions.size()    = " << pos.size()    << "  (expected N+1=" << nbSections+1 << ")";
-    dmsg_info() << "│  d_orientations.size() = " << omegas.size() << "  (expected N="   << nbSections   << ")";
+    dmsg_info() << "│  d_positions.size()    = " << pos.size()
+                << "  (expected N+1=" << nbSections + 1 << ")";
+    dmsg_info() << "│  d_orientations.size() = " << omegas.size() << "  (expected N=" << nbSections
+                << ")";
 
     bool length_ok = true;
     for (size_t i = 0; i < nbSections; ++i) {
         if (i + 1 < pos.size()) {
-            double L = (pos[i+1] - pos[i]).norm();
+            double L = (pos[i + 1] - pos[i]).norm();
             rest_lengths.push_back(L);
             if (L < 1e-12) {
                 msg_warning() << "│  ⚠  rest_lengths[" << i << "] = " << L
@@ -62,7 +63,8 @@ void CosseratIntrinsicState::init() {
                 length_ok = false;
             }
         } else {
-            msg_warning() << "│  ⚠  Node index " << i+1 << " out of bounds — defaulting rest_length=1.0";
+            msg_warning() << "│  ⚠  Node index " << i + 1
+                          << " out of bounds — defaulting rest_length=1.0";
             rest_lengths.push_back(1.0);
             length_ok = false;
         }
@@ -70,25 +72,26 @@ void CosseratIntrinsicState::init() {
 
     // Print rest lengths summary
     double h_min = 1e30, h_max = 0.0, h_sum = 0.0;
-    for (double h : rest_lengths) { h_min = std::min(h_min, h); h_max = std::max(h_max, h); h_sum += h; }
-    dmsg_info() << "│  rest_lengths : min=" << h_min << "  max=" << h_max
-               << "  total=" << h_sum << " m"
-               << (length_ok ? "" : "  ← WARNINGS above");
+    for (double h : rest_lengths) {
+        h_min = std::min(h_min, h);
+        h_max = std::max(h_max, h);
+        h_sum += h;
+    }
+    dmsg_info() << "│  rest_lengths : min=" << h_min << "  max=" << h_max << "  total=" << h_sum
+                << " m" << (length_ok ? "" : "  ← WARNINGS above");
 
     // Print initial node positions
     dmsg_info() << "│  Initial node positions (world frame):";
     for (size_t i = 0; i < pos.size(); ++i)
-        dmsg_info() << "│    x[" << i << "] = ("
-                   << std::fixed << std::setprecision(5)
-                   << pos[i].x() << ", " << pos[i].y() << ", " << pos[i].z() << ")";
+        dmsg_info() << "│    x[" << i << "] = (" << std::fixed << std::setprecision(5) << pos[i].x()
+                    << ", " << pos[i].y() << ", " << pos[i].z() << ")";
 
     // Print initial orientations (rotation vectors)
     dmsg_info() << "│  Initial orientations ω = log(R)  [identity = (0,0,0)]:";
     double max_omega0 = 0.0;
     for (size_t i = 0; i < omegas.size(); ++i) {
-        dmsg_info() << "│    ω[" << i << "] = ("
-                   << omegas[i].x() << ", " << omegas[i].y() << ", " << omegas[i].z()
-                   << ")  |ω|=" << omegas[i].norm();
+        dmsg_info() << "│    ω[" << i << "] = (" << omegas[i].x() << ", " << omegas[i].y() << ", "
+                    << omegas[i].z() << ")  |ω|=" << omegas[i].norm();
         max_omega0 = std::max(max_omega0, omegas[i].norm());
     }
     if (max_omega0 < 1e-10) {
@@ -118,17 +121,17 @@ void CosseratIntrinsicState::updateStrainsCache() {
 
     ++cache_update_count_;
     // Diagnostics only with printLog=true: the first 3 cache updates, then every 500
-    const bool printCache = f_printLog.getValue() && ((cache_update_count_ <= 3) || (cache_update_count_ % 500 == 0));
+    const bool printCache =
+        f_printLog.getValue() && ((cache_update_count_ <= 3) || (cache_update_count_ % 500 == 0));
     if (printCache) {
         dmsg_info() << "[updateStrainsCache] #" << cache_update_count_
-                   << "  pos_changed=" << pos_changed
-                   << "  ori_changed=" << ori_changed
-                   << "  pos_counter=" << last_positions_counter
-                   << "  ori_counter=" << last_orientations_counter;
+                    << "  pos_changed=" << pos_changed << "  ori_changed=" << ori_changed
+                    << "  pos_counter=" << last_positions_counter
+                    << "  ori_counter=" << last_orientations_counter;
     }
 
-    const auto& pos    = d_positions.getValue();
-    const auto& omegas = d_orientations.getValue();
+    const auto &pos = d_positions.getValue();
+    const auto &omegas = d_orientations.getValue();
     size_t N = omegas.size();
 
     // Convert stored rotation vectors → SO3 once for this cache update
@@ -142,7 +145,9 @@ void CosseratIntrinsicState::updateStrainsCache() {
         if (i < rest_lengths.size() && rest_lengths[i] > 1e-12) {
             Vec3d dx = pos[i + 1] - pos[i];
             SO3::Vector local_dx = R[i].inverse().act(SO3::Vector(dx.x(), dx.y(), dx.z()));
-            cached_linear_strains[i] = Vec3d(local_dx.x(), local_dx.y(), local_dx.z()) / rest_lengths[i] - Vec3d(1.0, 0.0, 0.0);
+            cached_linear_strains[i] =
+                Vec3d(local_dx.x(), local_dx.y(), local_dx.z()) / rest_lengths[i] -
+                Vec3d(1.0, 0.0, 0.0);
             max_gamma = std::max(max_gamma, cached_linear_strains[i].norm());
         }
     }
@@ -164,8 +169,8 @@ void CosseratIntrinsicState::updateStrainsCache() {
 
     if (printCache) {
         dmsg_info() << "[updateStrainsCache] max|Gamma|=" << std::scientific << std::setprecision(3)
-                   << max_gamma << "  max|Omega|=" << max_omega_strain
-                   << "  [both should be 0 at rest]";
+                    << max_gamma << "  max|Omega|=" << max_omega_strain
+                    << "  [both should be 0 at rest]";
         if (max_gamma > 0.5)
             msg_warning() << "[updateStrainsCache] ⚠  max|Gamma|=" << max_gamma
                           << " > 0.5 — large linear strain, possible instability";
@@ -194,7 +199,8 @@ sofa::type::Vec3d CosseratIntrinsicState::getAngularStrain(size_t i) {
 // ─────────────────────────────────────────────────────────────────────────────
 // J_r⁻¹(ω) — right Lie Jacobian inverse of SO(3)
 //
-// NOTE — `liegroups::SO3::computeRightJacobianInverse(ω)` (= `SO3::exp(ω).dlog()`) fournit désormais
+// NOTE — `liegroups::SO3::computeRightJacobianInverse(ω)` (= `SO3::exp(ω).dlog()`) fournit
+// désormais
 //   la même matrice, compilée et testée contre une référence long double (SO3.inl est inclus par
 //   SO3.h). Cette fonction reste en `sofa::type::Mat3x3d` pour éviter les conversions Eigen ↔ SOFA
 //   dans la boucle de force (chemin chaud) ; elle pourrait y déléguer.
@@ -204,21 +210,27 @@ sofa::type::Vec3d CosseratIntrinsicState::getAngularStrain(size_t i) {
 //   c(θ) = 1/θ² − (1+cos θ)/(2θ sin θ)
 //   c(θ) → 1/12 quand θ → 0 (Taylor à l'ordre 3 inclus : c ≈ 1/12 + θ²/720)
 // ─────────────────────────────────────────────────────────────────────────────
-sofa::type::Mat3x3d CosseratIntrinsicState::getInverseLieJacobian(const sofa::type::Vec3d& omega) {
+sofa::type::Mat3x3d CosseratIntrinsicState::getInverseLieJacobian(const sofa::type::Vec3d &omega) {
     double theta2 = omega.norm2();
     sofa::type::Mat3x3d I;
     I.identity();
 
     sofa::type::Mat3x3d W;
-    W[0][0] = 0.0;        W[0][1] = -omega.z(); W[0][2] = omega.y();
-    W[1][0] = omega.z();  W[1][1] = 0.0;        W[1][2] = -omega.x();
-    W[2][0] = -omega.y(); W[2][1] = omega.x();  W[2][2] = 0.0;
+    W[0][0] = 0.0;
+    W[0][1] = -omega.z();
+    W[0][2] = omega.y();
+    W[1][0] = omega.z();
+    W[1][1] = 0.0;
+    W[1][2] = -omega.x();
+    W[2][0] = -omega.y();
+    W[2][1] = omega.x();
+    W[2][2] = 0.0;
 
     sofa::type::Mat3x3d W2 = W * W;
 
     if (theta2 < 1e-8) {
         // 3rd-order Taylor expansion : c(θ) ≈ 1/12 + θ²/720
-        const double c = 1.0/12.0 + theta2 / 720.0;
+        const double c = 1.0 / 12.0 + theta2 / 720.0;
         return I + W * 0.5 + W2 * c;
     }
 

@@ -13,9 +13,7 @@
  ******************************************************************************/
 
 #include <Cosserat/forcefield/standard/BeamHookeLawForceField.h>
-
 #include <gtest/gtest.h>
-
 #include <sofa/core/MechanicalParams.h>
 #include <sofa/core/behavior/BaseMatrixLinearSystem.h>
 #include <sofa/core/behavior/DefaultMultiMatrixAccessor.h>
@@ -36,8 +34,7 @@
 #include <string>
 #include <vector>
 
-namespace
-{
+namespace {
 
 using sofa::core::MatricesFactors;
 using sofa::core::MechanicalParams;
@@ -50,18 +47,15 @@ constexpr double DT = 0.01;
 constexpr double RAYLEIGH = 0.1;
 constexpr double TOTAL_MASS = 0.003;
 
-// Factors of the velocity-based implicit Euler scheme (impulseBased = false, no damping on the scheme itself).
+// Factors of the velocity-based implicit Euler scheme (impulseBased = false, no damping on the
+// scheme itself).
 constexpr double M_FACTOR = 1.0 / DT;
 constexpr double B_FACTOR = -1.0;
 constexpr double K_FACTOR = -DT;
 
-Dense zeros(const std::size_t n)
-{
-    return Dense(n, std::vector<double>(n, 0.0));
-}
+Dense zeros(const std::size_t n) { return Dense(n, std::vector<double>(n, 0.0)); }
 
-double maxAbsDifference(const Dense &a, const Dense &b)
-{
+double maxAbsDifference(const Dense &a, const Dense &b) {
     double result = 0.0;
     for (std::size_t i = 0; i < a.size(); ++i)
         for (std::size_t j = 0; j < a.size(); ++j)
@@ -69,47 +63,37 @@ double maxAbsDifference(const Dense &a, const Dense &b)
     return result;
 }
 
-double maxAbs(const Dense &a)
-{
-    return maxAbsDifference(a, zeros(a.size()));
-}
+double maxAbs(const Dense &a) { return maxAbsDifference(a, zeros(a.size())); }
 
-double minDiagonal(const Dense &a)
-{
+double minDiagonal(const Dense &a) {
     double result = a[0][0];
-    for (std::size_t i = 1; i < a.size(); ++i)
-        result = std::min(result, a[i][i]);
+    for (std::size_t i = 1; i < a.size(); ++i) result = std::min(result, a[i][i]);
     return result;
 }
 
-std::string repeat(const std::string &value, const unsigned int count)
-{
+std::string repeat(const std::string &value, const unsigned int count) {
     std::string result;
-    for (unsigned int i = 0; i < count; ++i)
-        result += value + " ";
+    for (unsigned int i = 0; i < count; ++i) result += value + " ";
     return result;
 }
 
-class BeamHookeLawForceFieldRayleighTest : public sofa::testing::BaseTest
-{
-public:
+class BeamHookeLawForceFieldRayleighTest : public sofa::testing::BaseTest {
+   public:
     sofa::simulation::Node::SPtr root;
     sofa::simulation::Node::SPtr beam;
 
     void doTearDown() override { reset(); }
 
-    void reset()
-    {
-        if (root)
-            sofa::simulation::node::unload(root);
+    void reset() {
+        if (root) sofa::simulation::node::unload(root);
         root.reset();
         beam.reset();
     }
 
     /// One strain state of SECTIONS sections, off its rest strain, with a damped Hooke law.
     /// linearSolver is "" (no solver, no mass), "SparseLDLSolver" or "CGLinearSolver".
-    void createScene(const std::string &templateName, const double rayleigh, const std::string &linearSolver = "")
-    {
+    void createScene(const std::string &templateName, const double rayleigh,
+                     const std::string &linearSolver = "") {
         using namespace sofa::simpleapi;
         reset();
         const unsigned int dofsPerSection = templateName == "Vec3d" ? 3 : 6;
@@ -118,22 +102,23 @@ public:
         root->setDt(DT);
         root->setGravity({0, 0, 0});
         for (const auto *plugin :
-             {"Sofa.Component.AnimationLoop", "Sofa.Component.StateContainer", "Sofa.Component.Mass",
-              "Sofa.Component.IntegrationScheme.Backward", "Sofa.Component.LinearSolver.Direct",
-              "Sofa.Component.LinearSolver.Iterative", "Cosserat"})
+             {"Sofa.Component.AnimationLoop", "Sofa.Component.StateContainer",
+              "Sofa.Component.Mass", "Sofa.Component.IntegrationScheme.Backward",
+              "Sofa.Component.LinearSolver.Direct", "Sofa.Component.LinearSolver.Iterative",
+              "Cosserat"})
             importPlugin(plugin);
         createObject(root, "DefaultAnimationLoop");
 
         beam = createChild(root, "beam");
-        if (!linearSolver.empty())
-        {
+        if (!linearSolver.empty()) {
             createObject(beam, "EulerImplicitIntegrationScheme",
                          {{"rayleighStiffness", "0"}, {"rayleighMass", "0"}});
             if (linearSolver == "SparseLDLSolver")
                 createObject(beam, linearSolver, {{"template", "CompressedRowSparseMatrixd"}});
             else
-                createObject(beam, linearSolver,
-                             {{"iterations", "1000"}, {"tolerance", "1e-30"}, {"threshold", "1e-30"}});
+                createObject(
+                    beam, linearSolver,
+                    {{"iterations", "1000"}, {"tolerance", "1e-30"}, {"threshold", "1e-30"}});
         }
 
         std::string position;
@@ -158,18 +143,17 @@ public:
         sofa::simulation::node::initRoot(root.get());
     }
 
-    static MechanicalParams makeParams(const double m, const double b, const double k)
-    {
+    static MechanicalParams makeParams(const double m, const double b, const double k) {
         MechanicalParams params(*sofa::core::mechanicalparams::defaultInstance());
         params.setMFactor(m).setBFactor(b).setKFactor(k);
         return params;
     }
 
     /// Matrix of the force field alone, column by column from addDForce.
-    template <class DataTypes>
-    Dense matrixFreeForceField(const MechanicalParams &params)
-    {
-        auto *forceField = beam->get<sofa::component::forcefield::BeamHookeLawForceField<DataTypes>>();
+    template<class DataTypes>
+    Dense matrixFreeForceField(const MechanicalParams &params) {
+        auto *forceField =
+            beam->get<sofa::component::forcefield::BeamHookeLawForceField<DataTypes>>();
         EXPECT_NE(forceField, nullptr);
         const std::size_t size = DataTypes::Deriv::total_size;
         const std::size_t n = SECTIONS * size;
@@ -184,8 +168,7 @@ public:
         forceField->addForce(&params, dataF, dataX, dataV);
 
         Dense result = zeros(n);
-        for (std::size_t j = 0; j < n; ++j)
-        {
+        for (std::size_t j = 0; j < n; ++j) {
             typename DataTypes::VecDeriv dx(SECTIONS);
             dx[j / size][j % size] = 1.0;
             sofa::Data<typename DataTypes::VecDeriv> dataDx, dataDf;
@@ -199,10 +182,10 @@ public:
     }
 
     /// Matrix of the force field alone, assembled by addMBKToMatrix -> addKToMatrix.
-    template <class DataTypes>
-    Dense assembledForceField(const MechanicalParams &params)
-    {
-        auto *forceField = beam->get<sofa::component::forcefield::BeamHookeLawForceField<DataTypes>>();
+    template<class DataTypes>
+    Dense assembledForceField(const MechanicalParams &params) {
+        auto *forceField =
+            beam->get<sofa::component::forcefield::BeamHookeLawForceField<DataTypes>>();
         auto *state = beam->get<sofa::core::behavior::MechanicalState<DataTypes>>();
         const std::size_t n = SECTIONS * DataTypes::Deriv::total_size;
 
@@ -211,103 +194,95 @@ public:
         sofa::core::behavior::DefaultMultiMatrixAccessor accessor;
         accessor.addMechanicalState(state);
         accessor.setGlobalMatrix(&matrix);
-        static_cast<sofa::core::behavior::BaseForceField *>(forceField)->addMBKToMatrix(&params, &accessor);
+        static_cast<sofa::core::behavior::BaseForceField *>(forceField)
+            ->addMBKToMatrix(&params, &accessor);
         return toDense(matrix, n);
     }
 
-    static Dense toDense(const sofa::linearalgebra::BaseMatrix &matrix, const std::size_t n)
-    {
+    static Dense toDense(const sofa::linearalgebra::BaseMatrix &matrix, const std::size_t n) {
         Dense result = zeros(n);
         for (std::size_t i = 0; i < n; ++i)
-            for (std::size_t j = 0; j < n; ++j)
-                result[i][j] = matrix.element(i, j);
+            for (std::size_t j = 0; j < n; ++j) result[i][j] = matrix.element(i, j);
         return result;
     }
 
-    /// Whole system matrix (mass + force field), column by column from the matrix-free operator used by CG.
-    Dense matrixFreeSystem()
-    {
+    /// Whole system matrix (mass + force field), column by column from the matrix-free operator
+    /// used by CG.
+    Dense matrixFreeSystem() {
         auto *state = beam->get<sofa::core::behavior::MechanicalState<Vec6Types>>();
         const std::size_t n = SECTIONS * 6;
         Dense result = zeros(n);
         const MechanicalParams params = makeParams(M_FACTOR, B_FACTOR, K_FACTOR);
         sofa::simulation::common::MechanicalOperations mop(&params, root.get());
-        for (std::size_t j = 0; j < n; ++j)
-        {
+        for (std::size_t j = 0; j < n; ++j) {
             // addMBKdx only resets the mapped states: df has to be cleared here
             Vec6Types::VecDeriv unit(SECTIONS);
             unit[j / 6][j % 6] = 1.0;
             state->write(sofa::core::vec_id::write_access::dx)->setValue(unit);
-            state->write(sofa::core::vec_id::write_access::dforce)->setValue(Vec6Types::VecDeriv(SECTIONS));
+            state->write(sofa::core::vec_id::write_access::dforce)
+                ->setValue(Vec6Types::VecDeriv(SECTIONS));
             mop.addMBKdx(sofa::core::vec_id::write_access::dforce, MatricesFactors::M(M_FACTOR),
                          MatricesFactors::B(B_FACTOR), MatricesFactors::K(K_FACTOR), true, true);
             const auto &df = state->read(sofa::core::vec_id::read_access::dforce)->getValue();
-            for (std::size_t i = 0; i < n; ++i)
-                result[i][j] = df[i / 6][i % 6];
+            for (std::size_t i = 0; i < n; ++i) result[i][j] = df[i / 6][i % 6];
         }
         return result;
     }
 
-    static void report(const std::string &title, const Dense &assembled, const Dense &reference)
-    {
+    static void report(const std::string &title, const Dense &assembled, const Dense &reference) {
         std::cout << std::setprecision(8) << "--- " << title << "\n"
                   << "    index   assembled        matrix-free (addDForce)\n";
         for (std::size_t i = 0; i < 6 && i < assembled.size(); ++i)
-            std::cout << "    " << i << "       " << std::setw(15) << assembled[i][i] << "  " << std::setw(15)
-                      << reference[i][i] << "\n";
-        std::cout << "    max |assembled - matrix-free| = " << maxAbsDifference(assembled, reference)
-                  << "   min diagonal: assembled " << minDiagonal(assembled) << ", matrix-free "
-                  << minDiagonal(reference) << std::endl;
+            std::cout << "    " << i << "       " << std::setw(15) << assembled[i][i] << "  "
+                      << std::setw(15) << reference[i][i] << "\n";
+        std::cout << "    max |assembled - matrix-free| = "
+                  << maxAbsDifference(assembled, reference) << "   min diagonal: assembled "
+                  << minDiagonal(assembled) << ", matrix-free " << minDiagonal(reference)
+                  << std::endl;
     }
 
-    template <class DataTypes>
-    void checkForceFieldAlone(const std::string &templateName, const double rayleigh)
-    {
+    template<class DataTypes>
+    void checkForceFieldAlone(const std::string &templateName, const double rayleigh) {
         createScene(templateName, rayleigh);
         const MechanicalParams params = makeParams(M_FACTOR, B_FACTOR, K_FACTOR);
         const Dense reference = matrixFreeForceField<DataTypes>(params);
         const Dense assembled = assembledForceField<DataTypes>(params);
         ASSERT_GT(maxAbs(reference), 0.0);
-        report(templateName + ", force field alone, rayleighStiffness = " + std::to_string(rayleigh), assembled,
-               reference);
+        report(
+            templateName + ", force field alone, rayleighStiffness = " + std::to_string(rayleigh),
+            assembled, reference);
         EXPECT_LE(maxAbsDifference(assembled, reference), 1e-12 * maxAbs(reference));
     }
 
-    std::vector<double> simulate(const std::string &linearSolver, const double rayleigh, const unsigned int steps)
-    {
+    std::vector<double> simulate(const std::string &linearSolver, const double rayleigh,
+                                 const unsigned int steps) {
         createScene("Vec6d", rayleigh, linearSolver);
-        for (unsigned int i = 0; i < steps; ++i)
-            sofa::simulation::node::animate(root.get(), DT);
+        for (unsigned int i = 0; i < steps; ++i) sofa::simulation::node::animate(root.get(), DT);
         auto *state = beam->get<sofa::core::behavior::MechanicalState<Vec6Types>>();
         const auto &x = state->read(sofa::core::vec_id::read_access::position)->getValue();
         std::vector<double> result;
         for (const auto &section : x)
-            for (unsigned int i = 0; i < 6; ++i)
-                result.push_back(section[i]);
+            for (unsigned int i = 0; i < 6; ++i) result.push_back(section[i]);
         return result;
     }
 };
 
 // Control: without damping on the force field the two computations agree.
-TEST_F(BeamHookeLawForceFieldRayleighTest, ForceFieldAloneVec6WithoutDamping)
-{
+TEST_F(BeamHookeLawForceFieldRayleighTest, ForceFieldAloneVec6WithoutDamping) {
     checkForceFieldAlone<Vec6Types>("Vec6d", 0.0);
 }
 
 // Control: the Vec3 version with damping.
-TEST_F(BeamHookeLawForceFieldRayleighTest, ForceFieldAloneVec3WithDamping)
-{
+TEST_F(BeamHookeLawForceFieldRayleighTest, ForceFieldAloneVec3WithDamping) {
     checkForceFieldAlone<Vec3Types>("Vec3d", RAYLEIGH);
 }
 
-TEST_F(BeamHookeLawForceFieldRayleighTest, ForceFieldAloneVec6WithDamping)
-{
+TEST_F(BeamHookeLawForceFieldRayleighTest, ForceFieldAloneVec6WithDamping) {
     checkForceFieldAlone<Vec6Types>("Vec6d", RAYLEIGH);
 }
 
 // System matrix built by the direct solver of the current SOFA (MatrixLinearSystem).
-TEST_F(BeamHookeLawForceFieldRayleighTest, SystemMatrixOfDirectSolverMatchesMatrixFree)
-{
+TEST_F(BeamHookeLawForceFieldRayleighTest, SystemMatrixOfDirectSolverMatchesMatrixFree) {
     createScene("Vec6d", RAYLEIGH, "SparseLDLSolver");
     auto *solver = beam->get<sofa::core::behavior::LinearSolver>();
     ASSERT_NE(solver, nullptr);
@@ -326,9 +301,9 @@ TEST_F(BeamHookeLawForceFieldRayleighTest, SystemMatrixOfDirectSolverMatchesMatr
     EXPECT_LE(maxAbsDifference(assembled, reference), 1e-12 * maxAbs(reference));
 }
 
-// System matrix built through MechanicalOperations::addMBK_ToMatrix (addMBKToMatrix -> addKToMatrix).
-TEST_F(BeamHookeLawForceFieldRayleighTest, SystemMatrixOfAddMBKToMatrixMatchesMatrixFree)
-{
+// System matrix built through MechanicalOperations::addMBK_ToMatrix (addMBKToMatrix ->
+// addKToMatrix).
+TEST_F(BeamHookeLawForceFieldRayleighTest, SystemMatrixOfAddMBKToMatrixMatchesMatrixFree) {
     createScene("Vec6d", RAYLEIGH, "CGLinearSolver");
     auto *state = beam->get<sofa::core::behavior::MechanicalState<Vec6Types>>();
     const std::size_t n = SECTIONS * 6;
@@ -350,8 +325,7 @@ TEST_F(BeamHookeLawForceFieldRayleighTest, SystemMatrixOfAddMBKToMatrixMatchesMa
 }
 
 // Same scene solved with an assembled direct solver and with a matrix-free CG.
-TEST_F(BeamHookeLawForceFieldRayleighTest, TimeIntegrationDirectMatchesIterative)
-{
+TEST_F(BeamHookeLawForceFieldRayleighTest, TimeIntegrationDirectMatchesIterative) {
     constexpr unsigned int STEPS = 50;
     const auto direct = simulate("SparseLDLSolver", RAYLEIGH, STEPS);
     const auto iterative = simulate("CGLinearSolver", RAYLEIGH, STEPS);
@@ -359,21 +333,23 @@ TEST_F(BeamHookeLawForceFieldRayleighTest, TimeIntegrationDirectMatchesIterative
 
     ASSERT_EQ(direct.size(), iterative.size());
     double difference = 0.0, effect = 0.0, magnitude = 0.0;
-    std::cout << std::setprecision(10) << "--- strain after " << STEPS << " steps, rayleighStiffness = " << RAYLEIGH
+    std::cout << std::setprecision(10) << "--- strain after " << STEPS
+              << " steps, rayleighStiffness = " << RAYLEIGH
               << "\n    index   SparseLDL          CG                 SparseLDL, r = 0\n";
-    for (std::size_t i = 0; i < direct.size(); ++i)
-    {
+    for (std::size_t i = 0; i < direct.size(); ++i) {
         if (i < 6)
-            std::cout << "    " << i << "       " << std::setw(17) << direct[i] << "  " << std::setw(17)
-                      << iterative[i] << "  " << std::setw(17) << undamped[i] << "\n";
+            std::cout << "    " << i << "       " << std::setw(17) << direct[i] << "  "
+                      << std::setw(17) << iterative[i] << "  " << std::setw(17) << undamped[i]
+                      << "\n";
         difference = std::max(difference, std::abs(direct[i] - iterative[i]));
         effect = std::max(effect, std::abs(direct[i] - undamped[i]));
         magnitude = std::max(magnitude, std::abs(direct[i]));
     }
-    std::cout << "    max |direct - CG| = " << difference << "   max |r - (r = 0)| = " << effect << std::endl;
+    std::cout << "    max |direct - CG| = " << difference << "   max |r - (r = 0)| = " << effect
+              << std::endl;
 
-    EXPECT_GT(effect, 1e-4); // the damping is active, so the comparison is meaningful
+    EXPECT_GT(effect, 1e-4);  // the damping is active, so the comparison is meaningful
     EXPECT_LE(difference, 1e-8 * std::max(magnitude, 1.0));
 }
 
-} // namespace
+}  // namespace

@@ -20,73 +20,75 @@
 
 namespace sofa::component::cosserat::liegroups {
 
-	/**
-	 * @brief Additional operators and utility functions for SE_2(3)
-	 */
+/**
+ * @brief Additional operators and utility functions for SE_2(3)
+ */
 
-	/**
-	 * @brief Transform a point-velocity pair by inverse transformation
-	 */
-	template<typename _Scalar>
-	Eigen::Matrix<_Scalar, 6, 1> operator/(const Eigen::Matrix<_Scalar, 6, 1> &point_vel, const SE23<_Scalar> &g) {
-		return g.inverse().act(point_vel).template head<6>();
-	}
+/**
+ * @brief Transform a point-velocity pair by inverse transformation
+ */
+template<typename _Scalar>
+Eigen::Matrix<_Scalar, 6, 1> operator/(const Eigen::Matrix<_Scalar, 6, 1> &point_vel,
+                                       const SE23<_Scalar> &g) {
+    return g.inverse().act(point_vel).template head<6>();
+}
 
-	/**
-	 * @brief Create SE_2(3) transformation from pose and velocity components
-	 */
-	template<typename _Scalar>
-	SE23<_Scalar> fromComponents(const typename SE23<_Scalar>::Vector3 &position, const SO3<_Scalar> &rotation,
-								 const typename SE23<_Scalar>::Vector3 &velocity) {
-		return SE23<_Scalar>(SE3<_Scalar>(rotation, position), velocity);
-	}
+/**
+ * @brief Create SE_2(3) transformation from pose and velocity components
+ */
+template<typename _Scalar>
+SE23<_Scalar> fromComponents(const typename SE23<_Scalar>::Vector3 &position,
+                             const SO3<_Scalar> &rotation,
+                             const typename SE23<_Scalar>::Vector3 &velocity) {
+    return SE23<_Scalar>(SE3<_Scalar>(rotation, position), velocity);
+}
 
-	/**
-	 * @brief Create SE_2(3) transformation from position, Euler angles, and
-	 * velocity
-	 */
-	template<typename _Scalar>
-	SE23<_Scalar> fromPositionEulerVelocity(const typename SE23<_Scalar>::Vector3 &position, const _Scalar &roll,
-											const _Scalar &pitch, const _Scalar &yaw,
-											const typename SE23<_Scalar>::Vector3 &velocity) {
-		return SE23<_Scalar>(fromPositionEulerZYX(position, roll, pitch, yaw), velocity);
-	}
+/**
+ * @brief Create SE_2(3) transformation from position, Euler angles, and
+ * velocity
+ */
+template<typename _Scalar>
+SE23<_Scalar> fromPositionEulerVelocity(const typename SE23<_Scalar>::Vector3 &position,
+                                        const _Scalar &roll, const _Scalar &pitch,
+                                        const _Scalar &yaw,
+                                        const typename SE23<_Scalar>::Vector3 &velocity) {
+    return SE23<_Scalar>(fromPositionEulerZYX(position, roll, pitch, yaw), velocity);
+}
 
-	/**
-	 * @brief Convert transformation to position, Euler angles, and velocity
-	 */
-	template<typename _Scalar>
-	typename SE23<_Scalar>::Vector toPositionEulerVelocity(const SE23<_Scalar> &transform) {
-		typename SE23<_Scalar>::Vector result;
-		result.resize(9);
-		result.template segment<6>(0) = toPositionEulerZYX(transform.pose());
-		result.template segment<3>(6) = transform.velocity();
-		return result;
-	}
+/**
+ * @brief Convert transformation to position, Euler angles, and velocity
+ */
+template<typename _Scalar>
+typename SE23<_Scalar>::Vector toPositionEulerVelocity(const SE23<_Scalar> &transform) {
+    typename SE23<_Scalar>::Vector result;
+    result.resize(9);
+    result.template segment<6>(0) = toPositionEulerZYX(transform.pose());
+    result.template segment<3>(6) = transform.velocity();
+    return result;
+}
 
-	/**
-	 * @brief Interpolate between two extended poses
-	 *
-	 * This implementation uses the exponential map to perform proper interpolation
-	 * in the Lie algebra space, including velocity interpolation.
-	 *
-	 * @param from Starting extended pose
-	 * @param to Ending extended pose
-	 * @param t Interpolation parameter in [0,1]
-	 * @return Interpolated extended pose
-	 */
-	template<typename _Scalar>
-	SE23<_Scalar> interpolate(const SE23<_Scalar> &from, const SE23<_Scalar> &to, const _Scalar &t) {
-		// Convert 'to' relative to 'from'
-		SE23<_Scalar> rel = from.inverse() * to;
-		// Get the relative motion in the Lie algebra
-		typename SE23<_Scalar>::TangentVector delta = rel.log();
-		// Scale it by t and apply it to 'from'
-		return from * SE23<_Scalar>().exp(t * delta);
-	}
+/**
+ * @brief Interpolate between two extended poses
+ *
+ * This implementation uses the exponential map to perform proper interpolation
+ * in the Lie algebra space, including velocity interpolation.
+ *
+ * @param from Starting extended pose
+ * @param to Ending extended pose
+ * @param t Interpolation parameter in [0,1]
+ * @return Interpolated extended pose
+ */
+template<typename _Scalar>
+SE23<_Scalar> interpolate(const SE23<_Scalar> &from, const SE23<_Scalar> &to, const _Scalar &t) {
+    // Convert 'to' relative to 'from'
+    SE23<_Scalar> rel = from.inverse() * to;
+    // Get the relative motion in the Lie algebra
+    typename SE23<_Scalar>::TangentVector delta = rel.log();
+    // Scale it by t and apply it to 'from'
+    return from * SE23<_Scalar>().exp(t * delta);
+}
 
+// BCH: the generic LieGroup::BCH(v, w, order) now works for SE23 (hat/vee are implemented).
+// The two-argument SE23::BCH that used to be defined here was never declared in the class.
 
-	// BCH: the generic LieGroup::BCH(v, w, order) now works for SE23 (hat/vee are implemented).
-	// The two-argument SE23::BCH that used to be defined here was never declared in the class.
-
-} // namespace sofa::component::cosserat::liegroups
+}  // namespace sofa::component::cosserat::liegroups

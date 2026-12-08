@@ -19,738 +19,757 @@
 
 #include <Eigen/Geometry>
 #include <vector>
+
 #include "LieGroup.h"
 #include "SO3.h"
 #include "Types.h"
 
 namespace sofa::component::cosserat::liegroups {
 
-	/**
-	 * @brief Implementation of SE(3), the Special Euclidean group in 3D
-	 *
-	 * This class implements the group of rigid body transformations in 3D space.
-	 * Elements are represented by an SO(3) rotation and a 3D translation vector.
-	 *
-	 * The Lie algebra se(3) consists of 6D vectors (vx, vy, vz, ωx, ωy, ωz),
-	 * representing translational and angular velocities.
-	 *
-	 * @tparam _Scalar The scalar type (must be a floating-point type)
-	 */
-	namespace detail {
-	/// Coefficients of the Q block of the SE(3) left Jacobian, see SE3::jacobianQ.
-	template<typename Scalar>
-	inline void se3QCoefficients(const Scalar t, Scalar &c1, Scalar &c2, Scalar &c3) noexcept {
-		const Scalar t2 = t * t;
-		if (t < so3SeriesAngle<Scalar>()) {
-			const Scalar t4 = t2 * t2;
-			c1 = Scalar(1) / Scalar(6) - t2 / Scalar(120) + t4 / Scalar(5040) - t4 * t2 / Scalar(362880) +
-				 t4 * t4 / Scalar(39916800) - t4 * t4 * t2 / Scalar(6227020800.0);
-			c2 = Scalar(1) / Scalar(24) - t2 / Scalar(720) + t4 / Scalar(40320) - t4 * t2 / Scalar(3628800) +
-				 t4 * t4 / Scalar(479001600) - t4 * t4 * t2 / Scalar(87178291200.0);
-			c3 = Scalar(1) / Scalar(120) - t2 / Scalar(2520) + t4 / Scalar(120960) - t4 * t2 / Scalar(9979200) +
-				 t4 * t4 / Scalar(1245404160.0);
-		} else {
-			const Scalar st = std::sin(t), ct = std::cos(t);
-			c1 = (t - st) / (t2 * t);
-			c2 = (Scalar(0.5) * t2 + ct - Scalar(1)) / (t2 * t2);
-			c3 = (Scalar(2) * t - Scalar(3) * st + t * ct) / (Scalar(2) * t2 * t2 * t);
-		}
-	}
-	} // namespace detail
+/**
+ * @brief Implementation of SE(3), the Special Euclidean group in 3D
+ *
+ * This class implements the group of rigid body transformations in 3D space.
+ * Elements are represented by an SO(3) rotation and a 3D translation vector.
+ *
+ * The Lie algebra se(3) consists of 6D vectors (vx, vy, vz, ωx, ωy, ωz),
+ * representing translational and angular velocities.
+ *
+ * @tparam _Scalar The scalar type (must be a floating-point type)
+ */
+namespace detail {
+/// Coefficients of the Q block of the SE(3) left Jacobian, see SE3::jacobianQ.
+template<typename Scalar>
+inline void se3QCoefficients(const Scalar t, Scalar &c1, Scalar &c2, Scalar &c3) noexcept {
+    const Scalar t2 = t * t;
+    if (t < so3SeriesAngle<Scalar>()) {
+        const Scalar t4 = t2 * t2;
+        c1 = Scalar(1) / Scalar(6) - t2 / Scalar(120) + t4 / Scalar(5040) -
+             t4 * t2 / Scalar(362880) + t4 * t4 / Scalar(39916800) -
+             t4 * t4 * t2 / Scalar(6227020800.0);
+        c2 = Scalar(1) / Scalar(24) - t2 / Scalar(720) + t4 / Scalar(40320) -
+             t4 * t2 / Scalar(3628800) + t4 * t4 / Scalar(479001600) -
+             t4 * t4 * t2 / Scalar(87178291200.0);
+        c3 = Scalar(1) / Scalar(120) - t2 / Scalar(2520) + t4 / Scalar(120960) -
+             t4 * t2 / Scalar(9979200) + t4 * t4 / Scalar(1245404160.0);
+    } else {
+        const Scalar st = std::sin(t), ct = std::cos(t);
+        c1 = (t - st) / (t2 * t);
+        c2 = (Scalar(0.5) * t2 + ct - Scalar(1)) / (t2 * t2);
+        c3 = (Scalar(2) * t - Scalar(3) * st + t * ct) / (Scalar(2) * t2 * t2 * t);
+    }
+}
+}  // namespace detail
 
-	template<typename _Scalar>
-	class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
-	public:
-		using Base = LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3>;
-		using Scalar = typename Base::Scalar;
-		using Vector4 = typename Base::Vector;
+template<typename _Scalar>
+class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
+   public:
+    using Base = LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3>;
+    using Scalar = typename Base::Scalar;
+    using Vector4 = typename Base::Vector;
 
-		static constexpr int DoF = 6;
+    static constexpr int DoF = 6;
 
-		using TangentVector = typename Base::TangentVector;
-		using ActionVector = typename Base::ActionVector;
+    using TangentVector = typename Base::TangentVector;
+    using ActionVector = typename Base::ActionVector;
 
-		using Matrix4 = typename Base::Matrix;
-		using AdjointMatrix = typename Base::AdjointMatrix;
-		using JacobianMatrix = typename Base::JacobianMatrix;
-		using AlgebraMatrix = typename Base::AlgebraMatrix;
+    using Matrix4 = typename Base::Matrix;
+    using AdjointMatrix = typename Base::AdjointMatrix;
+    using JacobianMatrix = typename Base::JacobianMatrix;
+    using AlgebraMatrix = typename Base::AlgebraMatrix;
 
-		using SO3Type = SO3<Scalar>;
-		using Vector3 = typename SO3Type::Vector;
-		using Matrix3 = typename SO3Type::Matrix;
-		using Quaternion = typename SO3Type::Quaternion;
+    using SO3Type = SO3<Scalar>;
+    using Vector3 = typename SO3Type::Vector;
+    using Matrix3 = typename SO3Type::Matrix;
+    using Quaternion = typename SO3Type::Quaternion;
 
-		// ========== Constructors ==========
+    // ========== Constructors ==========
 
-		SE3() : m_rotation(), m_translation(Vector3::Zero()) {}
-		SE3(const SO3Type &rotation, const Vector3 &translation) : m_rotation(rotation), m_translation(translation) {}
-		SE3(const Quaternion &quat, const Vector3 &translation) : m_rotation(quat), m_translation(translation) {}
-		explicit SE3(const Matrix4 &matrix) :
-			m_rotation(matrix.template block<3, 3>(0, 0)), m_translation(matrix.template block<3, 1>(0, 3)) {}
+    SE3() : m_rotation(), m_translation(Vector3::Zero()) {}
+    SE3(const SO3Type &rotation, const Vector3 &translation)
+        : m_rotation(rotation), m_translation(translation) {}
+    SE3(const Quaternion &quat, const Vector3 &translation)
+        : m_rotation(quat), m_translation(translation) {}
+    explicit SE3(const Matrix4 &matrix)
+        : m_rotation(matrix.template block<3, 3>(0, 0)),
+          m_translation(matrix.template block<3, 1>(0, 3)) {}
 
-	/**
-	 * @brief Exponential map from se(3) to SE(3) using Cosserat-style approach.
-	 *
-	 * CONVENTION STRAIN COSSERAT:
-	 * strain = [φx, φy, φz, ρx, ρy, ρz]ᵀ ∈ ℝ⁶
-	 *   - φ = [φx, φy, φz] (head<3>) : Angular strain (rotation)
-	 *     φx = torsion, φy = bending Y, φz = bending Z
-	 *   - ρ = [ρx, ρy, ρz] (tail<3>) : Linear strain (translation)
-	 *     ρx = elongation, ρy = shearing Y, ρz = shearing Z
-	 *
-	 * NOTE: ρx is a DEVIATION from nominal elongation 1.0 along X-axis.
-	 * The actual translation in buildXiHat is [1+ρx, ρy, ρz].
-	 * See STRAIN_CONVENTION.md for detailed explanation.
-	 *
-	 * For ξ = [φ, ρ]ᵀ ∈ se(3):
-	 *
-	 * T = exp(s·ξ̂) with ξ̂ = hat([φ ; ρ + e_x]) = I₄ + s·ξ̂ + α·ξ̂² + β·ξ̂³ (closed form, evaluated through
-	 * computeExp for numerical stability at small ‖φ‖)
-	 *   where α = (1-cos(s‖φ‖))/‖φ‖², β = (s‖φ‖-sin(s‖φ‖))/‖φ‖³
-	 *
-	 * @param strain 6D strain vector [φ, ρ]ᵀ (angular and linear strain rates).
-	 * @param length Arc length parameter for integration.
-	 * @return The corresponding SE3 element.
-	 */
-		static SE3 expCosserat(const TangentVector &strain, const Scalar &length) noexcept {
-			// exp(length * (strain + [0 ; e_x])): the rod is at unit stretch when rho = 0, hence the +1 on the
-			// x component of the linear part. Going through the cancellation-free computeExp replaces the
-			// series I + sξ̂ + αξ̂² + βξ̂³ whose α = (1-cos(s‖φ‖))/‖φ‖² and β = (s‖φ‖-sin(s‖φ‖))/‖φ‖³ multiply
-			// matrices holding the O(1) unit stretch: with ‖φ‖ = 1e-9 the translation was off by 4.6e-10.
-			TangentVector xi = strain;
-			xi[3] += Scalar(1);
-			return computeExp(length * xi);
-		}
+    /**
+     * @brief Exponential map from se(3) to SE(3) using Cosserat-style approach.
+     *
+     * CONVENTION STRAIN COSSERAT:
+     * strain = [φx, φy, φz, ρx, ρy, ρz]ᵀ ∈ ℝ⁶
+     *   - φ = [φx, φy, φz] (head<3>) : Angular strain (rotation)
+     *     φx = torsion, φy = bending Y, φz = bending Z
+     *   - ρ = [ρx, ρy, ρz] (tail<3>) : Linear strain (translation)
+     *     ρx = elongation, ρy = shearing Y, ρz = shearing Z
+     *
+     * NOTE: ρx is a DEVIATION from nominal elongation 1.0 along X-axis.
+     * The actual translation in buildXiHat is [1+ρx, ρy, ρz].
+     * See STRAIN_CONVENTION.md for detailed explanation.
+     *
+     * For ξ = [φ, ρ]ᵀ ∈ se(3):
+     *
+     * T = exp(s·ξ̂) with ξ̂ = hat([φ ; ρ + e_x]) = I₄ + s·ξ̂ + α·ξ̂² + β·ξ̂³ (closed form, evaluated
+     * through computeExp for numerical stability at small ‖φ‖) where α = (1-cos(s‖φ‖))/‖φ‖², β =
+     * (s‖φ‖-sin(s‖φ‖))/‖φ‖³
+     *
+     * @param strain 6D strain vector [φ, ρ]ᵀ (angular and linear strain rates).
+     * @param length Arc length parameter for integration.
+     * @return The corresponding SE3 element.
+     */
+    static SE3 expCosserat(const TangentVector &strain, const Scalar &length) noexcept {
+        // exp(length * (strain + [0 ; e_x])): the rod is at unit stretch when rho = 0, hence the +1
+        // on the x component of the linear part. Going through the cancellation-free computeExp
+        // replaces the series I + sξ̂ + αξ̂² + βξ̂³ whose α = (1-cos(s‖φ‖))/‖φ‖² and β =
+        // (s‖φ‖-sin(s‖φ‖))/‖φ‖³ multiply matrices holding the O(1) unit stretch: with ‖φ‖ = 1e-9
+        // the translation was off by 4.6e-10.
+        TangentVector xi = strain;
+        xi[3] += Scalar(1);
+        return computeExp(length * xi);
+    }
 
-		AdjointMatrix coAdjoint() const {
-			AdjointMatrix coAd = AdjointMatrix::Zero();
-			const Matrix3 R = m_rotation.matrix();
-			coAd.template block<3, 3>(0, 0) = R;
-			coAd.template block<3, 3>(3, 3) = R;
-			
-                        coAd.template block<3, 3>(0, 3) = SO3Type::hat(m_translation) * R;
-			return coAd;
-		}
+    AdjointMatrix coAdjoint() const {
+        AdjointMatrix coAd = AdjointMatrix::Zero();
+        const Matrix3 R = m_rotation.matrix();
+        coAd.template block<3, 3>(0, 0) = R;
+        coAd.template block<3, 3>(3, 3) = R;
 
+        coAd.template block<3, 3>(0, 3) = SO3Type::hat(m_translation) * R;
+        return coAd;
+    }
 
-		/**
-		 * @brief Lie bracket [v, w] of se(3) in the [phi ; rho] layout (angular first).
-		 *
-		 * With v = [phi_v ; rho_v], w = [phi_w ; rho_w]:
-		 *   [v, w] = [ phi_v x phi_w ;  phi_v x rho_w - phi_w x rho_v ] = vee(hat(v) hat(w) - hat(w) hat(v)).
-		 */
-		static TangentVector lieBracket(const TangentVector &v, const TangentVector &w) {
-			const Vector3 phi_v = v.template head<3>();
-			const Vector3 rho_v = v.template tail<3>();
-			const Vector3 phi_w = w.template head<3>();
-			const Vector3 rho_w = w.template tail<3>();
-			TangentVector result;
-			result.template head<3>() = phi_v.cross(phi_w);
-			result.template tail<3>() = phi_v.cross(rho_w) - phi_w.cross(rho_v);
-			return result;
-		}
+    /**
+     * @brief Lie bracket [v, w] of se(3) in the [phi ; rho] layout (angular first).
+     *
+     * With v = [phi_v ; rho_v], w = [phi_w ; rho_w]:
+     *   [v, w] = [ phi_v x phi_w ;  phi_v x rho_w - phi_w x rho_v ] = vee(hat(v) hat(w) - hat(w)
+     * hat(v)).
+     */
+    static TangentVector lieBracket(const TangentVector &v, const TangentVector &w) {
+        const Vector3 phi_v = v.template head<3>();
+        const Vector3 rho_v = v.template tail<3>();
+        const Vector3 phi_w = w.template head<3>();
+        const Vector3 rho_w = w.template tail<3>();
+        TangentVector result;
+        result.template head<3>() = phi_v.cross(phi_w);
+        result.template tail<3>() = phi_v.cross(rho_w) - phi_w.cross(rho_v);
+        return result;
+    }
 
-		// ========== New Integrated Functions ==========
+    // ========== New Integrated Functions ==========
 
-		/// Geodesic g exp(t log(g^-1 h)); t is clamped to [0, 1] like LieGroup::interpolate and
-		/// SO3::interpolate (it extrapolated before).
-		SE3 interpolate(const SE3 &other, const Scalar &t) const {
-			const Scalar tc = std::max(Scalar(0), std::min(Scalar(1), t));
-			return (*this) * SE3::exp(tc * (this->inverse() * other).log());
-		}
+    /// Geodesic g exp(t log(g^-1 h)); t is clamped to [0, 1] like LieGroup::interpolate and
+    /// SO3::interpolate (it extrapolated before).
+    SE3 interpolate(const SE3 &other, const Scalar &t) const {
+        const Scalar tc = std::max(Scalar(0), std::min(Scalar(1), t));
+        return (*this) * SE3::exp(tc * (this->inverse() * other).log());
+    }
 
-		static SE3 interpolateExponential(const TangentVector &xi1, const TangentVector &xi2, Scalar t) {
-			return SE3::exp(xi1 + t * (xi2 - xi1));
-		}
+    static SE3 interpolateExponential(const TangentVector &xi1, const TangentVector &xi2,
+                                      Scalar t) {
+        return SE3::exp(xi1 + t * (xi2 - xi1));
+    }
 
-		/// w_rot * (rotation angle of g^-1 h) + w_trans * |t_g - t_h|. A sum of two distances, hence a distance;
-		/// left-invariant, d(k g, k h) = d(g, h), but not right-invariant and not the Riemannian metric
-		/// sqrt(w_rot angle^2 + w_trans |dt|^2).
-		Scalar distance(const SE3 &other, Scalar w_rot = Scalar(1), Scalar w_trans = Scalar(1)) const {
-			const Scalar rot_dist = m_rotation.distance(other.m_rotation);
-			const Scalar trans_dist = (m_translation - other.m_translation).norm();
-			return w_rot * rot_dist + w_trans * trans_dist;
-		}
+    /// w_rot * (rotation angle of g^-1 h) + w_trans * |t_g - t_h|. A sum of two distances, hence a
+    /// distance; left-invariant, d(k g, k h) = d(g, h), but not right-invariant and not the
+    /// Riemannian metric sqrt(w_rot angle^2 + w_trans |dt|^2).
+    Scalar distance(const SE3 &other, Scalar w_rot = Scalar(1), Scalar w_trans = Scalar(1)) const {
+        const Scalar rot_dist = m_rotation.distance(other.m_rotation);
+        const Scalar trans_dist = (m_translation - other.m_translation).norm();
+        return w_rot * rot_dist + w_trans * trans_dist;
+    }
 
-		static std::vector<SE3> generateTrajectory(const std::vector<SE3> &waypoints, int num_points = 10) {
-			if (waypoints.size() < 2) {
-				return waypoints;
-			}
-
-			std::vector<SE3> trajectory;
-			trajectory.reserve((waypoints.size() - 1) * num_points + 1);
-
-			for (size_t i = 0; i < waypoints.size() - 1; ++i) {
-				for (int j = 0; j < num_points; ++j) {
-					const Scalar t = Scalar(j) / Scalar(num_points);
-					trajectory.push_back(waypoints[i].interpolate(waypoints[i + 1], t));
-				}
-			}
-			trajectory.push_back(waypoints.back());
-			return trajectory;
-		}
-
-                /**
-                 * @brief Differential of the logarithm at this element, in the right convention:
-                 *   log(g exp(d)) = log(g) + dlog() d + O(d^2),  dlog() = Jr^-1(log g) = dexpInv(log g).
-                 *          * Declared by LieGroup (generic implementation through computeRightJacobianInverse);
-                 * the SE3-specific override that used to be here returned the co-adjoint matrix
-                 * instead, so it is simply removed. SO3::dlog() uses the same (right) convention.
-                 */
-                using Base::dlog;
-
-	// ========== NEW: Differentiation Jacobians ==========
-
-	/**
-	 * @brief Compute the Jacobian of group composition.
-	 * 
-	 * For g = this * h, computes jacobians in the tangent space se(3), right perturbation (g exp(δ)),
-	 * the convention of all the Jacobians of this class and of dexp/dlog:
-	 * J_left  = ∂(g h)/∂g = Ad_{h⁻¹}
-	 * J_right = ∂(g h)/∂h = I
-	 * 
-	 * @param other The other SE3 element h
-	 * @return Pair of 6x6 Jacobians (J_left, J_right)
-	 */
-	std::pair<AdjointMatrix, AdjointMatrix> composeJacobians(const SE3 &other) const noexcept {
-		// For SE(3): g * h with right perturbation g exp(δ): g exp(δ) h = g h exp(Ad_{h⁻¹} δ)
-		// ∂(g*h)/∂g = Ad_{h^{-1}}
-		AdjointMatrix J_left = other.computeInverse().computeAdjoint();
-		
-		// Right Jacobian: ∂(g*h)/∂h = I
-		AdjointMatrix J_right = AdjointMatrix::Identity();
-		
-		return {J_left, J_right};
-	}
-
-	/**
-	 * @brief Compute the Jacobian of the inverse operation.
-	 * 
-	 * For g^{-1}, computes ∂(g^{-1})/∂g in the tangent space.
-	 * 
-	 * @return 6x6 Jacobian matrix
-	 */
-	AdjointMatrix inverseJacobian() const noexcept {
-		// right perturbation: (g exp(δ))^{-1} = g^{-1} exp(-Ad_g δ), so ∂g^{-1}/∂g = -Ad_g
-		return -computeAdjoint();
-	}
-
-	/**
-	 * @brief Compute the Jacobian of the group action on a point.
-	 *
-	 * For y = g*p (where g acts on point p), computes:
-	 * - ∂y/∂g (g perturbed on the right, g·exp(ξ), ξ = [φ ; ρ]ᵀ): 3x6 matrix
-	 * - ∂y/∂p: 3x3 matrix
-	 *
-	 * Columns follow the library layout [φ (angular, 0..2) ; ρ (linear, 3..5)] of computeExp/computeLog.
-	 *
-	 * @param point The point p ∈ ℝ³
-	 * @return Pair of Jacobians (∂y/∂g, ∂y/∂p)
-	 */
-	std::pair<JacobianMatrix, Matrix3> actionJacobians(const ActionVector &point) const noexcept {
-		return {actionJacobianGroup(point), actionJacobianPoint(point)};
-	}
-
-	/**
-	 * @brief Compute only the Jacobian w.r.t. the group element for action.
-	 *
-	 * Right perturbation, ξ = [φ ; ρ]ᵀ:  g·exp(ξ)·p ≈ R (p + φ × p + ρ) + t, so
-	 *
-	 *   ∂(g·p)/∂ξ = [ -R [p]×  |  R ]      (columns 0..2 : φ, columns 3..5 : ρ)
-	 *
-	 * This is the convention of the generic LieGroup::actionJacobian (finite differences) and of
-	 * dexp/dlog.
-	 *
-	 * @param point The point p ∈ ℝ³
-	 * @return 3x6 Jacobian ∂(g*p)/∂g
-	 */
-	JacobianMatrix actionJacobianGroup(const ActionVector &point) const noexcept {
-		const Matrix3 R = m_rotation.matrix();
-
-		JacobianMatrix J;  // 3x6
-                J.template block<3, 3>(0, 0) = -R * SO3Type::hat(point);  // ∂y/∂φ
-		J.template block<3, 3>(0, 3) = R;                                // ∂y/∂ρ
-
-		return J;
-	}
-
-	/**
-	 * @brief Compute only the Jacobian w.r.t. point for action.
-	 * 
-	 * @param point The point p ∈ ℝ³ (unused)
-	 * @return 3x3 Jacobian ∂(g*p)/∂p = R
-	 */
-	Matrix3 actionJacobianPoint([[maybe_unused]] const ActionVector &point) const noexcept {
-		return m_rotation.matrix();
-	}
-
-	// ========== Exp-map Jacobians (exact closed form) ==========
-	//
-	// Left/right Jacobians of the SE(3) exponential map, in the Cosserat
-	// convention ξ = [φ; ρ] (angular head, linear tail — same layout as
-	// computeExp / computeAdjoint).  Closed form from Barfoot §7.1.5 and
-	// Solà et al., "A micro Lie theory for state estimation in robotics"
-	// (2018); cross-checked against Sophus.
-	//
-	// Block layout (matching computeAdjoint's lower-left coupling):
-	//   Jl(ξ)  = [ Jl_SO3(φ)          0        ]
-	//            [ Q(ρ,φ)          Jl_SO3(φ)   ]
-	//   Jl⁻¹(ξ)= [ Jl_SO3⁻¹(φ)         0        ]
-	//            [ -Jl⁻¹·Q·Jl⁻¹    Jl_SO3⁻¹(φ)  ]
-	// Right Jacobians follow from Jr(ξ) = Jl(-ξ).
-	//
-	// NOTE: These are the CRTP hooks required by LieGroup::leftJacobian /
-	// rightJacobian / *Inverse. Before this, SE3 had none, so those wrappers
-	// were uninstantiable for SE(3).
-
-	/// SO(3) left-Jacobian inverse Jl⁻¹(φ) = I - ½[φ]× + c·[φ]×²,
-	/// c = (1 - ½θ·cot(θ/2))/θ²  (→ 1/12 as θ→0). Static counterpart of
-	/// SO3::dlog() (which only exists as a member on a group element).
-	static Matrix3 so3LeftJacobianInverse(const Vector3 &phi) {
-		Scalar a, b, c;
-		detail::so3JacobianCoefficients(phi.norm(), a, b, c);
-                const Matrix3 Phi = SO3Type::hat(phi);
-		return Matrix3::Identity() - Scalar(0.5) * Phi + c * (Phi * Phi);
-	}
-
-	/// SE(3) coupling block Q(ρ,φ) — the lower-left 3×3 block of Jl(ξ).
-	static Matrix3 jacobianQ(const Vector3 &rho, const Vector3 &phi) {
-		const Scalar theta   = phi.norm();
-                const Matrix3 N      = SO3Type::hat(rho);
-                const Matrix3 Phi    = SO3Type::hat(phi);
-		const Matrix3 PhiN   = Phi * N;
-		const Matrix3 NPhi   = N * Phi;
-		const Matrix3 PhiNPhi = PhiN * Phi;
-		const Matrix3 Phi2   = Phi * Phi;
-		const Matrix3 NPhi2  = N * Phi2;
-		// Q = 1/2 N + c1 (Phi N + N Phi + Phi N Phi)
-		//          + c2 (Phi^2 N + N Phi^2 - 3 Phi N Phi)
-		//          + c3 (Phi N Phi^2 + Phi^2 N Phi)           (Barfoot, State Estimation, eq. 7.86)
-		// c1 = (t - sin t)/t^3,  c2 = (t^2/2 + cos t - 1)/t^4,  c3 = (2t - 3 sin t + t cos t)/(2 t^5).
-		// All three cancel catastrophically for small t (the former closed forms were wrong by
-		// 1e-8 near 2e-4 and the former small-angle branch dropped the O(t^2) terms), so below
-		// kSeriesAngle they are evaluated by their Taylor series.
-		Scalar c1, c2, c3;
-		detail::se3QCoefficients(theta, c1, c2, c3);
-		return Scalar(0.5) * N + c1 * (PhiN + NPhi + PhiNPhi) + c2 * (Phi2 * N + NPhi2 - Scalar(3) * PhiNPhi) +
-			   c3 * (Phi * NPhi2 + Phi2 * NPhi);
-	}
-
-        /**
-         * @brief adTranslation of the pure-translation generator [0 ; point]: [[0 0], [point]x 0]].
-         *          * The previous version split a 3-vector into "rho" and "omega" (both being the same 3 numbers),
-         * which had no meaning; a point is interpreted here as a linear generator rho = point, phi = 0.
-         */
-        static AdjointMatrix adTranslation(const ActionVector &point) {
-            TangentVector v = TangentVector::Zero();
-            v.template tail<3>() = point;
-            return computeAd(v);
+    static std::vector<SE3> generateTrajectory(const std::vector<SE3> &waypoints,
+                                               int num_points = 10) {
+        if (waypoints.size() < 2) {
+            return waypoints;
         }
 
-private:
-        // ========== Base::CRTP Interface Implementations ==========
-        friend Base;
-        static SE3 computeIdentity() noexcept { return SE3(); }
+        std::vector<SE3> trajectory;
+        trajectory.reserve((waypoints.size() - 1) * num_points + 1);
 
-        SE3 computeInverse() const {
-            const SO3Type inv_rot = m_rotation.inverse();
-            return SE3(inv_rot, -(inv_rot.act(m_translation)));
+        for (size_t i = 0; i < waypoints.size() - 1; ++i) {
+            for (int j = 0; j < num_points; ++j) {
+                const Scalar t = Scalar(j) / Scalar(num_points);
+                trajectory.push_back(waypoints[i].interpolate(waypoints[i + 1], t));
+            }
         }
+        trajectory.push_back(waypoints.back());
+        return trajectory;
+    }
 
-        SE3 computeCompose(const SE3 &other) const {
-            return SE3(m_rotation * other.m_rotation, m_rotation.act(other.m_translation) + m_translation);
-        }
+    /**
+     * @brief Differential of the logarithm at this element, in the right convention:
+     *   log(g exp(d)) = log(g) + dlog() d + O(d^2),  dlog() = Jr^-1(log g) = dexpInv(log g).
+     *          * Declared by LieGroup (generic implementation through computeRightJacobianInverse);
+     * the SE3-specific override that used to be here returned the co-adjoint matrix
+     * instead, so it is simply removed. SO3::dlog() uses the same (right) convention.
+     */
+    using Base::dlog;
 
-        ActionVector computeAction(const ActionVector &point) const { return m_rotation.act(point) + m_translation; }
+    // ========== NEW: Differentiation Jacobians ==========
 
+    /**
+     * @brief Compute the Jacobian of group composition.
+     *
+     * For g = this * h, computes jacobians in the tangent space se(3), right perturbation (g
+     * exp(δ)), the convention of all the Jacobians of this class and of dexp/dlog: J_left  = ∂(g
+     * h)/∂g = Ad_{h⁻¹} J_right = ∂(g h)/∂h = I
+     *
+     * @param other The other SE3 element h
+     * @return Pair of 6x6 Jacobians (J_left, J_right)
+     */
+    std::pair<AdjointMatrix, AdjointMatrix> composeJacobians(const SE3 &other) const noexcept {
+        // For SE(3): g * h with right perturbation g exp(δ): g exp(δ) h = g h exp(Ad_{h⁻¹} δ)
+        // ∂(g*h)/∂g = Ad_{h^{-1}}
+        AdjointMatrix J_left = other.computeInverse().computeAdjoint();
 
-        /**
-         * @brief Standard SE(3) exponential map. Returns g = exp(ξ) with ξ = [φ; ρ].
-         *                  * The translation part is t = V(φ) · ρ where
-         *   V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²,  θ = ‖φ‖.
-         *                  * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
-         * (unitaire) avec les coefficients prévus pour K = [φ]× ; un facteur θ
-         * manquant rendait log(exp(ξ)) ≠ ξ pour tout θ ≠ 1.
-         *                  * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
-         * small-angle :
-         *   (1-cos θ)/θ² ≈ 1/2 − θ²/24
-         *   (θ-sin θ)/θ³ ≈ 1/6 − θ²/120
-         */
-        static SE3 computeExp(const TangentVector &xi) {
-            const Vector3 rho = xi.template tail<3>();
-            const Vector3 phi = xi.template head<3>();
-            const SO3Type R = SO3Type::exp(phi);
-            const Matrix3 K_phi = SO3Type::hat(phi); // [phi]x (not normalised)
-            // V(phi) = I + a [phi]x + b [phi]x^2 is the SO(3) left Jacobian; a, b come from the
-            // shared series / closed-form switch (no cancellation, see detail::so3JacobianCoefficients).
-            Scalar a, b, c;
-            detail::so3JacobianCoefficients(phi.norm(), a, b, c);
-            const Matrix3 V = Matrix3::Identity() + a * K_phi + b * (K_phi * K_phi);
-            return SE3(R, V * rho);
-        }
+        // Right Jacobian: ∂(g*h)/∂h = I
+        AdjointMatrix J_right = AdjointMatrix::Identity();
 
-        /**
-         * @brief Logarithmic map from SE(3) to se(3).
-         *                  * Returns ξ = [φ(head<3>), ρ(tail<3>)] ∈ se(3) such that computeExp(ξ) == *this.
-         *                  * Convention (Cosserat, matches computeExp):
-         *   head<3>() = φ  — angular part  (rotation axis-angle)
-         *   tail<3>() = ρ  — linear part   (V⁻¹ · t)
-         *                  * V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²
-         * V⁻¹(φ) = I − ½ · [φ]× + c(θ) · [φ]×²
-         *   with c(θ) = 1/θ² − (1+cos θ)/(2θ sin θ)
-         *                  * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
-         * (unitaire) avec les coefficients prévus pour K = [φ]× ; deux facteurs
-         * θ et θ² manquaient sur les deux termes.
-         *                  * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
-         * small-angle :
-         *   c(θ) ≈ 1/12 + θ²/720
-         */
-        TangentVector computeLog() const {
-            const Vector3 phi = m_rotation.log();
-            const Matrix3 K_phi = SO3Type::hat(phi); // [phi]x (not normalised)
-            // V^-1(phi) = I - [phi]x/2 + c [phi]x^2 with c = 1/t^2 - 1/(2 t tan(t/2)); the half-angle
-            // form stays accurate up to t = pi where the (1 + cos t)/(2 t sin t) form had 1e-9 errors.
-            Scalar a, b, c;
-            detail::so3JacobianCoefficients(phi.norm(), a, b, c);
-            const Matrix3 V_inv = Matrix3::Identity() - Scalar(0.5) * K_phi + c * (K_phi * K_phi);
-            const Vector3 rho = V_inv * m_translation;
-            TangentVector result;
-            result.template head<3>() = phi; // angular first, consistent with computeExp()
-            result.template tail<3>() = rho; // linear second
-            return result;
-        }
+        return {J_left, J_right};
+    }
 
-        AdjointMatrix computeAdjoint() const {
-            AdjointMatrix Ad = AdjointMatrix::Zero();
-            const Matrix3 R = m_rotation.matrix();
-            Ad.template block<3, 3>(0, 0) = R;
-            Ad.template block<3, 3>(3, 3) = R;
+    /**
+     * @brief Compute the Jacobian of the inverse operation.
+     *
+     * For g^{-1}, computes ∂(g^{-1})/∂g in the tangent space.
+     *
+     * @return 6x6 Jacobian matrix
+     */
+    AdjointMatrix inverseJacobian() const noexcept {
+        // right perturbation: (g exp(δ))^{-1} = g^{-1} exp(-Ad_g δ), so ∂g^{-1}/∂g = -Ad_g
+        return -computeAdjoint();
+    }
 
-            Ad.template block<3, 3>(3, 0) = SO3Type::hat(m_translation) * R;
-            return Ad;
-        }
+    /**
+     * @brief Compute the Jacobian of the group action on a point.
+     *
+     * For y = g*p (where g acts on point p), computes:
+     * - ∂y/∂g (g perturbed on the right, g·exp(ξ), ξ = [φ ; ρ]ᵀ): 3x6 matrix
+     * - ∂y/∂p: 3x3 matrix
+     *
+     * Columns follow the library layout [φ (angular, 0..2) ; ρ (linear, 3..5)] of
+     * computeExp/computeLog.
+     *
+     * @param point The point p ∈ ℝ³
+     * @return Pair of Jacobians (∂y/∂g, ∂y/∂p)
+     */
+    std::pair<JacobianMatrix, Matrix3> actionJacobians(const ActionVector &point) const noexcept {
+        return {actionJacobianGroup(point), actionJacobianPoint(point)};
+    }
 
-        /**
-         * @brief hat operator of se(3): [phi ; rho] -> [[phi]x rho ; 0 0] (CRTP hook of LieGroup::hat,
-         * used by the generic BCH(), matrixLog() and ad()).
-         */
-        static Matrix4 computeHat(const TangentVector &xi) {
-            Matrix4 X = Matrix4::Zero();
-            X.template block<3, 3>(0, 0) = SO3Type::hat(Vector3(xi.template head<3>()));
-            X.template block<3, 1>(0, 3) = xi.template tail<3>();
-            return X;
-        }
+    /**
+     * @brief Compute only the Jacobian w.r.t. the group element for action.
+     *
+     * Right perturbation, ξ = [φ ; ρ]ᵀ:  g·exp(ξ)·p ≈ R (p + φ × p + ρ) + t, so
+     *
+     *   ∂(g·p)/∂ξ = [ -R [p]×  |  R ]      (columns 0..2 : φ, columns 3..5 : ρ)
+     *
+     * This is the convention of the generic LieGroup::actionJacobian (finite differences) and of
+     * dexp/dlog.
+     *
+     * @param point The point p ∈ ℝ³
+     * @return 3x6 Jacobian ∂(g*p)/∂g
+     */
+    JacobianMatrix actionJacobianGroup(const ActionVector &point) const noexcept {
+        const Matrix3 R = m_rotation.matrix();
 
-                /// vee operator of se(3), inverse of hat().
-        static TangentVector computeVee(const Matrix4 &X) {
-            TangentVector xi;
-            xi.template head<3>() = SO3Type::vee(Matrix3(X.template block<3, 3>(0, 0)));
-            xi.template tail<3>() = X.template block<3, 1>(0, 3);
-            return xi;
-        }
+        JacobianMatrix J;                                         // 3x6
+        J.template block<3, 3>(0, 0) = -R * SO3Type::hat(point);  // ∂y/∂φ
+        J.template block<3, 3>(0, 3) = R;                         // ∂y/∂ρ
 
-	/// Left Jacobian of SE(3) exp — CRTP hook for LieGroup::leftJacobian.
-	static AdjointMatrix computeLeftJacobian(const TangentVector &xi) {
-		const Vector3 phi = xi.template head<3>();
-		const Vector3 rho = xi.template tail<3>();
-                const Matrix3 Jl  = SO3Type::leftJacobian(phi); // SO3 left Jacobian
-		const Matrix3 Q   = jacobianQ(rho, phi);
-		AdjointMatrix M = AdjointMatrix::Zero();
-		M.template block<3, 3>(0, 0) = Jl;
-		M.template block<3, 3>(3, 3) = Jl;
-		M.template block<3, 3>(3, 0) = Q;
-		return M;
-	}
+        return J;
+    }
 
-	/// Inverse left Jacobian — CRTP hook for LieGroup::leftJacobianInverse.
-	static AdjointMatrix computeLeftJacobianInverse(const TangentVector &xi) {
-		const Vector3 phi = xi.template head<3>();
-		const Vector3 rho = xi.template tail<3>();
-		const Matrix3 Ji  = so3LeftJacobianInverse(phi);
-		const Matrix3 Q   = jacobianQ(rho, phi);
-		AdjointMatrix M = AdjointMatrix::Zero();
-		M.template block<3, 3>(0, 0) = Ji;
-		M.template block<3, 3>(3, 3) = Ji;
-		M.template block<3, 3>(3, 0) = -Ji * Q * Ji;
-		return M;
-	}
+    /**
+     * @brief Compute only the Jacobian w.r.t. point for action.
+     *
+     * @param point The point p ∈ ℝ³ (unused)
+     * @return 3x3 Jacobian ∂(g*p)/∂p = R
+     */
+    Matrix3 actionJacobianPoint([[maybe_unused]] const ActionVector &point) const noexcept {
+        return m_rotation.matrix();
+    }
 
-	/// Right Jacobian Jr(ξ) = Jl(-ξ) — CRTP hook.
-	static AdjointMatrix computeRightJacobian(const TangentVector &xi) {
-		return computeLeftJacobian(-xi);
-	}
+    // ========== Exp-map Jacobians (exact closed form) ==========
+    //
+    // Left/right Jacobians of the SE(3) exponential map, in the Cosserat
+    // convention ξ = [φ; ρ] (angular head, linear tail — same layout as
+    // computeExp / computeAdjoint).  Closed form from Barfoot §7.1.5 and
+    // Solà et al., "A micro Lie theory for state estimation in robotics"
+    // (2018); cross-checked against Sophus.
+    //
+    // Block layout (matching computeAdjoint's lower-left coupling):
+    //   Jl(ξ)  = [ Jl_SO3(φ)          0        ]
+    //            [ Q(ρ,φ)          Jl_SO3(φ)   ]
+    //   Jl⁻¹(ξ)= [ Jl_SO3⁻¹(φ)         0        ]
+    //            [ -Jl⁻¹·Q·Jl⁻¹    Jl_SO3⁻¹(φ)  ]
+    // Right Jacobians follow from Jr(ξ) = Jl(-ξ).
+    //
+    // NOTE: These are the CRTP hooks required by LieGroup::leftJacobian /
+    // rightJacobian / *Inverse. Before this, SE3 had none, so those wrappers
+    // were uninstantiable for SE(3).
 
-	/// Inverse right Jacobian Jr⁻¹(ξ) = Jl⁻¹(-ξ) — CRTP hook.
-	static AdjointMatrix computeRightJacobianInverse(const TangentVector &xi) {
-		return computeLeftJacobianInverse(-xi);
-	}
+    /// SO(3) left-Jacobian inverse Jl⁻¹(φ) = I - ½[φ]× + c·[φ]×²,
+    /// c = (1 - ½θ·cot(θ/2))/θ²  (→ 1/12 as θ→0). Static counterpart of
+    /// SO3::dlog() (which only exists as a member on a group element).
+    static Matrix3 so3LeftJacobianInverse(const Vector3 &phi) {
+        Scalar a, b, c;
+        detail::so3JacobianCoefficients(phi.norm(), a, b, c);
+        const Matrix3 Phi = SO3Type::hat(phi);
+        return Matrix3::Identity() - Scalar(0.5) * Phi + c * (Phi * Phi);
+    }
 
-        /**
-         * @brief Algebra adjoint operator ad_v of v = [phi ; rho]: ad_v w = [v, w].
-         *          *   ad_v = [ [phi]x      0     ]
-         *          [ [rho]x   [phi]x   ]
-         *          * Independent of any group element (no rotation block); this is the derivative at t = 0 of
-         * Ad(exp(t v)). Static, but can still be called on an instance for backward compatibility.
-         * Also the CRTP hook LieGroup::ad() expects.
-         */
-        static AdjointMatrix computeAd(const TangentVector &v) {
-            const Matrix3 phi_x = SO3Type::hat(Vector3(v.template head<3>()));
-            const Matrix3 rho_x = SO3Type::hat(Vector3(v.template tail<3>()));
-            AdjointMatrix ad = AdjointMatrix::Zero();
-            ad.template block<3, 3>(0, 0) = phi_x;
-            ad.template block<3, 3>(3, 3) = phi_x;
-            ad.template block<3, 3>(3, 0) = rho_x;
-            return ad;
-        }
+    /// SE(3) coupling block Q(ρ,φ) — the lower-left 3×3 block of Jl(ξ).
+    static Matrix3 jacobianQ(const Vector3 &rho, const Vector3 &phi) {
+        const Scalar theta = phi.norm();
+        const Matrix3 N = SO3Type::hat(rho);
+        const Matrix3 Phi = SO3Type::hat(phi);
+        const Matrix3 PhiN = Phi * N;
+        const Matrix3 NPhi = N * Phi;
+        const Matrix3 PhiNPhi = PhiN * Phi;
+        const Matrix3 Phi2 = Phi * Phi;
+        const Matrix3 NPhi2 = N * Phi2;
+        // Q = 1/2 N + c1 (Phi N + N Phi + Phi N Phi)
+        //          + c2 (Phi^2 N + N Phi^2 - 3 Phi N Phi)
+        //          + c3 (Phi N Phi^2 + Phi^2 N Phi)           (Barfoot, State Estimation, eq. 7.86)
+        // c1 = (t - sin t)/t^3,  c2 = (t^2/2 + cos t - 1)/t^4,  c3 = (2t - 3 sin t + t cos t)/(2
+        // t^5). All three cancel catastrophically for small t (the former closed forms were wrong
+        // by 1e-8 near 2e-4 and the former small-angle branch dropped the O(t^2) terms), so below
+        // kSeriesAngle they are evaluated by their Taylor series.
+        Scalar c1, c2, c3;
+        detail::se3QCoefficients(theta, c1, c2, c3);
+        return Scalar(0.5) * N + c1 * (PhiN + NPhi + PhiNPhi) +
+               c2 * (Phi2 * N + NPhi2 - Scalar(3) * PhiNPhi) + c3 * (Phi * NPhi2 + Phi2 * NPhi);
+    }
 
-        /**
-         * @brief Approximate equality. The translations are compared with an absolute tolerance
-         * scaled by max(1, |t|): Eigen's isApprox is relative (|a-b| <= eps min(|a|,|b|)), so it
-         * is false for any non-zero difference when one translation is exactly 0, e.g. for
-         * identity versus a product g * g^-1 whose translation is 1e-17.
-         */
-        bool computeIsApprox(const SE3 &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
-            const Scalar scale = std::max(Scalar(1), std::max(m_translation.norm(), other.m_translation.norm()));
-            return m_rotation.isApprox(other.m_rotation, eps) &&
-                   (m_translation - other.m_translation).norm() <= eps * scale;
-        }
+    /**
+     * @brief adTranslation of the pure-translation generator [0 ; point]: [[0 0], [point]x 0]].
+     *          * The previous version split a 3-vector into "rho" and "omega" (both being the same
+     * 3 numbers), which had no meaning; a point is interpreted here as a linear generator rho =
+     * point, phi = 0.
+     */
+    static AdjointMatrix adTranslation(const ActionVector &point) {
+        TangentVector v = TangentVector::Zero();
+        v.template tail<3>() = point;
+        return computeAd(v);
+    }
 
-        /**
-         * @brief Checks if the current SE3 element is valid.
-         * @return True if rotation is valid and translation is finite.
-         */
-        bool computeIsValid() const {
-            // Check if rotation is valid (unit quaternion) and translation has finite values
-            // We can use a loose tolerance for the quaternion norm check
-            return m_rotation.isApprox(m_rotation.normalized(), Scalar(1e-4)) && m_translation.allFinite();
-        }
+   private:
+    // ========== Base::CRTP Interface Implementations ==========
+    friend Base;
+    static SE3 computeIdentity() noexcept { return SE3(); }
 
-        /**
-         * @brief Normalizes the SE3 element.
-         * Normalizes the rotation component.
-         */
-        void computeNormalize() {
-            // Normalize the quaternion to ensure it remains a valid rotation
-            // We can't modify m_rotation directly if it doesn't expose a normalize method that modifies in-place
-            // But SO3 is likely a wrapper around a quaternion
-            // Let's assume we can assign a normalized version back
-            m_rotation = m_rotation.normalized();
-        }
+    SE3 computeInverse() const {
+        const SO3Type inv_rot = m_rotation.inverse();
+        return SE3(inv_rot, -(inv_rot.act(m_translation)));
+    }
 
+    SE3 computeCompose(const SE3 &other) const {
+        return SE3(m_rotation * other.m_rotation,
+                   m_rotation.act(other.m_translation) + m_translation);
+    }
 
-		/**
-		 * @brief Generates a random SE3 element.
-		 * @tparam Generator The type of the random number generator.
-		 * @param gen The random number generator.
-		 * @return A random SE3 element.
-		 */
-		template<typename Generator>
-		static SE3 computeRandom(Generator &gen) {
-			// Generate random rotation (quaternion)
-			// A simple way is to generate a random unit vector for axis and random angle
-			// Or generate random quaternion directly
-			// For simplicity, let's use a random vector for translation and a random rotation
+    ActionVector computeAction(const ActionVector &point) const {
+        return m_rotation.act(point) + m_translation;
+    }
 
-			// Random translation
-			Vector3 t = Types<Scalar>::template randomVector<3>(gen);
+    /**
+     * @brief Standard SE(3) exponential map. Returns g = exp(ξ) with ξ = [φ; ρ].
+     *                  * The translation part is t = V(φ) · ρ where
+     *   V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²,  θ = ‖φ‖.
+     *                  * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
+     * (unitaire) avec les coefficients prévus pour K = [φ]× ; un facteur θ
+     * manquant rendait log(exp(ξ)) ≠ ξ pour tout θ ≠ 1.
+     *                  * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
+     * small-angle :
+     *   (1-cos θ)/θ² ≈ 1/2 − θ²/24
+     *   (θ-sin θ)/θ³ ≈ 1/6 − θ²/120
+     */
+    static SE3 computeExp(const TangentVector &xi) {
+        const Vector3 rho = xi.template tail<3>();
+        const Vector3 phi = xi.template head<3>();
+        const SO3Type R = SO3Type::exp(phi);
+        const Matrix3 K_phi = SO3Type::hat(phi);  // [phi]x (not normalised)
+        // V(phi) = I + a [phi]x + b [phi]x^2 is the SO(3) left Jacobian; a, b come from the
+        // shared series / closed-form switch (no cancellation, see
+        // detail::so3JacobianCoefficients).
+        Scalar a, b, c;
+        detail::so3JacobianCoefficients(phi.norm(), a, b, c);
+        const Matrix3 V = Matrix3::Identity() + a * K_phi + b * (K_phi * K_phi);
+        return SE3(R, V * rho);
+    }
 
-			// Haar-distributed rotation (see SO3::computeRandom)
-                        return SE3(SO3Type::Random(gen), t);
-		}
+    /**
+     * @brief Logarithmic map from SE(3) to se(3).
+     *                  * Returns ξ = [φ(head<3>), ρ(tail<3>)] ∈ se(3) such that computeExp(ξ) ==
+     * *this.
+     *                  * Convention (Cosserat, matches computeExp):
+     *   head<3>() = φ  — angular part  (rotation axis-angle)
+     *   tail<3>() = ρ  — linear part   (V⁻¹ · t)
+     *                  * V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²
+     * V⁻¹(φ) = I − ½ · [φ]× + c(θ) · [φ]×²
+     *   with c(θ) = 1/θ² − (1+cos θ)/(2θ sin θ)
+     *                  * NOTE — bug fix 2026-05-31 : la version précédente utilisait K = [axis]×
+     * (unitaire) avec les coefficients prévus pour K = [φ]× ; deux facteurs
+     * θ et θ² manquaient sur les deux termes.
+     *                  * NOTE — Taylor à l'ordre 3 (terme inclus jusqu'à θ²) pour la branche
+     * small-angle :
+     *   c(θ) ≈ 1/12 + θ²/720
+     */
+    TangentVector computeLog() const {
+        const Vector3 phi = m_rotation.log();
+        const Matrix3 K_phi = SO3Type::hat(phi);  // [phi]x (not normalised)
+        // V^-1(phi) = I - [phi]x/2 + c [phi]x^2 with c = 1/t^2 - 1/(2 t tan(t/2)); the half-angle
+        // form stays accurate up to t = pi where the (1 + cos t)/(2 t sin t) form had 1e-9 errors.
+        Scalar a, b, c;
+        detail::so3JacobianCoefficients(phi.norm(), a, b, c);
+        const Matrix3 V_inv = Matrix3::Identity() - Scalar(0.5) * K_phi + c * (K_phi * K_phi);
+        const Vector3 rho = V_inv * m_translation;
+        TangentVector result;
+        result.template head<3>() = phi;  // angular first, consistent with computeExp()
+        result.template tail<3>() = rho;  // linear second
+        return result;
+    }
 
-                // ========== Accessors ==========
-               public:
-                const SO3Type &rotation() const { return m_rotation; }
-                SO3Type &rotation() { return m_rotation; }
-                const Vector3 &translation() const { return m_translation; }
-                Vector3 &translation() { return m_translation; }
+    AdjointMatrix computeAdjoint() const {
+        AdjointMatrix Ad = AdjointMatrix::Zero();
+        const Matrix3 R = m_rotation.matrix();
+        Ad.template block<3, 3>(0, 0) = R;
+        Ad.template block<3, 3>(3, 3) = R;
 
+        Ad.template block<3, 3>(3, 0) = SO3Type::hat(m_translation) * R;
+        return Ad;
+    }
 
-		Matrix4 matrix() const {
-			Matrix4 T = Matrix4::Identity();
-			T.template block<3, 3>(0, 0) = m_rotation.matrix();
-			T.template block<3, 1>(0, 3) = m_translation;
-			return T;
-		}
+    /**
+     * @brief hat operator of se(3): [phi ; rho] -> [[phi]x rho ; 0 0] (CRTP hook of LieGroup::hat,
+     * used by the generic BCH(), matrixLog() and ad()).
+     */
+    static Matrix4 computeHat(const TangentVector &xi) {
+        Matrix4 X = Matrix4::Zero();
+        X.template block<3, 3>(0, 0) = SO3Type::hat(Vector3(xi.template head<3>()));
+        X.template block<3, 1>(0, 3) = xi.template tail<3>();
+        return X;
+    }
 
-		// ========== Projection Matrix ==========
-		AdjointMatrix buildProjectionMatrix(const Matrix3 &rotation) const {
-			// Build the projection matrix for the frame
-			AdjointMatrix proj_matrix = AdjointMatrix::Zero();
-			proj_matrix.template block<3, 3>(0, 3) = rotation.matrix();
+    /// vee operator of se(3), inverse of hat().
+    static TangentVector computeVee(const Matrix4 &X) {
+        TangentVector xi;
+        xi.template head<3>() = SO3Type::vee(Matrix3(X.template block<3, 3>(0, 0)));
+        xi.template tail<3>() = X.template block<3, 1>(0, 3);
+        return xi;
+    }
 
-			proj_matrix.template block<3, 3>(3, 0) = rotation.matrix();
+    /// Left Jacobian of SE(3) exp — CRTP hook for LieGroup::leftJacobian.
+    static AdjointMatrix computeLeftJacobian(const TangentVector &xi) {
+        const Vector3 phi = xi.template head<3>();
+        const Vector3 rho = xi.template tail<3>();
+        const Matrix3 Jl = SO3Type::leftJacobian(phi);  // SO3 left Jacobian
+        const Matrix3 Q = jacobianQ(rho, phi);
+        AdjointMatrix M = AdjointMatrix::Zero();
+        M.template block<3, 3>(0, 0) = Jl;
+        M.template block<3, 3>(3, 3) = Jl;
+        M.template block<3, 3>(3, 0) = Q;
+        return M;
+    }
 
-			return proj_matrix;
-		}
+    /// Inverse left Jacobian — CRTP hook for LieGroup::leftJacobianInverse.
+    static AdjointMatrix computeLeftJacobianInverse(const TangentVector &xi) {
+        const Vector3 phi = xi.template head<3>();
+        const Vector3 rho = xi.template tail<3>();
+        const Matrix3 Ji = so3LeftJacobianInverse(phi);
+        const Matrix3 Q = jacobianQ(rho, phi);
+        AdjointMatrix M = AdjointMatrix::Zero();
+        M.template block<3, 3>(0, 0) = Ji;
+        M.template block<3, 3>(3, 3) = Ji;
+        M.template block<3, 3>(3, 0) = -Ji * Q * Ji;
+        return M;
+    }
 
-		/**
-		 * @brief Extract position and orientation as separate components.
-		 * @param position Output position vector.
-		 * @param orientation Output quaternion.
-		 */
-		void getPositionAndOrientation(Vector3 &position, Quaternion &orientation) const {
-			position = m_translation;
-			orientation = m_rotation.quaternion();
-		}
+    /// Right Jacobian Jr(ξ) = Jl(-ξ) — CRTP hook.
+    static AdjointMatrix computeRightJacobian(const TangentVector &xi) {
+        return computeLeftJacobian(-xi);
+    }
 
-		/**
-		 * @brief Print the SE3 element to an output stream.
-		 * This method is required by the LieGroup CRTP interface.
-		 * @param os Output stream to write to.
-		 * @return Reference to the output stream.
-		 */
-		std::ostream &print(std::ostream &os) const {
-			os << "SE3(R=" << m_rotation << ", t=[" << m_translation[0] << ", " << m_translation[1] << ", "
-			   << m_translation[2] << "])";
-			return os;
-		}
+    /// Inverse right Jacobian Jr⁻¹(ξ) = Jl⁻¹(-ξ) — CRTP hook.
+    static AdjointMatrix computeRightJacobianInverse(const TangentVector &xi) {
+        return computeLeftJacobianInverse(-xi);
+    }
 
-		/**
-		 * @brief Computes the Baker-Campbell-Hausdorff (BCH) approximation for log(exp(x) * exp(y)).
-		 *
-		 * Z = log(exp(X) * exp(Y)) ≈ X + Y + 0.5 * [X, Y]   (error O(|X,Y|^3))
-		 *
-		 * Tangent vectors use the [phi ; rho] layout of computeExp/computeLog (angular part first,
-		 * linear part last); the bracket is lieBracket().
-		 *
-		 * @param x First tangent vector.
-		 * @param y Second tangent vector.
-		 * @return Approximate tangent vector Z.
-		 */
-		static TangentVector bchSecondOrder(const TangentVector &x, const TangentVector &y) {
-			// Second order: x + y + 1/2 [x, y], bracket in the [phi ; rho] layout (same as computeExp/computeLog).
-			// Higher orders (1/12 ([x,[x,y]] + [y,[y,x]]), ...) can be added if needed.
-			return x + y + Scalar(0.5) * lieBracket(x, y);
-		}
+    /**
+     * @brief Algebra adjoint operator ad_v of v = [phi ; rho]: ad_v w = [v, w].
+     *          *   ad_v = [ [phi]x      0     ]
+     *          [ [rho]x   [phi]x   ]
+     *          * Independent of any group element (no rotation block); this is the derivative at t
+     * = 0 of Ad(exp(t v)). Static, but can still be called on an instance for backward
+     * compatibility. Also the CRTP hook LieGroup::ad() expects.
+     */
+    static AdjointMatrix computeAd(const TangentVector &v) {
+        const Matrix3 phi_x = SO3Type::hat(Vector3(v.template head<3>()));
+        const Matrix3 rho_x = SO3Type::hat(Vector3(v.template tail<3>()));
+        AdjointMatrix ad = AdjointMatrix::Zero();
+        ad.template block<3, 3>(0, 0) = phi_x;
+        ad.template block<3, 3>(3, 3) = phi_x;
+        ad.template block<3, 3>(3, 0) = rho_x;
+        return ad;
+    }
 
-		/**
-		 * @brief Parallel transport of a tangent vector along a geodesic.
-		 *
-		 * Transports vector v from the tangent space at Identity to the tangent space at 'this'
-		 * along the geodesic connecting them.
-		 * For Lie groups, this is often related to the left/right translation or the exponential map derivative.
-		 *
-		 * Here we implement the parallel transport associated with the Cartan-Schouten connection (0-connection),
-		 * which for a Lie group corresponds to: P_{I->g}(v) = g * v * g^-1 = Ad(g) * v ?
-		 * Or simply left translation?
-		 *
-		 * In the context of Cosserat rods, parallel transport usually refers to transporting a frame
-		 * without inducing twist (Bishop frame).
-		 *
-		 * However, as a general Lie group operation, we might define it as:
-		 * v_transported = dL_g (v) (Left translation) -> moves v from Te to Tg
-		 * But TangentVector is usually defined at Identity (Lie Algebra).
-		 *
-		 * If we mean transporting a vector v in Te to another vector v' in Te that "corresponds" to it
-		 * after moving along the geodesic exp(u), it typically involves the dexp operator.
-		 *
-		 * Let's implement the "Parallel Transport" that approximates the change in a vector field
-		 * parallel to the geodesic.
-		 *
-		 * For now, let's implement a simple approximation:
-		 * v_out = (I - 0.5 * ad(u)) * v = v - 0.5 * [u, v]  (First order approximation of parallel transport along u)
-		 * where u = log(this). Vectors use the [phi ; rho] layout (angular first), see lieBracket().
-		 *
-		 * @param v The tangent vector to transport.
-		 * @return The transported tangent vector.
-		 */
-		TangentVector parallelTransport(const TangentVector &v) const {
-			const TangentVector u = this->log();
-			return v - Scalar(0.5) * lieBracket(u, v);
-		}
+    /**
+     * @brief Approximate equality. The translations are compared with an absolute tolerance
+     * scaled by max(1, |t|): Eigen's isApprox is relative (|a-b| <= eps min(|a|,|b|)), so it
+     * is false for any non-zero difference when one translation is exactly 0, e.g. for
+     * identity versus a product g * g^-1 whose translation is 1e-17.
+     */
+    bool computeIsApprox(const SE3 &other, const Scalar &eps = Types<Scalar>::tolerance()) const {
+        const Scalar scale =
+            std::max(Scalar(1), std::max(m_translation.norm(), other.m_translation.norm()));
+        return m_rotation.isApprox(other.m_rotation, eps) &&
+               (m_translation - other.m_translation).norm() <= eps * scale;
+    }
 
-	private:
-		SO3Type m_rotation;
-		Vector3 m_translation;
-		/**
-		 * @brief Small angle approximation for SE(3) exponential.
-		 */
-		static SE3 expCosseratSmall(const Vector3 &rho, const Vector3 &phi, const Scalar &length) noexcept {
-			// For small rotations: T ≈ I + length * ξ̂
-			// Build the se(3) matrix ξ̂
-			// ξ̂ = [φ×  ρ]  where φ× is the skew-symmetric matrix of φ
-			Matrix4 xi_hat = buildXiHat(rho, phi);
+    /**
+     * @brief Checks if the current SE3 element is valid.
+     * @return True if rotation is valid and translation is finite.
+     */
+    bool computeIsValid() const {
+        // Check if rotation is valid (unit quaternion) and translation has finite values
+        // We can use a loose tolerance for the quaternion norm check
+        return m_rotation.isApprox(m_rotation.normalized(), Scalar(1e-4)) &&
+               m_translation.allFinite();
+    }
 
-			Matrix4 g_x = Matrix4::Identity() + length * xi_hat;
+    /**
+     * @brief Normalizes the SE3 element.
+     * Normalizes the rotation component.
+     */
+    void computeNormalize() {
+        // Normalize the quaternion to ensure it remains a valid rotation
+        // We can't modify m_rotation directly if it doesn't expose a normalize method that modifies
+        // in-place But SO3 is likely a wrapper around a quaternion Let's assume we can assign a
+        // normalized version back
+        m_rotation = m_rotation.normalized();
+    }
 
-			// Small angle quaternion: q ≈ (1, 0.5 * rotation_vec)
-			// const Vector3 half_rotation = rotation_vec * 0.5;
-			// Quaternion rotation(1.0, half_rotation.x(), half_rotation.y(), half_rotation.z());
-			// rotation.normalize();
+    /**
+     * @brief Generates a random SE3 element.
+     * @tparam Generator The type of the random number generator.
+     * @param gen The random number generator.
+     * @return A random SE3 element.
+     */
+    template<typename Generator>
+    static SE3 computeRandom(Generator &gen) {
+        // Generate random rotation (quaternion)
+        // A simple way is to generate a random unit vector for axis and random angle
+        // Or generate random quaternion directly
+        // For simplicity, let's use a random vector for translation and a random rotation
 
-			return SE3(g_x);
-		}
-		/**
-		 * @brief General case for SE(3) exponential with Cosserat-style approach.
-		 */
-		/**
-		 * @brief General case SE(3) exponential using 3rd-order Taylor expansion.
-		 */
-		static SE3 expCosseratGeneral(const Vector3 &rho, const Vector3 &phi, const Scalar &phi_norm,
-									  const Scalar &length) noexcept {
-			const Scalar s_phi_norm = length * phi_norm;
-			const Scalar phi_norm2 = phi_norm * phi_norm;
-			const Scalar phi_norm3 = phi_norm2 * phi_norm;
+        // Random translation
+        Vector3 t = Types<Scalar>::template randomVector<3>(gen);
 
-			// Cosserat coefficients
-			const Scalar cos_s_phi = std::cos(s_phi_norm);
-			const Scalar sin_s_phi = std::sin(s_phi_norm);
+        // Haar-distributed rotation (see SO3::computeRandom)
+        return SE3(SO3Type::Random(gen), t);
+    }
 
-			const Scalar alpha = (1.0 - cos_s_phi) / phi_norm2;
-			const Scalar beta = (s_phi_norm - sin_s_phi) / phi_norm3;
+    // ========== Accessors ==========
+   public:
+    const SO3Type &rotation() const { return m_rotation; }
+    SO3Type &rotation() { return m_rotation; }
+    const Vector3 &translation() const { return m_translation; }
+    Vector3 &translation() { return m_translation; }
 
-			// Build se(3) matrix ξ̂
-			const Matrix4 xi_hat = buildXiHat(rho, phi);
+    Matrix4 matrix() const {
+        Matrix4 T = Matrix4::Identity();
+        T.template block<3, 3>(0, 0) = m_rotation.matrix();
+        T.template block<3, 1>(0, 3) = m_translation;
+        return T;
+    }
 
-			// Compute powers: ξ̂², ξ̂³
-			const Matrix4 xi_hat2 = xi_hat * xi_hat;
-			const Matrix4 xi_hat3 = xi_hat2 * xi_hat;
+    // ========== Projection Matrix ==========
+    AdjointMatrix buildProjectionMatrix(const Matrix3 &rotation) const {
+        // Build the projection matrix for the frame
+        AdjointMatrix proj_matrix = AdjointMatrix::Zero();
+        proj_matrix.template block<3, 3>(0, 3) = rotation.matrix();
 
-			// Taylor expansion: T = I + s·ξ̂ + α·ξ̂² + β·ξ̂³
-			const Matrix4 g_x = Matrix4::Identity() + length * xi_hat + alpha * xi_hat2 + beta * xi_hat3;
+        proj_matrix.template block<3, 3>(3, 0) = rotation.matrix();
 
-			return SE3(g_x);
-		}
+        return proj_matrix;
+    }
 
-		/**
-		 * @brief Build the se(3) matrix representation ξ̂ ∈ ℝ⁴ˣ⁴.
-		 *
-		 * ξ̂ = [φ×  ρ]  where φ× is the skew-symmetric matrix of φ
-		 *     [0   0]
-		 *
-		 * @param rho Translation part (3D).
-		 * @param phi Rotation part (3D).
-		 * @return 4x4 se(3) matrix.
-		 */
-		static Matrix4 buildXiHat(const Vector3 &rho, const Vector3 &phi) noexcept {
-			Matrix4 xi_hat = Matrix4::Zero();
+    /**
+     * @brief Extract position and orientation as separate components.
+     * @param position Output position vector.
+     * @param orientation Output quaternion.
+     */
+    void getPositionAndOrientation(Vector3 &position, Quaternion &orientation) const {
+        position = m_translation;
+        orientation = m_rotation.quaternion();
+    }
 
-			// Top-left 3x3: skew-symmetric matrix [φ]×
-			xi_hat(0, 1) = -phi.z();
-			xi_hat(0, 2) = phi.y();
-			xi_hat(1, 0) = phi.z();
-			xi_hat(1, 2) = -phi.x();
-			xi_hat(2, 0) = -phi.y();
-			xi_hat(2, 1) = phi.x();
+    /**
+     * @brief Print the SE3 element to an output stream.
+     * This method is required by the LieGroup CRTP interface.
+     * @param os Output stream to write to.
+     * @return Reference to the output stream.
+     */
+    std::ostream &print(std::ostream &os) const {
+        os << "SE3(R=" << m_rotation << ", t=[" << m_translation[0] << ", " << m_translation[1]
+           << ", " << m_translation[2] << "])";
+        return os;
+    }
 
-			// Translation part: [1 + rho_x, rho_y, rho_z]. rho is the strain, i.e. the deviation from the rest
-			// configuration whose spatial derivative is the unit stretch e_x (see STRAIN_CONVENTION.md).
-			xi_hat(0, 3) = 1 + rho.x();
-			xi_hat(1, 3) = rho.y();
-			xi_hat(2, 3) = rho.z();
+    /**
+     * @brief Computes the Baker-Campbell-Hausdorff (BCH) approximation for log(exp(x) * exp(y)).
+     *
+     * Z = log(exp(X) * exp(Y)) ≈ X + Y + 0.5 * [X, Y]   (error O(|X,Y|^3))
+     *
+     * Tangent vectors use the [phi ; rho] layout of computeExp/computeLog (angular part first,
+     * linear part last); the bracket is lieBracket().
+     *
+     * @param x First tangent vector.
+     * @param y Second tangent vector.
+     * @return Approximate tangent vector Z.
+     */
+    static TangentVector bchSecondOrder(const TangentVector &x, const TangentVector &y) {
+        // Second order: x + y + 1/2 [x, y], bracket in the [phi ; rho] layout (same as
+        // computeExp/computeLog). Higher orders (1/12 ([x,[x,y]] + [y,[y,x]]), ...) can be added if
+        // needed.
+        return x + y + Scalar(0.5) * lieBracket(x, y);
+    }
 
-			// The bottom row is already zero
-			return xi_hat;
-		}
-	};
+    /**
+     * @brief Parallel transport of a tangent vector along a geodesic.
+     *
+     * Transports vector v from the tangent space at Identity to the tangent space at 'this'
+     * along the geodesic connecting them.
+     * For Lie groups, this is often related to the left/right translation or the exponential map
+     * derivative.
+     *
+     * Here we implement the parallel transport associated with the Cartan-Schouten connection
+     * (0-connection), which for a Lie group corresponds to: P_{I->g}(v) = g * v * g^-1 = Ad(g) * v
+     * ? Or simply left translation?
+     *
+     * In the context of Cosserat rods, parallel transport usually refers to transporting a frame
+     * without inducing twist (Bishop frame).
+     *
+     * However, as a general Lie group operation, we might define it as:
+     * v_transported = dL_g (v) (Left translation) -> moves v from Te to Tg
+     * But TangentVector is usually defined at Identity (Lie Algebra).
+     *
+     * If we mean transporting a vector v in Te to another vector v' in Te that "corresponds" to it
+     * after moving along the geodesic exp(u), it typically involves the dexp operator.
+     *
+     * Let's implement the "Parallel Transport" that approximates the change in a vector field
+     * parallel to the geodesic.
+     *
+     * For now, let's implement a simple approximation:
+     * v_out = (I - 0.5 * ad(u)) * v = v - 0.5 * [u, v]  (First order approximation of parallel
+     * transport along u) where u = log(this). Vectors use the [phi ; rho] layout (angular first),
+     * see lieBracket().
+     *
+     * @param v The tangent vector to transport.
+     * @return The transported tangent vector.
+     */
+    TangentVector parallelTransport(const TangentVector &v) const {
+        const TangentVector u = this->log();
+        return v - Scalar(0.5) * lieBracket(u, v);
+    }
 
-	// ========== Type Aliases ==========
-	using SE3f = SE3<float>;
-	using SE3d = SE3<double>;
+   private:
+    SO3Type m_rotation;
+    Vector3 m_translation;
+    /**
+     * @brief Small angle approximation for SE(3) exponential.
+     */
+    static SE3 expCosseratSmall(const Vector3 &rho, const Vector3 &phi,
+                                const Scalar &length) noexcept {
+        // For small rotations: T ≈ I + length * ξ̂
+        // Build the se(3) matrix ξ̂
+        // ξ̂ = [φ×  ρ]  where φ× is the skew-symmetric matrix of φ
+        Matrix4 xi_hat = buildXiHat(rho, phi);
 
-} // namespace sofa::component::cosserat::liegroups
+        Matrix4 g_x = Matrix4::Identity() + length * xi_hat;
+
+        // Small angle quaternion: q ≈ (1, 0.5 * rotation_vec)
+        // const Vector3 half_rotation = rotation_vec * 0.5;
+        // Quaternion rotation(1.0, half_rotation.x(), half_rotation.y(), half_rotation.z());
+        // rotation.normalize();
+
+        return SE3(g_x);
+    }
+    /**
+     * @brief General case for SE(3) exponential with Cosserat-style approach.
+     */
+    /**
+     * @brief General case SE(3) exponential using 3rd-order Taylor expansion.
+     */
+    static SE3 expCosseratGeneral(const Vector3 &rho, const Vector3 &phi, const Scalar &phi_norm,
+                                  const Scalar &length) noexcept {
+        const Scalar s_phi_norm = length * phi_norm;
+        const Scalar phi_norm2 = phi_norm * phi_norm;
+        const Scalar phi_norm3 = phi_norm2 * phi_norm;
+
+        // Cosserat coefficients
+        const Scalar cos_s_phi = std::cos(s_phi_norm);
+        const Scalar sin_s_phi = std::sin(s_phi_norm);
+
+        const Scalar alpha = (1.0 - cos_s_phi) / phi_norm2;
+        const Scalar beta = (s_phi_norm - sin_s_phi) / phi_norm3;
+
+        // Build se(3) matrix ξ̂
+        const Matrix4 xi_hat = buildXiHat(rho, phi);
+
+        // Compute powers: ξ̂², ξ̂³
+        const Matrix4 xi_hat2 = xi_hat * xi_hat;
+        const Matrix4 xi_hat3 = xi_hat2 * xi_hat;
+
+        // Taylor expansion: T = I + s·ξ̂ + α·ξ̂² + β·ξ̂³
+        const Matrix4 g_x =
+            Matrix4::Identity() + length * xi_hat + alpha * xi_hat2 + beta * xi_hat3;
+
+        return SE3(g_x);
+    }
+
+    /**
+     * @brief Build the se(3) matrix representation ξ̂ ∈ ℝ⁴ˣ⁴.
+     *
+     * ξ̂ = [φ×  ρ]  where φ× is the skew-symmetric matrix of φ
+     *     [0   0]
+     *
+     * @param rho Translation part (3D).
+     * @param phi Rotation part (3D).
+     * @return 4x4 se(3) matrix.
+     */
+    static Matrix4 buildXiHat(const Vector3 &rho, const Vector3 &phi) noexcept {
+        Matrix4 xi_hat = Matrix4::Zero();
+
+        // Top-left 3x3: skew-symmetric matrix [φ]×
+        xi_hat(0, 1) = -phi.z();
+        xi_hat(0, 2) = phi.y();
+        xi_hat(1, 0) = phi.z();
+        xi_hat(1, 2) = -phi.x();
+        xi_hat(2, 0) = -phi.y();
+        xi_hat(2, 1) = phi.x();
+
+        // Translation part: [1 + rho_x, rho_y, rho_z]. rho is the strain, i.e. the deviation from
+        // the rest configuration whose spatial derivative is the unit stretch e_x (see
+        // STRAIN_CONVENTION.md).
+        xi_hat(0, 3) = 1 + rho.x();
+        xi_hat(1, 3) = rho.y();
+        xi_hat(2, 3) = rho.z();
+
+        // The bottom row is already zero
+        return xi_hat;
+    }
+};
+
+// ========== Type Aliases ==========
+using SE3f = SE3<float>;
+using SE3d = SE3<double>;
+
+}  // namespace sofa::component::cosserat::liegroups
 
 // Out-of-line free functions (operator/, Euler conversions, interpolate).
 #include "SE3.inl"
-

@@ -66,7 +66,7 @@ void CosseratTopologyBuilder::init() {
         // d_orientations stores rotation vectors ω = log(R) ∈ ℝ³ (SOFA-accessible from Python)
         sofa::type::vector<sofa::type::Vec3d> orientations;
         orientations.reserve(frames_vector.size());
-        for (const auto& R : frames_vector) {
+        for (const auto &R : frames_vector) {
             const auto omega = R.log();
             orientations.emplace_back(omega.x(), omega.y(), omega.z());
         }
@@ -78,10 +78,11 @@ void CosseratTopologyBuilder::init() {
 
     if (l_topology.get()) {
         // Build edge connectivity as SOFA topology edges (unsigned int pairs)
-        using TopoEdge = sofa::component::topology::container::dynamic::EdgeSetTopologyContainer::Edge;
+        using TopoEdge =
+            sofa::component::topology::container::dynamic::EdgeSetTopologyContainer::Edge;
         sofa::type::vector<TopoEdge> topo_edges;
         topo_edges.reserve(edges_vector.size());
-        for (const auto& e : edges_vector) {
+        for (const auto &e : edges_vector) {
             topo_edges.push_back(TopoEdge{e.first, e.second});
         }
         l_topology.get()->d_edge.setValue(topo_edges);
