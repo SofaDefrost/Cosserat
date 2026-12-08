@@ -56,6 +56,55 @@ using sofa::core::behavior::MultiMatrixAccessor;
 using sofa::helper::WriteAccessor;
 
 template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA)
+    -> StiffnessMatrix
+    requires (N == 6)
+{
+    StiffnessMatrix K;
+    K.clear();
+    K[0][0] = GI;
+    K[1][1] = EIy;
+    K[2][2] = EIz;
+
+    K[3][3] = EA;
+    K[4][4] = GA;
+    K[5][5] = GA;
+    return K;
+}
+
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area)
+    -> StiffnessMatrix
+ requires (N == 6)
+{
+    const Real G = E / (2.0 * (1.0 + nu));
+    return fromInertia(G * J, E * Iy, E * Iz, E * area, G * area);
+}
+
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromInertia(Real GI, Real EIy, Real EIz)
+    -> StiffnessMatrix
+    requires (N == 3)
+{
+    StiffnessMatrix K;
+    K.clear();
+    K[0][0] = GI;
+    K[1][1] = EIy;
+    K[2][2] = EIz;
+    return K;
+}
+
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz)
+    -> StiffnessMatrix
+    requires (N == 3)
+{
+    const Real G = E / (2.0 * (1.0 + nu));
+    return fromInertia(G * J, E * Iy, E * Iz);
+}
+
+
+template<typename DataTypes>
 BeamHookeLawForceField<DataTypes>::BeamHookeLawForceField()
     : Inherit1(),
       d_variantSections(
@@ -147,22 +196,18 @@ void BeamHookeLawForceField<DataTypes>::reinit() {
     Inherit1::reinit();
     // if we are dealing with different physical properties : YM and PR
     if (!d_variantSections.getValue()) {
-        Mat33 k;
+        StiffnessMatrix k;
         // TODO(dmarchal, 2026-12-07): it is unclear to me why we have this two cases.
         //     is it a kind of a hack or a real feature that is worth keeping through refactoring?
         if (!d_useInertiaParams.getValue()) {
             Real E = this->d_youngModuluses.getValue()[0];
-            Real G = E / (2.0 * (1.0 + this->d_poissonRatios.getValue()[0]));
-            // Inertial matrix
-            k[0][0] = G * this->J;
-            k[1][1] = E * this->Iy;
-            k[2][2] = E * this->Iz;
+            Real nu = this->d_poissonRatios.getValue()[0];
+            k = StiffnessMatrix::fromYoungAndPoisson(E, nu, this->J, this->Iy, this->Iz);
         } else {
             msg_info() << "Pre-calculated inertia parameters are used for the computation "
                           "of the stiffness matrix.";
-            k[0][0] = d_GI.getValue();
-            k[1][1] = d_EI.getValue();
-            k[2][2] = d_EI.getValue();
+            // TODO(dmarchal: the initial formula is using d_EI twice... is this correct ?)
+            k = StiffnessMatrix::fromInertia(d_GI.getValue(), d_EI.getValue(), d_EI.getValue());
         }
         K.resize(this->d_length.getValue().size(), k);
     } else {
@@ -184,13 +229,8 @@ void BeamHookeLawForceField<DataTypes>::reinit() {
            is essential for computing forces and simulating beam behavior.*/
         K.clear();
         for (size_t i = 0; i < szL; i++) {
-            Mat33 tmp;
-            Real E = youngModuluses[i];
-            Real G = E / (2.0 * (1.0 + poissonRatios[i]));
-            tmp[0][0] = G * this->J;
-            tmp[1][1] = E * this->Iy;
-            tmp[2][2] = E * this->Iz;
-            K.push_back(tmp);
+            K.emplace_back(StiffnessMatrix::fromYoungAndPoisson(youngModuluses[i], poissonRatios[i],
+                                                                this->J, this->Iy, this->Iz));
         }
         msg_info() << "If you plan to use a multi section beam with (different "
                       "mechanical properties) and pre-calculated inertia parameters "
@@ -328,27 +368,5 @@ void BeamHookeLawForceField<DataTypes>::displaySectionMatrix(const Mat33 &matrix
         msg_info() << "\n";
     }
 }
-
-template<typename DataTypes>
-auto BeamHookeLawForceField<DataTypes>::stiffnessFromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA) -> StiffnessMatrix
-{
-    StiffnessMatrix K;
-    K.clear();
-    K[0][0] = GI;
-    K[1][1] = EIy;
-    K[2][2] = EIz;
-    K[3][3] = EA;
-    K[4][4] = GA;
-    K[5][5] = GA;
-    return K;
-}
-
-template<typename DataTypes>
-auto BeamHookeLawForceField<DataTypes>::stiffnessFromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area) -> StiffnessMatrix
-{
-    const Real G = E / (2.0 * (1.0 + nu));
-    return stiffnessFromInertia(G * J, E * Iy, E * Iz, E * area, G * area);
-}
-
 
 }  // namespace sofa::component::forcefield

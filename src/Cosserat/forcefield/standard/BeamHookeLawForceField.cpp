@@ -48,14 +48,14 @@ void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
         msg_info() << "Pre-calculated inertia parameters are used for the computation of the "
                       "stiffness matrix.";
 
-        k = stiffnessFromInertia(d_GI.getValue(), d_EIy.getValue(), d_EIz.getValue(),
-                                 d_EA.getValue(), d_GA.getValue());
+        k = StiffnessMatrix::fromInertia(d_GI.getValue(), d_EIy.getValue(), d_EIz.getValue(), d_EA.getValue(), d_GA.getValue());
 
         msg_warning_when(d_variantSections.getValue()) << "variantSections is not supported together with useInertiaParams: "
                              "the same inertia parameters are used for every section.";
     }else{
-        k = stiffnessFromYoungAndPoisson(this->d_youngModuluses.getValue()[0], this->d_poissonRatios.getValue()[0],
-                                         J, Iy, Iz, m_crossSectionArea);
+        k = StiffnessMatrix::fromYoungAndPoisson(this->d_youngModuluses.getValue()[0],
+                                                 this->d_poissonRatios.getValue()[0],
+                                                 J, Iy, Iz, m_crossSectionArea);
     }
     K.clear();
     if (!d_variantSections.getValue()){
@@ -76,7 +76,7 @@ void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
     }
     K.reserve(sectionCount);
     for (std::size_t k = 0; k < sectionCount; ++k)
-        K.push_back(stiffnessFromYoungAndPoisson(youngs[k], poissons[k], J, Iy, Iz, m_crossSectionArea));
+        K.emplace_back(StiffnessMatrix::fromYoungAndPoisson(youngs[k], poissons[k], J, Iy, Iz, m_crossSectionArea));
 }
 
 // Explicit template Instantiation for Vec3Types

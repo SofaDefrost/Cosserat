@@ -56,7 +56,28 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     typedef Mat<3, 3, Real> Mat33;
     typedef Mat<6, 6, Real> Mat66;
 
-    typedef Mat<DataTypes::spatial_dimensions, DataTypes::spatial_dimensions, Real> StiffnessMatrix;
+    //typedef  StiffnessMatrix;
+
+    class StiffnessMatrix : public Mat<DataTypes::spatial_dimensions, DataTypes::spatial_dimensions, Real>
+    {
+       public:
+        StiffnessMatrix() = default;
+        StiffnessMatrix(const StiffnessMatrix&) = default;
+        StiffnessMatrix(StiffnessMatrix&&) = default;
+
+        StiffnessMatrix& operator=(const StiffnessMatrix&) = default;
+        StiffnessMatrix& operator=(StiffnessMatrix&&) = default;
+
+        static constexpr auto N = DataTypes::spatial_dimensions;
+
+        // Vec6
+        static StiffnessMatrix fromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA) requires (N == 6);
+        static StiffnessMatrix fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area) requires (N == 6);
+
+        // Vec3
+        static StiffnessMatrix fromInertia(Real GI, Real EIy, Real EIz) requires (N == 3);
+        static StiffnessMatrix fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz) requires (N == 3);
+    };
 
    public:
     BeamHookeLawForceField();
@@ -109,9 +130,6 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     bool compute_df;
 
     type::vector<StiffnessMatrix> K;
-
-    StiffnessMatrix stiffnessFromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA);
-    StiffnessMatrix stiffnessFromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area);
 };
 
 // Explicit declaration of this spécialisation
