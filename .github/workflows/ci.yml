@@ -85,11 +85,23 @@ jobs:
           name: ${{ steps.sanitize.outputs.artifact_name }}
           path: ${{ env.WORKSPACE_INSTALL_PATH }}
 
+      - name: Wait for artifact to be available
+        shell: bash
+        run: |
+          sleep 5
+
       - name: Install artifact
         uses: actions/download-artifact@v4
         with:
           name: ${{ steps.sanitize.outputs.artifact_name }}
           path: ${{ env.WORKSPACE_ARTIFACT_PATH }}
+
+      - name: Tests
+        shell: bash
+        run: |
+          cd ${{ env.WORKSPACE_ARTIFACT_PATH }}
+          ls -la
+          sleep 5
 
       # - name: Set env vars for tests
       #   shell: bash
