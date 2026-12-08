@@ -329,4 +329,26 @@ void BeamHookeLawForceField<DataTypes>::displaySectionMatrix(const Mat33 &matrix
     }
 }
 
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::stiffnessFromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA) -> StiffnessMatrix
+{
+    StiffnessMatrix K;
+    K.clear();
+    K[0][0] = GI;
+    K[1][1] = EIy;
+    K[2][2] = EIz;
+    K[3][3] = EA;
+    K[4][4] = GA;
+    K[5][5] = GA;
+    return K;
+}
+
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::stiffnessFromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area) -> StiffnessMatrix
+{
+    const Real G = E / (2.0 * (1.0 + nu));
+    return stiffnessFromInertia(G * J, E * Iy, E * Iz, E * area, G * area);
+}
+
+
 }  // namespace sofa::component::forcefield

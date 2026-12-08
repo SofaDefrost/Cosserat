@@ -109,6 +109,9 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     bool compute_df;
 
     type::vector<StiffnessMatrix> K;
+
+    StiffnessMatrix stiffnessFromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA);
+    StiffnessMatrix stiffnessFromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area);
 };
 
 // Explicit declaration of this spécialisation
