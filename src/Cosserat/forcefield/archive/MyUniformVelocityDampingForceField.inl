@@ -87,7 +87,7 @@ void MyUniformVelocityDampingForceField<DataTypes>::addDForce(const core::Mechan
         bFactor *= dampingCoefficient.getValue();
 
         //@todo why am I doing the loop over all dx and not just on the index involved in the
-        //operation?
+        // operation?
         //        for(unsigned int i=0; i<dx.size(); i++)
         //            df[i] -= dx[i]*bFactor;
         for (auto index : d_indices.getValue()) {
