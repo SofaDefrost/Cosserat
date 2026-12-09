@@ -21,10 +21,10 @@
 
 namespace sofa::component::cosserat::liegroups::testing {
 
-	using namespace sofa::testing;
+using namespace sofa::testing;
 
-	// LieGroup is an abstract base class, so it cannot be directly instantiated or tested.
-	// Tests for LieGroup functionalities should be performed through its concrete derived classes.
-	// This file serves as a placeholder.
+// LieGroup is an abstract base class, so it cannot be directly instantiated or tested.
+// Tests for LieGroup functionalities should be performed through its concrete derived classes.
+// This file serves as a placeholder.
 
-} // namespace sofa::component::cosserat::liegroups::testing
+}  // namespace sofa::component::cosserat::liegroups::testing

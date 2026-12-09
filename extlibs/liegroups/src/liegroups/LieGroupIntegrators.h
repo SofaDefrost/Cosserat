@@ -18,6 +18,7 @@
 #pragma once
 
 #include <functional>
+
 #include "SE3.h"
 #include "Twist.h"
 
@@ -67,12 +68,12 @@ namespace sofa::component::cosserat::liegroups {
  */
 template<typename _Scalar>
 class SE3Integrator {
-public:
-    using Scalar        = _Scalar;
-    using SE3Type       = SE3<Scalar>;
+   public:
+    using Scalar = _Scalar;
+    using SE3Type = SE3<Scalar>;
     using TangentVector = typename SE3Type::TangentVector;
-    using Vector3       = typename SE3Type::Vector3;
-    using Matrix6       = typename Types<Scalar>::Matrix6;
+    using Vector3 = typename SE3Type::Vector3;
+    using Matrix6 = typename Types<Scalar>::Matrix6;
 
     /** Callable: arc-length → strain vector ∈ se(3). */
     using StrainField = std::function<TangentVector(Scalar)>;
@@ -81,9 +82,9 @@ public:
      * @brief Integration method selector.
      */
     enum class Method {
-        Euler,    ///< 1st order — equivalent to expCosserat()
-        Midpoint, ///< 2nd order (RKMK2)
-        RKMK4     ///< 4th order (RK4 + Magnus commutator correction)
+        Euler,     ///< 1st order — equivalent to expCosserat()
+        Midpoint,  ///< 2nd order (RKMK2)
+        RKMK4      ///< 4th order (RK4 + Magnus commutator correction)
     };
 
     // ── Single-step integrators ──────────────────────────────────────────────
@@ -101,12 +102,8 @@ public:
      * @param s0     Starting arc-length
      * @param ds     Step size (element length)
      */
-    [[nodiscard]] static SE3Type integrateEuler(
-        const SE3Type&   g0,
-        const StrainField& strain,
-        Scalar s0,
-        Scalar ds)
-    {
+    [[nodiscard]] static SE3Type integrateEuler(const SE3Type& g0, const StrainField& strain,
+                                                Scalar s0, Scalar ds) {
         const TangentVector k1 = strain(s0);
         return g0.compose(SE3Type::expCosserat(k1, ds));
     }
@@ -125,12 +122,8 @@ public:
      * @param s0     Starting arc-length
      * @param ds     Step size (element length)
      */
-    [[nodiscard]] static SE3Type integrateMidpoint(
-        const SE3Type&    g0,
-        const StrainField& strain,
-        Scalar s0,
-        Scalar ds)
-    {
+    [[nodiscard]] static SE3Type integrateMidpoint(const SE3Type& g0, const StrainField& strain,
+                                                   Scalar s0, Scalar ds) {
         // Use expCosserat (not exp) to include the Cosserat reference
         // elongation correction (+1 in ρx) that buildXiHat applies.
         // This keeps Midpoint consistent with the Euler method.
@@ -166,20 +159,15 @@ public:
      * @param s0     Starting arc-length
      * @param ds     Step size (element length)
      */
-    [[nodiscard]] static SE3Type integrateRKMK4(
-        const SE3Type&    g0,
-        const StrainField& strain,
-        Scalar s0,
-        Scalar ds)
-    {
+    [[nodiscard]] static SE3Type integrateRKMK4(const SE3Type& g0, const StrainField& strain,
+                                                Scalar s0, Scalar ds) {
         const TangentVector k1 = strain(s0);
         const TangentVector k2 = strain(s0 + ds * Scalar(0.5));
         const TangentVector k3 = strain(s0 + ds * Scalar(0.5));
         const TangentVector k4 = strain(s0 + ds);
 
         // RK4 weighted average in the algebra
-        const TangentVector rk4_avg =
-            ds * (k1 + Scalar(2)*k2 + Scalar(2)*k3 + k4) / Scalar(6);
+        const TangentVector rk4_avg = ds * (k1 + Scalar(2) * k2 + Scalar(2) * k3 + k4) / Scalar(6);
 
         // Leading Magnus commutator correction (makes method 4th-order for
         // non-commutative algebras)
@@ -215,14 +203,8 @@ public:
      * @param method  Integration method (default: RKMK4)
      * @return Final pose g(s0 + L)
      */
-    [[nodiscard]] static SE3Type integrate(
-        const SE3Type&    g0,
-        const StrainField& strain,
-        Scalar s0,
-        Scalar L,
-        int    N      = 1,
-        Method method = Method::RKMK4)
-    {
+    [[nodiscard]] static SE3Type integrate(const SE3Type& g0, const StrainField& strain, Scalar s0,
+                                           Scalar L, int N = 1, Method method = Method::RKMK4) {
         const Scalar ds = L / Scalar(N);
         SE3Type g = g0;
 
@@ -259,14 +241,10 @@ public:
      * @param method  Integration method (default: RKMK4)
      * @return Vector of N+1 poses: [g(s0), g(s0+ds), …, g(s0+L)]
      */
-    [[nodiscard]] static std::vector<SE3Type> integratePath(
-        const SE3Type&    g0,
-        const StrainField& strain,
-        Scalar s0,
-        Scalar L,
-        int    N      = 1,
-        Method method = Method::RKMK4)
-    {
+    [[nodiscard]] static std::vector<SE3Type> integratePath(const SE3Type& g0,
+                                                            const StrainField& strain, Scalar s0,
+                                                            Scalar L, int N = 1,
+                                                            Method method = Method::RKMK4) {
         std::vector<SE3Type> path;
         path.reserve(static_cast<std::size_t>(N + 1));
         path.push_back(g0);
@@ -293,7 +271,7 @@ public:
         return path;
     }
 
-private:
+   private:
     /**
      * @brief Lie bracket [xi, eta] in se(3).
      *
@@ -302,10 +280,8 @@ private:
      *
      * This is the adjoint representation: ad_ξ · η.
      */
-    [[nodiscard]] static TangentVector lieBracket(
-        const TangentVector& xi,
-        const TangentVector& eta)
-    {
+    [[nodiscard]] static TangentVector lieBracket(const TangentVector& xi,
+                                                  const TangentVector& eta) {
         const Vector3 phi = xi.template head<3>();
         const Vector3 rho = xi.template tail<3>();
         const Vector3 psi = eta.template head<3>();
@@ -323,4 +299,4 @@ private:
 using SE3Integratord = SE3Integrator<double>;
 using SE3Integratorf = SE3Integrator<float>;
 
-} // namespace sofa::component::cosserat::liegroups
+}  // namespace sofa::component::cosserat::liegroups

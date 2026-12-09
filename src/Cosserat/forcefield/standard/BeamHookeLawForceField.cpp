@@ -46,13 +46,13 @@ template<>
 void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
     Inherit1::reinit();
 
-            // Pour du vec 6, on a  _m_K =diag([G*J E*Iy E*Iz E*A G*As G*As]); % stifness matrix
-            // Translational Stiffness (X, Y, Z directions):
-            //  Gs * J(i): Shearing modulus times the second moment of the area (torsional stiffness). E *
-            //  Js(i): Young's modulus times the second moment of the area (bending stiffness).
-            // Rotational Stiffness (X, Y, Z directions):
-            // E * A: Young's modulus times the cross-sectional area (axial stiffness).
-            // Gs * A: Shearing modulus times the cross-sectional area (shearing stiffness).
+    // Pour du vec 6, on a  _m_K =diag([G*J E*Iy E*Iz E*A G*As G*As]); % stifness matrix
+    // Translational Stiffness (X, Y, Z directions):
+    //  Gs * J(i): Shearing modulus times the second moment of the area (torsional stiffness). E *
+    //  Js(i): Young's modulus times the second moment of the area (bending stiffness).
+    // Rotational Stiffness (X, Y, Z directions):
+    // E * A: Young's modulus times the cross-sectional area (axial stiffness).
+    // Gs * A: Shearing modulus times the cross-sectional area (shearing stiffness).
     const auto stiffness = [this](const Real E, const Real nu) {
         const Real G = E / (2.0 * (1.0 + nu));
         Mat66 K;
@@ -79,18 +79,18 @@ void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
         if (d_variantSections.getValue())
             msg_warning() << "variantSections is not supported together with useInertiaParams: "
                              "the same inertia parameters are used for every section.";
-    }else{
+    } else {
         k = stiffness(this->d_youngModuluses.getValue()[0], this->d_poissonRatios.getValue()[0]);
     }
     K.clear();
-    if (!d_variantSections.getValue()){
+    if (!d_variantSections.getValue()) {
         K.resize(d_length.getValue().size(), k);
         return;
     }
 
     // Sections with their own Young's modulus and Poisson's ratio: one 6x6 matrix per section.
-    const auto &youngs = d_youngModuluses.getValue();
-    const auto &poissons = d_poissonRatios.getValue();
+    const auto& youngs = d_youngModuluses.getValue();
+    const auto& poissons = d_poissonRatios.getValue();
     const std::size_t sectionCount = this->d_length.getValue().size();
     if (youngs.size() != sectionCount || poissons.size() != sectionCount) {
         msg_error() << "variantSections: length (" << sectionCount << "), youngModulusList ("
@@ -100,8 +100,7 @@ void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
         return;
     }
     K.reserve(sectionCount);
-    for (std::size_t k = 0; k < sectionCount; ++k)
-        K.push_back(stiffness(youngs[k], poissons[k]));
+    for (std::size_t k = 0; k < sectionCount; ++k) K.push_back(stiffness(youngs[k], poissons[k]));
 }
 
 // Explicit template Instantiation for Vec3Types
@@ -113,7 +112,7 @@ using namespace sofa::defaulttype;
 
 namespace Cosserat {
 
-void registerBeamHookeLawForceField(sofa::core::ObjectFactory *factory) {
+void registerBeamHookeLawForceField(sofa::core::ObjectFactory* factory) {
     factory->registerObjects(
         sofa::core::ObjectRegistrationData("This component is used to compute internal stress for "
                                            "torsion (along x) and bending (y and z)")

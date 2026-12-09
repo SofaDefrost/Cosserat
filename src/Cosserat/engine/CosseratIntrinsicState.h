@@ -4,10 +4,10 @@
 #include <liegroups/SO3.h>
 #include <sofa/core/objectmodel/BaseObject.h>
 #include <sofa/core/objectmodel/Data.h>
-#include <sofa/type/Vec.h>
-#include <sofa/type/Mat.h>
-#include <sofa/type/vector.h>
 #include <sofa/core/objectmodel/Link.h>
+#include <sofa/type/Mat.h>
+#include <sofa/type/Vec.h>
+#include <sofa/type/vector.h>
 
 namespace sofa::component::cosserat::engine {
 
@@ -38,9 +38,7 @@ class SOFA_COSSERAT_API CosseratIntrinsicState : public sofa::core::objectmodel:
      * Registers this component under the "Vec3d" template so that Python scenes
      * can use `template="Vec3d"` when calling `node.addObject("CosseratIntrinsicState", ...)`.
      */
-    static std::string templateName(const CosseratIntrinsicState* = nullptr) {
-        return "Vec3d";
-    }
+    static std::string templateName(const CosseratIntrinsicState* = nullptr) { return "Vec3d"; }
 
     CosseratIntrinsicState();
     virtual ~CosseratIntrinsicState() = default;
@@ -73,7 +71,7 @@ class SOFA_COSSERAT_API CosseratIntrinsicState : public sofa::core::objectmodel:
      * rest_lengths[i] = ||x_{i+1} - x_i|| in the reference configuration.
      * Used by PainlessBeamForceField to normalise strains.
      */
-    const std::vector<double> &getRestLengths() const { return rest_lengths; }
+    const std::vector<double>& getRestLengths() const { return rest_lengths; }
 
     /**
      * @brief Computes the linear strain on segment i.
@@ -108,18 +106,17 @@ class SOFA_COSSERAT_API CosseratIntrinsicState : public sofa::core::objectmodel:
 
     void updateStrainsCache();
 
-protected:
+   protected:
     void init() override;
 
-private:
+   private:
     std::vector<sofa::type::Vec3d> cached_linear_strains;
     std::vector<sofa::type::Vec3d> cached_angular_strains;
     std::vector<double> rest_lengths;
-    int last_positions_counter    = 0;   // same type as Data::getCounter()
+    int last_positions_counter = 0;  // same type as Data::getCounter()
     int last_orientations_counter = 0;
     /// Count of cache recomputations (for sparse debug prints in updateStrainsCache).
     mutable int cache_update_count_ = 0;
-
 };
 
 }  // namespace sofa::component::cosserat::engine

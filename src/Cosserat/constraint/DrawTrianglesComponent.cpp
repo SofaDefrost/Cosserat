@@ -1,5 +1,5 @@
 #include "DrawTrianglesComponent.inl"
-//#include<sofa/helper/system/config.h>
+// #include<sofa/helper/system/config.h>
 
 namespace sofa {
 
@@ -11,12 +11,11 @@ using namespace sofa::defaulttype;
 
 SOFA_DECL_CLASS(DrawTrianglesComponent)
 
-int DrawTrianglesComponentClass = core::RegisterObject("Connection to Motive")
-.add< DrawTrianglesComponent >();
+int DrawTrianglesComponentClass =
+    core::RegisterObject("Connection to Motive").add<DrawTrianglesComponent>();
 
+}  // end namespace controller
 
-} //end namespace controller
+}  // end namespace component
 
-} //end namespace component
-
-} //end namespace sofa
+}  // end namespace sofa

@@ -68,27 +68,27 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     ///////////////////////////////////////////////////////////////////////////
 
     ////////////////////////// Inherited from ForceField /////////////////////////
-    void addForce(const MechanicalParams *mparams, DataVecDeriv &f, const DataVecCoord &x,
-                  const DataVecDeriv &v) override;
+    void addForce(const MechanicalParams* mparams, DataVecDeriv& f, const DataVecCoord& x,
+                  const DataVecDeriv& v) override;
 
-    void addDForce(const MechanicalParams *mparams, DataVecDeriv &df,
-                   const DataVecDeriv &dx) override;
+    void addDForce(const MechanicalParams* mparams, DataVecDeriv& df,
+                   const DataVecDeriv& dx) override;
 
-    void addKToMatrix(const MechanicalParams *mparams, const MultiMatrixAccessor *matrix) override;
+    void addKToMatrix(const MechanicalParams* mparams, const MultiMatrixAccessor* matrix) override;
 
-    double getPotentialEnergy(const MechanicalParams *mparams,
-                              const DataVecCoord &x) const override;
+    double getPotentialEnergy(const MechanicalParams* mparams,
+                              const DataVecCoord& x) const override;
     ////////////////////////////////////////////////////////////////////////////
 
     Real getRadius();
 
     // Debugging functions
-    void displayForces(const VecDeriv &forces, const std::string &label = "force - output");
-    void displayDForces(const VecDeriv &dForces, const std::string &label = "dForce - output");
-    void displayKMatrix(const MultiMatrixAccessor *matrix,
-                        const std::string &label = "KMatrix - output");
-    void displaySectionMatrix(const Mat33 &matrix,
-                              const std::string &label = "_m_K_section - output");
+    void displayForces(const VecDeriv& forces, const std::string& label = "force - output");
+    void displayDForces(const VecDeriv& dForces, const std::string& label = "dForce - output");
+    void displayKMatrix(const MultiMatrixAccessor* matrix,
+                        const std::string& label = "KMatrix - output");
+    void displaySectionMatrix(const Mat33& matrix,
+                              const std::string& label = "_m_K_section - output");
 
     void doValidateParameters() const override;
 
