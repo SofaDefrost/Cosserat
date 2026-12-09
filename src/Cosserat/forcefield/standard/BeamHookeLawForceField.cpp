@@ -46,41 +46,19 @@ template<>
 void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
     Inherit1::reinit();
 
-            // Pour du vec 6, on a  _m_K =diag([G*J E*Iy E*Iz E*A G*As G*As]); % stifness matrix
-            // Translational Stiffness (X, Y, Z directions):
-            //  Gs * J(i): Shearing modulus times the second moment of the area (torsional stiffness). E *
-            //  Js(i): Young's modulus times the second moment of the area (bending stiffness).
-            // Rotational Stiffness (X, Y, Z directions):
-            // E * A: Young's modulus times the cross-sectional area (axial stiffness).
-            // Gs * A: Shearing modulus times the cross-sectional area (shearing stiffness).
-    const auto stiffness = [this](const Real E, const Real nu) {
-        const Real G = E / (2.0 * (1.0 + nu));
-        Mat66 K;
-        K.clear();
-        K[0][0] = G * this->J;
-        K[1][1] = E * this->Iy;
-        K[2][2] = E * this->Iz;
-        K[3][3] = E * this->m_crossSectionArea;
-        K[4][4] = G * this->m_crossSectionArea;
-        K[5][5] = G * this->m_crossSectionArea;
-        return K;
-    };
-
     StiffnessMatrix k;
     if (d_useInertiaParams.getValue()) {
         msg_info() << "Pre-calculated inertia parameters are used for the computation of the "
                       "stiffness matrix.";
-        k[0][0] = d_GI.getValue();
-        k[1][1] = d_EIy.getValue();
-        k[2][2] = d_EIz.getValue();
-        k[3][3] = d_EA.getValue();
-        k[4][4] = d_GA.getValue();
-        k[5][5] = d_GA.getValue();
-        if (d_variantSections.getValue())
-            msg_warning() << "variantSections is not supported together with useInertiaParams: "
+
+        k = StiffnessMatrix::fromInertia(d_GI.getValue(), d_EIy.getValue(), d_EIz.getValue(), d_EA.getValue(), d_GA.getValue());
+
+        msg_warning_when(d_variantSections.getValue()) << "variantSections is not supported together with useInertiaParams: "
                              "the same inertia parameters are used for every section.";
     }else{
-        k = stiffness(this->d_youngModuluses.getValue()[0], this->d_poissonRatios.getValue()[0]);
+        k = StiffnessMatrix::fromYoungAndPoisson(this->d_youngModuluses.getValue()[0],
+                                                 this->d_poissonRatios.getValue()[0],
+                                                 J, Iy, Iz, m_crossSectionArea);
     }
     K.clear();
     if (!d_variantSections.getValue()){
@@ -101,7 +79,7 @@ void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
     }
     K.reserve(sectionCount);
     for (std::size_t k = 0; k < sectionCount; ++k)
-        K.push_back(stiffness(youngs[k], poissons[k]));
+        K.emplace_back(StiffnessMatrix::fromYoungAndPoisson(youngs[k], poissons[k], J, Iy, Iz, m_crossSectionArea));
 }
 
 // Explicit template Instantiation for Vec3Types
