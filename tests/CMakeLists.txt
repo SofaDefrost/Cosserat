@@ -32,6 +32,7 @@ set(SOURCE_FILES
     unit/LogExpRoundTripTest.cpp
     unit/CosseratNeedleSlidingConstraintTest.cpp
     unit/CosseratSlidingConstraintResolutionTest.cpp
+    unit/Frames2StrainCosseratMappingTest.cpp
     unit/BeamHookeLawForceFieldRayleighTest.cpp
     unit/CosseratMappingKinematicsTest.cpp
     unit/CosseratFrameSectionTest.cpp
