@@ -105,9 +105,9 @@ jobs:
             echo "$(cd $WORKSPACE_ARTIFACT_PATH/lib && pwd -W)" >> $GITHUB_PATH
             echo "$(cd $WORKSPACE_ARTIFACT_PATH/bin && pwd -W)" >> $GITHUB_PATH
           elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            echo "DYLD_LIBRARY_PATH=$WORKSPACE_BUILD_PATH/lib:$WORKSPACE_ARTIFACT_PATH/lib:$SOFA_ROOT/lib:$DYLD_LIBRARY_PATH" | tee -a $GITHUB_ENV
+            echo "DYLD_LIBRARY_PATH=$WORKSPACE_ARTIFACT_PATH/lib:$SOFA_ROOT/lib:$DYLD_LIBRARY_PATH" | tee -a $GITHUB_ENV
           fi
-          echo "LD_LIBRARY_PATH=$WORKSPACE_BUILD_PATH/lib:$WORKSPACE_ARTIFACT_PATH/lib:$SOFA_ROOT/lib:$LD_LIBRARY_PATH" | tee -a $GITHUB_ENV
+          echo "LD_LIBRARY_PATH=$WORKSPACE_ARTIFACT_PATH/lib:$SOFA_ROOT/lib:$LD_LIBRARY_PATH" | tee -a $GITHUB_ENV
 
       - name: Check environment vars for tests
         shell: bash
@@ -120,14 +120,8 @@ jobs:
           ls -la "$WORKSPACE_INSTALL_PATH"
           echo '------ ls -la "$WORKSPACE_ARTIFACT_PATH" ------'
           ls -la "$WORKSPACE_ARTIFACT_PATH"
-          echo '------ ls arti lib" ------'
+          echo '------ "$WORKSPACE_ARTIFACT_PATH/lib" ------'
           ls -la "$WORKSPACE_ARTIFACT_PATH/lib"
-          echo '------ ls arti build" ------'
-          ls -la "$WORKSPACE_ARTIFACT_PATH/build"
-          echo '------ ls build lib" ------'
-          ls -la "$WORKSPACE_BUILD_PATH/lib"
-          echo '------ ls build build" ------'
-          ls -la "$WORKSPACE_BUILD_PATH/build"
           echo '----------------------'
           echo "SOFA_ROOT = $SOFA_ROOT"
           echo '----------------------'
@@ -145,6 +139,8 @@ jobs:
         shell: bash
         run: |
           cd $WORKSPACE_BUILD_PATH
+          echo "------ $LD_LIBRARY_PATH ------"
+          ldd ./lib/libCosserat.so
           ./bin/Cosserat_tests${{ steps.sofa.outputs.exe }}
 
   deploy:
