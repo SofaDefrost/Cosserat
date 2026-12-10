@@ -104,9 +104,9 @@ jobs:
           sleep 5
 
       - name: Set env vars for tests
-         shell: bash
-         run: |
-           # Set env vars for tests
+        shell: bash
+        run: |
+          # Set env vars for tests
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             echo "$(cd $WORKSPACE_ARTIFACT_PATH/lib && pwd -W)" >> $GITHUB_PATH
             echo "$(cd $WORKSPACE_ARTIFACT_PATH/bin && pwd -W)" >> $GITHUB_PATH
