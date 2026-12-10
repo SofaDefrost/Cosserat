@@ -120,6 +120,14 @@ jobs:
           ls -la "$WORKSPACE_INSTALL_PATH"
           echo '------ ls -la "$WORKSPACE_ARTIFACT_PATH" ------'
           ls -la "$WORKSPACE_ARTIFACT_PATH"
+          echo '------ ls arti lib" ------'
+          ls -la "$WORKSPACE_ARTIFACT_PATH/lib"
+          echo '------ ls arti build" ------'
+          ls -la "$WORKSPACE_ARTIFACT_PATH/build"
+          echo '------ ls build lib" ------'
+          ls -la "$WORKSPACE_BUILD_PATH/lib"
+          echo '------ ls build build" ------'
+          ls -la "$WORKSPACE_BUILD_PATH/build"
           echo '----------------------'
           echo "SOFA_ROOT = $SOFA_ROOT"
           echo '----------------------'
