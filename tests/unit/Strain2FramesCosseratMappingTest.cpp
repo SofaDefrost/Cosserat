@@ -17,7 +17,6 @@
  ******************************************************************************/
 
 #include <Cosserat/mapping/Strain2FramesCosseratMapping.h>
-#include <Cosserat/mapping/Strain2FramesCosseratMapping.cpp>
 #include <gtest/gtest.h>
 #include <sofa/component/statecontainer/MechanicalObject.h>
 #include <sofa/core/MechanicalParams.h>
@@ -29,6 +28,8 @@
 #include <sofa/simulation/Node.h>
 #include <sofa/simulation/Simulation.h>
 #include <sofa/simulation/graph/DAGSimulation.h>
+
+#include <Cosserat/mapping/Strain2FramesCosseratMapping.cpp>
 
 using namespace Cosserat::mapping;
 using namespace sofa::defaulttype;
@@ -159,10 +160,10 @@ TEST_F(Strain2FramesCosseratMappingTest, ApplyZeroStrain) {
                    {strainState->read(sofa::core::vec_id::read_access::position)},
                    {rigidBase->read(sofa::core::vec_id::read_access::position)});
 
-    const auto &frames = outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
+    const auto& frames = outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
 
     for (size_t i = 0; i < frames.size(); ++i) {
-        const auto &frame = frames[i];
+        const auto& frame = frames[i];
 
         // Check position is along x-axis
         EXPECT_NEAR(frame.getCenter()[0], i * 1.0, 1e-6) << "Frame " << i << " x position";
@@ -170,7 +171,7 @@ TEST_F(Strain2FramesCosseratMappingTest, ApplyZeroStrain) {
         EXPECT_NEAR(frame.getCenter()[2], 0.0, 1e-6) << "Frame " << i << " z position";
 
         // Check orientation is identity
-        const auto &quat = frame.getOrientation();
+        const auto& quat = frame.getOrientation();
         EXPECT_NEAR(quat[0], 0.0, 1e-6) << "Frame " << i << " quat x";
         EXPECT_NEAR(quat[1], 0.0, 1e-6) << "Frame " << i << " quat y";
         EXPECT_NEAR(quat[2], 0.0, 1e-6) << "Frame " << i << " quat z";
@@ -202,7 +203,7 @@ TEST_F(Strain2FramesCosseratMappingTest, JacobianFiniteDifference) {
                    {strainState->read(sofa::core::vec_id::read_access::position)},
                    {rigidBase->read(sofa::core::vec_id::read_access::position)});
 
-    const auto &frames0 = outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
+    const auto& frames0 = outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
 
     // Test Jacobian for each strain component
     for (int strainIdx = 0; strainIdx < 3; ++strainIdx) {
@@ -218,7 +219,7 @@ TEST_F(Strain2FramesCosseratMappingTest, JacobianFiniteDifference) {
                            {strainState->read(sofa::core::vec_id::read_access::position)},
                            {rigidBase->read(sofa::core::vec_id::read_access::position)});
 
-            const auto &framesPerturbed =
+            const auto& framesPerturbed =
                 outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
 
             // Compute finite difference
@@ -315,7 +316,7 @@ TEST_F(Strain2FramesCosseratMappingTest, CurvedBeam) {
                    {strainState->read(sofa::core::vec_id::read_access::position)},
                    {rigidBase->read(sofa::core::vec_id::read_access::position)});
 
-    const auto &frames = outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
+    const auto& frames = outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
 
     // Verify beam is curved (not straight)
     bool isCurved = false;
@@ -361,15 +362,11 @@ namespace {
 /// strain displacement, run applyDJT, and return the resulting strain force.
 sofa::type::vector<Vec3Types::Deriv> runStrain2FramesApplyDJT(
     Strain2FramesCosseratMapping<Vec3Types, Rigid3Types, Rigid3Types>* mapping,
-    MechanicalObject<Vec3Types>* strainState,
-    MechanicalObject<Rigid3Types>* rigidBase,
-    MechanicalObject<Rigid3Types>* outputFrames,
-    const sofa::type::vector<Vec3Types::Coord>& xi,
+    MechanicalObject<Vec3Types>* strainState, MechanicalObject<Rigid3Types>* rigidBase,
+    MechanicalObject<Rigid3Types>* outputFrames, const sofa::type::vector<Vec3Types::Coord>& xi,
     const sofa::type::vector<Rigid3Types::Deriv>& childForces,
-    const sofa::type::vector<Vec3Types::Deriv>& dx,
-    double kFactor)
-{
-    mapping->d_geometricStiffness.setValue(true); // off by default
+    const sofa::type::vector<Vec3Types::Deriv>& dx, double kFactor) {
+    mapping->d_geometricStiffness.setValue(true);  // off by default
     sofa::core::MechanicalParams mp;
     mp.setKFactor(kFactor);
 
@@ -412,12 +409,12 @@ sofa::type::vector<Vec3Types::Deriv> runStrain2FramesApplyDJT(
     mapping->applyDJT(&mp, sofa::core::vec_id::write_access::force,
                       sofa::core::vec_id::read_access::force);
 
-    auto r = sofa::helper::getReadAccessor(
-        *strainState->read(sofa::core::vec_id::read_access::force));
+    auto r =
+        sofa::helper::getReadAccessor(*strainState->read(sofa::core::vec_id::read_access::force));
     return r.ref();
 }
 
-} // anonymous namespace
+}  // anonymous namespace
 
 /**
  * @brief applyDJT with zero child forces must produce zero strain force.
@@ -425,19 +422,17 @@ sofa::type::vector<Vec3Types::Deriv> runStrain2FramesApplyDJT(
 TEST_F(Strain2FramesCosseratMappingTest, ApplyDJTZeroForces) {
     setupStraightBeam(3);
 
-    const sofa::type::vector<Vec3Types::Coord> xi = {
-        Vec3Types::Coord(0.1, 0.0, 0.0),
-        Vec3Types::Coord(0.0, 0.1, 0.0),
-        Vec3Types::Coord(0.0, 0.0, 0.1)};
+    const sofa::type::vector<Vec3Types::Coord> xi = {Vec3Types::Coord(0.1, 0.0, 0.0),
+                                                     Vec3Types::Coord(0.0, 0.1, 0.0),
+                                                     Vec3Types::Coord(0.0, 0.0, 0.1)};
 
     // 4 frames (3 sections + base frame), all wrenches zero
     const sofa::type::vector<Rigid3Types::Deriv> zeroF(4, Rigid3Types::Deriv());
     const sofa::type::vector<Vec3Types::Deriv> dx = {
         Vec3Types::Deriv(1, 0, 0), Vec3Types::Deriv(0, 0, 0), Vec3Types::Deriv(0, 0, 0)};
 
-    auto result = runStrain2FramesApplyDJT(mapping.get(), strainState.get(),
-                                           rigidBase.get(), outputFrames.get(),
-                                           xi, zeroF, dx, 1.0);
+    auto result = runStrain2FramesApplyDJT(mapping.get(), strainState.get(), rigidBase.get(),
+                                           outputFrames.get(), xi, zeroF, dx, 1.0);
 
     for (size_t k = 0; k < result.size(); ++k)
         for (int c = 0; c < 3; ++c)
@@ -451,32 +446,32 @@ TEST_F(Strain2FramesCosseratMappingTest, ApplyDJTZeroForces) {
 TEST_F(Strain2FramesCosseratMappingTest, ApplyDJTKFactorScaling) {
     setupStraightBeam(3);
 
-    const sofa::type::vector<Vec3Types::Coord> xi = {
-        Vec3Types::Coord(0.2, 0.0, 0.0),
-        Vec3Types::Coord(0.0, 0.2, 0.0),
-        Vec3Types::Coord(0.0, 0.0, 0.2)};
+    const sofa::type::vector<Vec3Types::Coord> xi = {Vec3Types::Coord(0.2, 0.0, 0.0),
+                                                     Vec3Types::Coord(0.0, 0.2, 0.0),
+                                                     Vec3Types::Coord(0.0, 0.0, 0.2)};
 
     sofa::type::vector<Rigid3Types::Deriv> childF(4);
-    childF[0] = Rigid3Types::Deriv(sofa::type::Vec3(0.0, 0.5, 1.0), sofa::type::Vec3(1.0, 0.0, 0.0));
-    childF[1] = Rigid3Types::Deriv(sofa::type::Vec3(0.5, 0.0, 0.5), sofa::type::Vec3(0.0, 1.0, 0.5));
-    childF[2] = Rigid3Types::Deriv(sofa::type::Vec3(1.0, 1.0, 0.0), sofa::type::Vec3(0.5, 0.5, 0.0));
-    childF[3] = Rigid3Types::Deriv(sofa::type::Vec3(0.0, 1.0, 0.5), sofa::type::Vec3(1.0, 0.5, 0.0));
+    childF[0] =
+        Rigid3Types::Deriv(sofa::type::Vec3(0.0, 0.5, 1.0), sofa::type::Vec3(1.0, 0.0, 0.0));
+    childF[1] =
+        Rigid3Types::Deriv(sofa::type::Vec3(0.5, 0.0, 0.5), sofa::type::Vec3(0.0, 1.0, 0.5));
+    childF[2] =
+        Rigid3Types::Deriv(sofa::type::Vec3(1.0, 1.0, 0.0), sofa::type::Vec3(0.5, 0.5, 0.0));
+    childF[3] =
+        Rigid3Types::Deriv(sofa::type::Vec3(0.0, 1.0, 0.5), sofa::type::Vec3(1.0, 0.5, 0.0));
 
     const sofa::type::vector<Vec3Types::Deriv> dx = {
         Vec3Types::Deriv(1, 0, 0), Vec3Types::Deriv(0, 1, 0), Vec3Types::Deriv(0, 0, 1)};
 
-    auto f1 = runStrain2FramesApplyDJT(mapping.get(), strainState.get(),
-                                       rigidBase.get(), outputFrames.get(),
-                                       xi, childF, dx, 1.0);
-    auto f2 = runStrain2FramesApplyDJT(mapping.get(), strainState.get(),
-                                       rigidBase.get(), outputFrames.get(),
-                                       xi, childF, dx, 2.0);
+    auto f1 = runStrain2FramesApplyDJT(mapping.get(), strainState.get(), rigidBase.get(),
+                                       outputFrames.get(), xi, childF, dx, 1.0);
+    auto f2 = runStrain2FramesApplyDJT(mapping.get(), strainState.get(), rigidBase.get(),
+                                       outputFrames.get(), xi, childF, dx, 2.0);
 
     // The output must be non-trivially exercised…
     double norm = 0.0;
     for (size_t k = 0; k < f1.size(); ++k)
-        for (int c = 0; c < 3; ++c)
-            norm += f1[k][c] * f1[k][c];
+        for (int c = 0; c < 3; ++c) norm += f1[k][c] * f1[k][c];
     EXPECT_GT(norm, 1e-10) << "applyDJT should produce nonzero output here";
 
     // …and scale linearly in kFactor.

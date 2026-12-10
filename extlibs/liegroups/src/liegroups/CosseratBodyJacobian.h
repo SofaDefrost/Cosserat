@@ -18,8 +18,9 @@
 #pragma once
 
 #include <Eigen/Dense>
-#include <vector>
 #include <stdexcept>
+#include <vector>
+
 #include "SE3.h"
 #include "Twist.h"
 #include "Wrench.h"
@@ -79,14 +80,14 @@ namespace sofa::component::cosserat::liegroups {
  */
 template<typename _Scalar>
 class CosseratBodyJacobian {
-public:
-    using Scalar      = _Scalar;
-    using SE3Type     = SE3<Scalar>;
-    using TwistType   = Twist<Scalar>;
-    using WrenchType  = Wrench<Scalar>;
+   public:
+    using Scalar = _Scalar;
+    using SE3Type = SE3<Scalar>;
+    using TwistType = Twist<Scalar>;
+    using WrenchType = Wrench<Scalar>;
 
-    using Matrix6  = typename Types<Scalar>::Matrix6;
-    using Vector6  = typename Types<Scalar>::Vector6;
+    using Matrix6 = typename Types<Scalar>::Matrix6;
+    using Vector6 = typename Types<Scalar>::Vector6;
     using MatrixXd = Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic>;
     using VectorXd = Eigen::Matrix<Scalar, Eigen::Dynamic, 1>;
 
@@ -145,8 +146,7 @@ public:
      */
     [[nodiscard]] std::vector<TwistType> applyForward(
         const std::vector<TwistType>& strain_rates,
-        const TwistType& base_twist = TwistType::Zero()) const
-    {
+        const TwistType& base_twist = TwistType::Zero()) const {
         const int N = size();
         if (static_cast<int>(strain_rates.size()) != N)
             throw std::invalid_argument(
@@ -190,9 +190,7 @@ public:
      * @return                   N strain forces (generalised forces in strain space).
      */
     [[nodiscard]] std::vector<WrenchType> applyTranspose(
-        const std::vector<WrenchType>& external_wrenches,
-        WrenchType& base_wrench_out) const
-    {
+        const std::vector<WrenchType>& external_wrenches, WrenchType& base_wrench_out) const {
         const int N = size();
         if (static_cast<int>(external_wrenches.size()) != N + 1)
             throw std::invalid_argument(
@@ -253,7 +251,8 @@ public:
     [[nodiscard]] MatrixXd getJacobianAtSection(int k) const {
         const int N = size();
         if (k < 0 || k >= N)
-            throw std::out_of_range("CosseratBodyJacobian::getJacobianAtSection: index out of range");
+            throw std::out_of_range(
+                "CosseratBodyJacobian::getJacobianAtSection: index out of range");
 
         MatrixXd J = MatrixXd::Zero(6, 6 * N);
 
@@ -265,8 +264,7 @@ public:
             // B_{j,k} = cumulative_Ad · J_local_j
             J.template block<6, 6>(0, j * 6) = cumulative_Ad * J_local_[j];
             // Extend transport one more step toward the root
-            if (j > 0)
-                cumulative_Ad = cumulative_Ad * Ad_inv_[j];
+            if (j > 0) cumulative_Ad = cumulative_Ad * Ad_inv_[j];
         }
         return J;
     }
@@ -288,8 +286,7 @@ public:
     [[nodiscard]] MatrixXd getFullJacobian() const {
         const int N = size();
         MatrixXd J_full = MatrixXd::Zero(6 * N, 6 * N);
-        for (int k = 0; k < N; ++k)
-            J_full.block(k * 6, 0, 6, 6 * N) = getJacobianAtSection(k);
+        for (int k = 0; k < N; ++k) J_full.block(k * 6, 0, 6, 6 * N) = getJacobianAtSection(k);
         return J_full;
     }
 
@@ -326,14 +323,14 @@ public:
 
     // ── Accessors ─────────────────────────────────────────────────────────────
 
-    [[nodiscard]] const SE3Type&  getSE3(int k)      const { return g_[k]; }
-    [[nodiscard]] const Matrix6&  getLocalJacobian(int k) const { return J_local_[k]; }
-    [[nodiscard]] const Matrix6&  getAdjointInverse(int k) const { return Ad_inv_[k]; }
+    [[nodiscard]] const SE3Type& getSE3(int k) const { return g_[k]; }
+    [[nodiscard]] const Matrix6& getLocalJacobian(int k) const { return J_local_[k]; }
+    [[nodiscard]] const Matrix6& getAdjointInverse(int k) const { return Ad_inv_[k]; }
 
-private:
-    std::vector<SE3Type>  g_;        ///< Local SE3 transforms g_k = expCosserat(ξ_k, L_k)
-    std::vector<Matrix6>  J_local_;  ///< Local tangent-exp matrices J_local_k
-    std::vector<Matrix6>  Ad_inv_;   ///< Precomputed Ad_{g_k⁻¹} for each section
+   private:
+    std::vector<SE3Type> g_;        ///< Local SE3 transforms g_k = expCosserat(ξ_k, L_k)
+    std::vector<Matrix6> J_local_;  ///< Local tangent-exp matrices J_local_k
+    std::vector<Matrix6> Ad_inv_;   ///< Precomputed Ad_{g_k⁻¹} for each section
 };
 
 // ── Convenience type aliases ──────────────────────────────────────────────────
@@ -341,4 +338,4 @@ private:
 using CosseratBodyJacobiand = CosseratBodyJacobian<double>;
 using CosseratBodyJacobianf = CosseratBodyJacobian<float>;
 
-} // namespace sofa::component::cosserat::liegroups
+}  // namespace sofa::component::cosserat::liegroups

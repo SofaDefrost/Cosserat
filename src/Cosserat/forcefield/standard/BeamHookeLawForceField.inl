@@ -94,14 +94,14 @@ void BeamHookeLawForceField<DataTypes>::doValidateParameters() const {
     }
 
     if (std::ranges::all_of(d_youngModuluses.getValue(),
-                            [](const Real &value) { return value <= 0; })) {
+                            [](const Real& value) { return value <= 0; })) {
         msg_error() << "All young's modulus values must be positive. "
                     << d_youngModuluses.getValue();
         return;
     }
 
     if (std::ranges::all_of(d_poissonRatios.getValue(),
-                            [](const Real &nu) { return nu <= -1.0 || nu >= 0.5; })) {
+                            [](const Real& nu) { return nu <= -1.0 || nu >= 0.5; })) {
         msg_error() << "All poisson's ratio must be in range (-1, 0.5) "
                     << d_poissonRatios.getValue();
         return;
@@ -199,8 +199,8 @@ void BeamHookeLawForceField<DataTypes>::reinit() {
 }
 
 template<typename DataTypes>
-void BeamHookeLawForceField<DataTypes>::addForce(const MechanicalParams *mparams, DataVecDeriv &d_f,
-                                                 const DataVecCoord &d_x, const DataVecDeriv &d_v) {
+void BeamHookeLawForceField<DataTypes>::addForce(const MechanicalParams* mparams, DataVecDeriv& d_f,
+                                                 const DataVecCoord& d_x, const DataVecDeriv& d_v) {
     SOFA_UNUSED(d_v);
     SOFA_UNUSED(mparams);
 
@@ -225,13 +225,12 @@ void BeamHookeLawForceField<DataTypes>::addForce(const MechanicalParams *mparams
 
     f.resize(x.size());
 
-    for (unsigned int i = 0; i < x.size(); i++)
-        f[i] -= (K[i] * (x[i] - x0[i])) * lengths[i];
+    for (unsigned int i = 0; i < x.size(); i++) f[i] -= (K[i] * (x[i] - x0[i])) * lengths[i];
 }
 
 template<typename DataTypes>
-void BeamHookeLawForceField<DataTypes>::addDForce(const MechanicalParams *mparams,
-                                                  DataVecDeriv &d_df, const DataVecDeriv &d_dx) {
+void BeamHookeLawForceField<DataTypes>::addDForce(const MechanicalParams* mparams,
+                                                  DataVecDeriv& d_df, const DataVecDeriv& d_dx) {
     if (!compute_df) return;
 
     WriteAccessor<DataVecDeriv> df = d_df;
@@ -239,47 +238,49 @@ void BeamHookeLawForceField<DataTypes>::addDForce(const MechanicalParams *mparam
     Real kFactor =
         (Real)mparams->kFactorIncludingRayleighDamping(this->rayleighStiffness.getValue());
 
-    auto &lengths = this->d_length.getValue();
+    auto& lengths = this->d_length.getValue();
     df.resize(dx.size());
     for (unsigned int i = 0; i < dx.size(); i++) df[i] -= (K[i] * dx[i]) * kFactor * lengths[i];
 }
 
 template<typename DataTypes>
-double BeamHookeLawForceField<DataTypes>::getPotentialEnergy(const MechanicalParams *mparams,
-                                                             const DataVecCoord &d_x) const {
+double BeamHookeLawForceField<DataTypes>::getPotentialEnergy(const MechanicalParams* mparams,
+                                                             const DataVecCoord& d_x) const {
     SOFA_UNUSED(mparams);
     if (!this->getMState()) return 0.0;
 
-    const VecCoord &x = d_x.getValue();
-    const VecCoord &x0 =
+    const VecCoord& x = d_x.getValue();
+    const VecCoord& x0 =
         this->mstate->read(sofa::core::vec_id::read_access::restPosition)->getValue();
 
     double energy = 0.0;
 
-    auto &lengths = this->d_length.getValue();
+    auto& lengths = this->d_length.getValue();
     for (unsigned int i = 0; i < x.size(); i++) {
-        const auto &strain = x[i] - x0[i];
+        const auto& strain = x[i] - x0[i];
         energy += 0.5 * dot(strain, K[i] * strain) * lengths[i];
     }
     return energy;
 }
 
 template<typename DataTypes>
-void BeamHookeLawForceField<DataTypes>::addKToMatrix(const MechanicalParams *mparams,
-                                                     const MultiMatrixAccessor *matrix) {
+void BeamHookeLawForceField<DataTypes>::addKToMatrix(const MechanicalParams* mparams,
+                                                     const MultiMatrixAccessor* matrix) {
     MultiMatrixAccessor::MatrixRef mref = matrix->getMatrix(this->mstate);
-    BaseMatrix *mat = mref.matrix;
+    BaseMatrix* mat = mref.matrix;
     unsigned int offset = mref.offset;
     Real kFact = (Real)mparams->kFactorIncludingRayleighDamping(this->rayleighStiffness.getValue());
 
-    //const VecCoord &pos = this->mstate->read(core::vec_id::read_access::restPosition)->getValue();
-    const VecCoord &pos = this->mstate->read(core::vec_id::read_access::position)->getValue();
-    auto &lengths = this->d_length.getValue();
+    // const VecCoord &pos =
+    // this->mstate->read(core::vec_id::read_access::restPosition)->getValue();
+    const VecCoord& pos = this->mstate->read(core::vec_id::read_access::position)->getValue();
+    auto& lengths = this->d_length.getValue();
     constexpr int Dim = StiffnessMatrix::nbLines;
     for (unsigned int n = 0; n < pos.size(); n++) {
         for (unsigned int i = 0; i < Dim; i++)
             for (unsigned int j = 0; j < Dim; j++)
-                mat->add(offset + i + Dim * n, offset + j + Dim * n, -kFact * K[n][i][j] * lengths[n]);
+                mat->add(offset + i + Dim * n, offset + j + Dim * n,
+                         -kFact * K[n][i][j] * lengths[n]);
     }
 }
 
@@ -289,8 +290,8 @@ typename BeamHookeLawForceField<DataTypes>::Real BeamHookeLawForceField<DataType
 }
 
 template<typename DataTypes>
-void BeamHookeLawForceField<DataTypes>::displayForces(const VecDeriv &forces,
-                                                      const std::string &label) {
+void BeamHookeLawForceField<DataTypes>::displayForces(const VecDeriv& forces,
+                                                      const std::string& label) {
     msg_info() << label;
     for (size_t i = 0; i < forces.size(); ++i) {
         msg_info() << "Force at " << i << ": " << forces[i];
@@ -298,8 +299,8 @@ void BeamHookeLawForceField<DataTypes>::displayForces(const VecDeriv &forces,
 }
 
 template<typename DataTypes>
-void BeamHookeLawForceField<DataTypes>::displayDForces(const VecDeriv &dForces,
-                                                       const std::string &label) {
+void BeamHookeLawForceField<DataTypes>::displayDForces(const VecDeriv& dForces,
+                                                       const std::string& label) {
     msg_info() << label;
     for (size_t i = 0; i < dForces.size(); ++i) {
         msg_info() << "Differential Force at " << i << ": " << dForces[i];
@@ -307,18 +308,18 @@ void BeamHookeLawForceField<DataTypes>::displayDForces(const VecDeriv &dForces,
 }
 
 template<typename DataTypes>
-void BeamHookeLawForceField<DataTypes>::displayKMatrix(const MultiMatrixAccessor *matrix,
-                                                       const std::string &label) {
+void BeamHookeLawForceField<DataTypes>::displayKMatrix(const MultiMatrixAccessor* matrix,
+                                                       const std::string& label) {
     msg_info() << label;
     MultiMatrixAccessor::MatrixRef mref = matrix->getMatrix(this->mstate);
-    BaseMatrix *mat = mref.matrix;
+    BaseMatrix* mat = mref.matrix;
     // Display matrix information - exact method depends on BaseMatrix implementation
     msg_info() << "Matrix size: " << mat->rows() << "x" << mat->cols();
 }
 
 template<typename DataTypes>
-void BeamHookeLawForceField<DataTypes>::displaySectionMatrix(const Mat33 &matrix,
-                                                             const std::string &label) {
+void BeamHookeLawForceField<DataTypes>::displaySectionMatrix(const Mat33& matrix,
+                                                             const std::string& label) {
     msg_info() << label;
     msg_info() << "Matrix contents:";
     for (int i = 0; i < 3; ++i) {

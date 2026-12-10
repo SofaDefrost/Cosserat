@@ -1,9 +1,9 @@
 // Checks that the pieces of src/liegroups that are meant to follow the Cosserat strain layout
 //     Xi = [phi (torsion, bending_y, bending_z) ; rho (elongation, shear_y, shear_z)]
-// really do so: exp/log/adjoint/expCosserat/Twist/Wrench/body Jacobian, and SE3::ad, bchSecondOrder and
-// parallelTransport and the action Jacobians actionJacobians/actionJacobianGroup (all fixed from the old
-// [rho ; phi] layout). computeTangent and dlog are deliberately not covered: they still return a different
-// layout / object (see the audit notes).
+// really do so: exp/log/adjoint/expCosserat/Twist/Wrench/body Jacobian, and SE3::ad, bchSecondOrder
+// and parallelTransport and the action Jacobians actionJacobians/actionJacobianGroup (all fixed
+// from the old [rho ; phi] layout). computeTangent and dlog are deliberately not covered: they
+// still return a different layout / object (see the audit notes).
 //
 // References: 4x4 matrix exponential/commutator (Taylor series), finite differences.
 
@@ -32,30 +32,36 @@ V6 rnd6(double s) {
     return v;
 }
 
-M4 hat(const V6 &x) {
+M4 hat(const V6& x) {
     M4 H = M4::Zero();
     H.block<3, 3>(0, 0) = SO3d::hat(x.head<3>());
     H.block<3, 1>(0, 3) = x.tail<3>();
     return H;
 }
-V6 vee(const M4 &H) {
+V6 vee(const M4& H) {
     V6 x;
     x << SO3d::vee(H.block<3, 3>(0, 0)), H.block<3, 1>(0, 3);
     return x;
 }
-M4 expm(const M4 &A) {
+M4 expm(const M4& A) {
     int s = 0;
     double n = A.norm();
-    while (n > 0.25) { n /= 2; s++; }
+    while (n > 0.25) {
+        n /= 2;
+        s++;
+    }
     const M4 A2 = A / std::pow(2.0, s);
     M4 T = M4::Identity(), R = M4::Identity();
-    for (int k = 1; k < 25; k++) { T = T * A2 / k; R += T; }
+    for (int k = 1; k < 25; k++) {
+        T = T * A2 / k;
+        R += T;
+    }
     for (int i = 0; i < s; i++) R = R * R;
     return R;
 }
-V6 commutator(const V6 &a, const V6 &b) { return vee(hat(a) * hat(b) - hat(b) * hat(a)); }
+V6 commutator(const V6& a, const V6& b) { return vee(hat(a) * hat(b) - hat(b) * hat(a)); }
 
-M6 smallAd(const V6 &x) { // [[phi^ 0],[rho^ phi^]]
+M6 smallAd(const V6& x) {  // [[phi^ 0],[rho^ phi^]]
     M6 a = M6::Zero();
     a.block<3, 3>(0, 0) = SO3d::hat(x.head<3>());
     a.block<3, 3>(3, 3) = SO3d::hat(x.head<3>());
@@ -63,21 +69,23 @@ M6 smallAd(const V6 &x) { // [[phi^ 0],[rho^ phi^]]
     return a;
 }
 
-// Tangent-exp matrix  L * Jl(L xi)  = int_0^L exp(s ad_xi) ds, closed form used by the plugin mappings
-// (CosseratBeamGeometry::computeTangExpImplementation), valid for the FULL generator xi (with the e1 reference).
-M6 tangExp(double L, const V6 &xi) {
+// Tangent-exp matrix  L * Jl(L xi)  = int_0^L exp(s ad_xi) ds, closed form used by the plugin
+// mappings (CosseratBeamGeometry::computeTangExpImplementation), valid for the FULL generator xi
+// (with the e1 reference).
+M6 tangExp(double L, const V6& xi) {
     const M6 ad = smallAd(xi);
     const double th = xi.head<3>().norm();
     const M6 I = M6::Identity();
     if (th < 1e-9) return L * I + 0.5 * L * L * ad;
-    const double Lt = L * th, c = std::cos(Lt), s = std::sin(Lt), t2 = th * th, t3 = t2 * th, t4 = t2 * t2, t5 = t4 * th;
+    const double Lt = L * th, c = std::cos(Lt), s = std::sin(Lt), t2 = th * th, t3 = t2 * th,
+                 t4 = t2 * t2, t5 = t4 * th;
     const double a1 = (4 - 4 * c - Lt * s) / (2 * t2), a2 = (4 * Lt + Lt * c - 5 * s) / (2 * t3);
     const double a3 = (2 - 2 * c - Lt * s) / (2 * t4), a4 = (2 * Lt + Lt * c - 3 * s) / (2 * t5);
     const M6 ad2 = ad * ad;
     return L * I + a1 * ad + a2 * ad2 + a3 * ad2 * ad + a4 * ad2 * ad2;
 }
 
-} // namespace
+}  // namespace
 
 TEST(ComponentOrderTest, ExpAndLogFollowPhiRhoLayout) {
     for (int i = 0; i < 100; i++) {
@@ -113,7 +121,8 @@ TEST(ComponentOrderTest, AdjointConjugationAndDerivative) {
 TEST(ComponentOrderTest, CoAdjointAndWrenchAreDualToTwist) {
     const SE3d g = SE3d::exp(rnd6(0.8));
     EXPECT_LT((g.coAdjoint() - g.adjoint().inverse().transpose()).norm(), 1e-12);
-    const V6 xa = rnd6(1), wb = rnd6(1); // Wrench = [torque ; force] pairs with Twist = [phi ; rho]
+    const V6 xa = rnd6(1),
+             wb = rnd6(1);  // Wrench = [torque ; force] pairs with Twist = [phi ; rho]
     const Twistd xi_a(xa), xi_b = xi_a.transformBy(g.adjoint());
     const Wrenchd w_b(wb), w_a = w_b.transformBy(g.adjoint());
     EXPECT_NEAR(w_b.dot(xi_b), w_a.dot(xi_a), 1e-12);
@@ -137,7 +146,7 @@ TEST(ComponentOrderTest, ExpCosseratIsExpOfStrainPlusReferenceE1) {
         const V6 Xi = rnd6(1.5);
         const double L = 0.05 + 0.3 * std::abs(rnd6(1)[0]);
         V6 tot = Xi;
-        tot[3] += 1.0; // reference elongation along x lives in rho_x (index 3)
+        tot[3] += 1.0;  // reference elongation along x lives in rho_x (index 3)
         EXPECT_LT((SE3d::expCosserat(Xi, L).matrix() - SE3d::exp(L * tot).matrix()).norm(), 1e-12);
     }
 }
@@ -150,12 +159,13 @@ TEST(ComponentOrderTest, ExpCosseratSemanticOfEachStrainComponent) {
         Xi[idx] = v;
         return SE3d::expCosserat(Xi, L);
     };
-    EXPECT_LT((pose(0, 2.0).rotation().log() - V3(0.4, 0, 0)).norm(), 1e-12);             // torsion: about x
-    EXPECT_LT((pose(1, 2.0).rotation().log() - V3(0, 0.4, 0)).norm(), 1e-12);             // bending_y: about y
-    EXPECT_LT((pose(2, 2.0).rotation().log() - V3(0, 0, 0.4)).norm(), 1e-12);             // bending_z: about z
-    EXPECT_LT((pose(3, 0.5).translation() - V3(0.3, 0, 0)).norm(), 1e-12);                // elongation: (1+e) L along x
-    EXPECT_LT((pose(4, 0.5).translation() - V3(0.2, 0.1, 0)).norm(), 1e-12);              // shear_y
-    EXPECT_LT((pose(5, 0.5).translation() - V3(0.2, 0, 0.1)).norm(), 1e-12);              // shear_z
+    EXPECT_LT((pose(0, 2.0).rotation().log() - V3(0.4, 0, 0)).norm(), 1e-12);  // torsion: about x
+    EXPECT_LT((pose(1, 2.0).rotation().log() - V3(0, 0.4, 0)).norm(), 1e-12);  // bending_y: about y
+    EXPECT_LT((pose(2, 2.0).rotation().log() - V3(0, 0, 0.4)).norm(), 1e-12);  // bending_z: about z
+    EXPECT_LT((pose(3, 0.5).translation() - V3(0.3, 0, 0)).norm(),
+              1e-12);  // elongation: (1+e) L along x
+    EXPECT_LT((pose(4, 0.5).translation() - V3(0.2, 0.1, 0)).norm(), 1e-12);  // shear_y
+    EXPECT_LT((pose(5, 0.5).translation() - V3(0.2, 0, 0.1)).norm(), 1e-12);  // shear_z
     // bending_z curves towards +y, bending_y towards -z (right-handed rotation of the x tangent)
     EXPECT_GT(pose(2, 2.0).translation().y(), 0);
     EXPECT_LT(pose(1, 2.0).translation().z(), 0);
@@ -165,8 +175,8 @@ TEST(ComponentOrderTest, BodyJacobianForwardMatchesFiniteDifference) {
     const int N = 4;
     const double L = 0.25;
     std::vector<V6> xi(N);
-    for (auto &x : xi) x = rnd6(0.8);
-    auto tip = [&](const std::vector<V6> &X) {
+    for (auto& x : xi) x = rnd6(0.8);
+    auto tip = [&](const std::vector<V6>& X) {
         SE3d g;
         for (int k = 0; k < N; k++) g = g * SE3d::expCosserat(X[k], L);
         return g;
@@ -195,8 +205,8 @@ TEST(ComponentOrderTest, BodyJacobianForwardMatchesFiniteDifference) {
 // ------------------------------------------------------------------ ad / BCH / parallelTransport
 
 namespace {
-V6 vee_commutator(const V6 &a, const V6 &b) { return commutator(a, b); }
-} // namespace
+V6 vee_commutator(const V6& a, const V6& b) { return commutator(a, b); }
+}  // namespace
 
 TEST(ComponentOrderTest, AdIsTheAlgebraOperatorForPhiRhoLayout) {
     for (int i = 0; i < 20; i++) {
@@ -209,7 +219,7 @@ TEST(ComponentOrderTest, AdIsTheAlgebraOperatorForPhiRhoLayout) {
         // ad_v w = [v, w] = vee([hat v, hat w])
         EXPECT_LT((SE3d::ad(v) * w - vee_commutator(v, w)).norm(), 1e-13);
         EXPECT_LT((SE3d::lieBracket(v, w) - vee_commutator(v, w)).norm(), 1e-13);
-        EXPECT_LT((SE3d::lieBracket(v, w) + SE3d::lieBracket(w, v)).norm(), 1e-13); // antisymmetry
+        EXPECT_LT((SE3d::lieBracket(v, w) + SE3d::lieBracket(w, v)).norm(), 1e-13);  // antisymmetry
         const V3 p(0.3, -0.2, 0.5);
         EXPECT_LT((any.ad(v) - smallAd(v)).norm(), 1e-14);
         V6 pt = V6::Zero();
@@ -217,7 +227,11 @@ TEST(ComponentOrderTest, AdIsTheAlgebraOperatorForPhiRhoLayout) {
         EXPECT_LT((any.adTranslation(p) - smallAd(pt)).norm(), 1e-14);
         // Jacobi identity [u,[v,w]] + [v,[w,u]] + [w,[u,v]] = 0
         const V6 u = rnd6(1);
-        EXPECT_LT((SE3d::lieBracket(u, SE3d::lieBracket(v, w)) + SE3d::lieBracket(v, SE3d::lieBracket(w, u)) + SE3d::lieBracket(w, SE3d::lieBracket(u, v))).norm(), 1e-12);
+        EXPECT_LT((SE3d::lieBracket(u, SE3d::lieBracket(v, w)) +
+                   SE3d::lieBracket(v, SE3d::lieBracket(w, u)) +
+                   SE3d::lieBracket(w, SE3d::lieBracket(u, v)))
+                      .norm(),
+                  1e-12);
         // d/dt Ad(exp(t v)) at t = 0 equals ad_v (finite differences)
         const double h = 1e-6;
         const M6 fd = (SE3d::exp(h * v).adjoint() - SE3d::exp(-h * v).adjoint()) / (2 * h);
@@ -227,7 +241,9 @@ TEST(ComponentOrderTest, AdIsTheAlgebraOperatorForPhiRhoLayout) {
 
 TEST(ComponentOrderTest, BchIsSecondOrderForPhiRhoLayout) {
     // Reference: log(exp(a) exp(b)) with exp from the 4x4 matrix series (independent of SE3::exp).
-    auto reference = [](const V6 &a, const V6 &b) { return SE3d(expm(hat(a)) * expm(hat(b))).log(); };
+    auto reference = [](const V6& a, const V6& b) {
+        return SE3d(expm(hat(a)) * expm(hat(b))).log();
+    };
     const V6 a0 = rnd6(1), b0 = rnd6(1);
     double prevErr = 0;
     for (double eps : {0.2, 0.1, 0.05, 0.025}) {
@@ -237,24 +253,30 @@ TEST(ComponentOrderTest, BchIsSecondOrderForPhiRhoLayout) {
         // Second-order BCH: error O(eps^3), much smaller than the O(eps^2) error of a + b alone.
         EXPECT_LT(err, 0.5 * eps * eps * eps) << "eps=" << eps;
         EXPECT_LT(err, 0.1 * (a + b - ref).norm()) << "eps=" << eps;
-        if (prevErr > 0) EXPECT_GT(prevErr / err, 6.0) << "eps=" << eps; // ~8 when eps is halved (3rd order)
+        if (prevErr > 0)
+            EXPECT_GT(prevErr / err, 6.0) << "eps=" << eps;  // ~8 when eps is halved (3rd order)
         prevErr = err;
     }
-    // Exact second-order term, component by component: [phi_a x phi_b ; phi_a x rho_b - phi_b x rho_a] / 2
+    // Exact second-order term, component by component: [phi_a x phi_b ; phi_a x rho_b - phi_b x
+    // rho_a] / 2
     const V6 a = rnd6(1e-3), b = rnd6(1e-3);
     const V6 second = SE3d::bchSecondOrder(a, b) - a - b;
     EXPECT_LT((second.head<3>() - 0.5 * a.head<3>().cross(b.head<3>())).norm(), 1e-15);
-    EXPECT_LT((second.tail<3>() - 0.5 * (a.head<3>().cross(b.tail<3>()) - b.head<3>().cross(a.tail<3>()))).norm(), 1e-15);
+    EXPECT_LT(
+        (second.tail<3>() - 0.5 * (a.head<3>().cross(b.tail<3>()) - b.head<3>().cross(a.tail<3>())))
+            .norm(),
+        1e-15);
 }
 
 TEST(ComponentOrderTest, ParallelTransportFollowsItsDefinition) {
     for (int i = 0; i < 20; i++) {
         const V6 u = rnd6(0.8), v = rnd6(1);
-        const SE3d g(expm(hat(u))); // group element built with the matrix series
+        const SE3d g(expm(hat(u)));  // group element built with the matrix series
         const V6 expected = v - 0.5 * vee_commutator(g.log(), v);
         EXPECT_LT((g.parallelTransport(v) - expected).norm(), 1e-13);
         // first-order accuracy of the definition v - 1/2 ad_u v  ==  (I - 1/2 ad_u) v
-        EXPECT_LT((g.parallelTransport(v) - (M6::Identity() - 0.5 * smallAd(g.log())) * v).norm(), 1e-13);
+        EXPECT_LT((g.parallelTransport(v) - (M6::Identity() - 0.5 * smallAd(g.log())) * v).norm(),
+                  1e-13);
     }
     // pure rotation about x moves the y-angular component into z-angular (angular part first)
     V6 u = V6::Zero();
@@ -270,15 +292,15 @@ TEST(ComponentOrderTest, ParallelTransportFollowsItsDefinition) {
 
 namespace {
 // y = (G * expm(hat(delta)) * [p;1]).head<3>(): right perturbation, exp from the 4x4 matrix series.
-V3 rightPerturbedAction(const M4 &G, const V6 &delta, const V3 &p) {
+V3 rightPerturbedAction(const M4& G, const V6& delta, const V3& p) {
     const Eigen::Vector4d ph(p.x(), p.y(), p.z(), 1.0);
     return (G * expm(hat(delta)) * ph).head<3>();
 }
-} // namespace
+}  // namespace
 
 TEST(ComponentOrderTest, ActionJacobianGroupMatchesRightPerturbationFiniteDifferences) {
     for (int i = 0; i < 20; i++) {
-        const V6 xi0 = rnd6(0.9); // generic rotation AND non-zero translation
+        const V6 xi0 = rnd6(0.9);  // generic rotation AND non-zero translation
         const M4 G = expm(hat(xi0));
         const SE3d g(G);
         const V3 p(rnd6(1).head<3>());
@@ -291,7 +313,8 @@ TEST(ComponentOrderTest, ActionJacobianGroupMatchesRightPerturbationFiniteDiffer
         }
         const auto J = g.actionJacobianGroup(p);
         EXPECT_LT((J - fd).norm(), 1e-8);
-        // layout [phi ; rho], right perturbation: the rho columns (3..5) are R, the phi columns are -R [p]x
+        // layout [phi ; rho], right perturbation: the rho columns (3..5) are R, the phi columns are
+        // -R [p]x
         EXPECT_LT((J.block<3, 3>(0, 3) - g.rotation().matrix()).norm(), 1e-15);
         EXPECT_LT((J.block<3, 3>(0, 0) + g.rotation().matrix() * SO3d::hat(p)).norm(), 1e-14);
         // the pair version returns the same group block, plus the point block R
@@ -315,7 +338,8 @@ TEST(ComponentOrderTest, ActionJacobianPointMatchesFiniteDifferences) {
 }
 
 TEST(ComponentOrderTest, ActionJacobianIsNotTheLeftPerturbationOne) {
-    // Sanity: the right-perturbation Jacobian differs from the left one [-[g.p]x | I] when t != 0 and R != I.
+    // Sanity: the right-perturbation Jacobian differs from the left one [-[g.p]x | I] when t != 0
+    // and R != I.
     const SE3d g(expm(hat(rnd6(0.9))));
     const V3 p(0.4, -0.7, 1.1);
     Eigen::Matrix<double, 3, 6> left;

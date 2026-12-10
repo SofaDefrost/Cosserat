@@ -6,9 +6,9 @@
 namespace sofa::component::cosserat::engine {
 
 void CosseratBeamGeometryEngine::buildStraightConfiguration(double totalLength, int nbSections,
-                                                            std::vector<Vec3d> &nodes,
-                                                            std::vector<SO3> &frames,
-                                                            std::vector<Edge> &edges) {
+                                                            std::vector<Vec3d>& nodes,
+                                                            std::vector<SO3>& frames,
+                                                            std::vector<Edge>& edges) {
     nodes.clear();
     frames.clear();
     edges.clear();
@@ -34,10 +34,10 @@ void CosseratBeamGeometryEngine::buildStraightConfiguration(double totalLength, 
 }
 
 void CosseratBeamGeometryEngine::buildCurvedConfiguration(double totalLength, int nbSections,
-                                                          const std::vector<Vec3d> &curvatures,
-                                                          std::vector<Vec3d> &nodes,
-                                                          std::vector<SO3> &frames,
-                                                          std::vector<Edge> &edges) {
+                                                          const std::vector<Vec3d>& curvatures,
+                                                          std::vector<Vec3d>& nodes,
+                                                          std::vector<SO3>& frames,
+                                                          std::vector<Edge>& edges) {
     nodes.clear();
     frames.clear();
     edges.clear();
@@ -82,10 +82,10 @@ void CosseratBeamGeometryEngine::buildCurvedConfiguration(double totalLength, in
 }
 
 void CosseratBeamGeometryEngine::buildConfiguration(double totalLength, int nbSections,
-                                                    const std::vector<Vec3d> &curvatures,
-                                                    std::vector<Vec3d> &nodes,
-                                                    std::vector<SO3> &frames,
-                                                    std::vector<Edge> &edges) {
+                                                    const std::vector<Vec3d>& curvatures,
+                                                    std::vector<Vec3d>& nodes,
+                                                    std::vector<SO3>& frames,
+                                                    std::vector<Edge>& edges) {
     nodes.clear();
     frames.clear();
     edges.clear();
@@ -129,9 +129,9 @@ void CosseratBeamGeometryEngine::buildConfiguration(double totalLength, int nbSe
     }
 }
 
-void CosseratBeamGeometryEngine::calculateStiffnessMatrix(double E, double G, double r, double &EA,
-                                                          double &GA, double &EIy, double &EIz,
-                                                          double &GJ) {
+void CosseratBeamGeometryEngine::calculateStiffnessMatrix(double E, double G, double r, double& EA,
+                                                          double& GA, double& EIy, double& EIz,
+                                                          double& GJ) {
     double area = M_PI * r * r;
     double Iy = M_PI * std::pow(r, 4) / 4.0;
     double Iz = M_PI * std::pow(r, 4) / 4.0;
@@ -145,8 +145,8 @@ void CosseratBeamGeometryEngine::calculateStiffnessMatrix(double E, double G, do
 }
 
 void CosseratBeamGeometryEngine::calculateStiffnessMatrix(double E, double G, double w, double h,
-                                                          double &EA, double &GA, double &EIy,
-                                                          double &EIz, double &GJ) {
+                                                          double& EA, double& GA, double& EIy,
+                                                          double& EIz, double& GJ) {
     double area = w * h;
     double Iy = w * std::pow(h, 3) / 12.0;
     double Iz = h * std::pow(w, 3) / 12.0;
