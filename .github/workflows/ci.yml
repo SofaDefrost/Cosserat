@@ -133,7 +133,7 @@ jobs:
           echo '----------------------'
           python -c "import sys; print('sys.version = ' + str(sys.version)); print('sys.path = ' + str(sys.path))"
 
-      - name: Run tests: liegroups_test
+      - name: Run tests liegroups_test
         if: always()
         shell: bash
         run: |
