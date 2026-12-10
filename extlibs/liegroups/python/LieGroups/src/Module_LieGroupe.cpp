@@ -1,5 +1,5 @@
-// This file defines the main pybind11 module for the Cosserat plugin, including bindings for Lie groups and
-// PointsManager.
+// This file defines the main pybind11 module for the Cosserat plugin, including bindings for Lie
+// groups and PointsManager.
 
 /******************************************************************************
  *                 SOFA, Simulation Open-Framework Architecture                *
@@ -22,16 +22,16 @@
  ******************************************************************************/
 
 #include <pybind11/pybind11.h>
+
 #include "Binding_LieGroups.h"
 
 namespace sofapython3 {
 
-	PYBIND11_MODULE(LieGroups, m) {
-		m.doc() = "Cosserat plugin for SOFA, providing Lie group functionalities for Cosserat models.";
-		// Add all Lie group bindings
-		moduleAddLieGroups(m);
-	        // @TODO, add the reste of the bindings here !
+PYBIND11_MODULE(LieGroups, m) {
+    m.doc() = "Cosserat plugin for SOFA, providing Lie group functionalities for Cosserat models.";
+    // Add all Lie group bindings
+    moduleAddLieGroups(m);
+    // @TODO, add the reste of the bindings here !
+}
 
-	}
-
-} // namespace sofapython3
+}  // namespace sofapython3

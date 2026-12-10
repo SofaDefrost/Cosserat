@@ -39,7 +39,7 @@ class JacobianVerificationTest : public ::testing::Test {
     void SetUp() override { tolerance_ = 1e-6; }
 
     // Helper to compute numerical Jacobian using finite differences
-    AdjointMatrix computeNumericalJacobian(double curv_abs, const TangentVector &strain,
+    AdjointMatrix computeNumericalJacobian(double curv_abs, const TangentVector& strain,
                                            double eps = 1e-7) {
         AdjointMatrix numerical_jac = AdjointMatrix::Zero();
 

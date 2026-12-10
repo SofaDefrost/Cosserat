@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <liegroups/LieGroupIntegrators.h>
 #include <liegroups/SE3.h>
+
 #include <cmath>
 #include <vector>
 
@@ -30,13 +31,13 @@ static Integrator::StrainField linearField(const TangentVector& xi0, const Tange
 
 TEST(IntegratorTest, ConstantStrainEulerEqualsExpCosserat) {
     TangentVector strain;
-    strain << 0.1, 0.0, 0.2,   // angular
-              0.0, 0.0, 0.0;   // linear (pure bending)
+    strain << 0.1, 0.0, 0.2,  // angular
+        0.0, 0.0, 0.0;        // linear (pure bending)
     double ds = 0.05;
 
     SE3d g0 = SE3d::Identity();
     SE3d g_euler = Integrator::integrateEuler(g0, constantField(strain), 0.0, ds);
-    SE3d g_exp   = g0.compose(SE3d::expCosserat(strain, ds));
+    SE3d g_exp = g0.compose(SE3d::expCosserat(strain, ds));
 
     EXPECT_NEAR(poseError(g_exp, g_euler), 0.0, 1e-14);
 }
@@ -44,16 +45,16 @@ TEST(IntegratorTest, ConstantStrainEulerEqualsExpCosserat) {
 TEST(IntegratorTest, ConstantStrainAllMethodsAgree) {
     TangentVector strain;
     strain << 0.2, 0.1, 0.05,  // angular
-              0.01, 0.0, 0.0;  // linear
+        0.01, 0.0, 0.0;        // linear
     double ds = 0.1;
 
     SE3d g0 = SE3d::Identity();
-    SE3d g_euler  = Integrator::integrateEuler(   g0, constantField(strain), 0.0, ds);
-    SE3d g_mid    = Integrator::integrateMidpoint( g0, constantField(strain), 0.0, ds);
-    SE3d g_rkmk4  = Integrator::integrateRKMK4(   g0, constantField(strain), 0.0, ds);
+    SE3d g_euler = Integrator::integrateEuler(g0, constantField(strain), 0.0, ds);
+    SE3d g_mid = Integrator::integrateMidpoint(g0, constantField(strain), 0.0, ds);
+    SE3d g_rkmk4 = Integrator::integrateRKMK4(g0, constantField(strain), 0.0, ds);
 
     // For constant strain [k1,k4]=0, commutator vanishes → all three agree
-    EXPECT_NEAR(poseError(g_euler, g_mid),   0.0, 1e-14);
+    EXPECT_NEAR(poseError(g_euler, g_mid), 0.0, 1e-14);
     EXPECT_NEAR(poseError(g_euler, g_rkmk4), 0.0, 1e-14);
 }
 
@@ -64,33 +65,30 @@ TEST(IntegratorTest, ConstantStrainAllMethodsAgree) {
 // sizes h and 2h should be ~2^p for a p-th order method.
 
 class IntegratorOrderTest : public ::testing::Test {
-protected:
+   protected:
     // Linearly varying strain over [0, L]
     TangentVector xi0, dxi;
     double L = 0.2;
 
     void SetUp() override {
-        xi0 << 0.3, 0.1, 0.05,   // angular strain at s=0
-               0.02, 0.0, 0.01;  // linear strain at s=0
-        dxi << 0.2, -0.1, 0.1,   // variation per unit length
-               0.01, 0.02, 0.0;
+        xi0 << 0.3, 0.1, 0.05,  // angular strain at s=0
+            0.02, 0.0, 0.01;    // linear strain at s=0
+        dxi << 0.2, -0.1, 0.1,  // variation per unit length
+            0.01, 0.02, 0.0;
     }
 
     // High-accuracy reference: RKMK4 with 1000 sub-steps
     SE3d reference() {
-        return Integrator::integrate(
-            SE3d::Identity(), linearField(xi0, dxi), 0.0, L, 1000,
-            Integrator::Method::RKMK4);
+        return Integrator::integrate(SE3d::Identity(), linearField(xi0, dxi), 0.0, L, 1000,
+                                     Integrator::Method::RKMK4);
     }
 
     // Single-step error for a given method and step size h
     double singleStepError(Integrator::Method method, double h) {
-        SE3d g_ref = Integrator::integrate(
-            SE3d::Identity(), linearField(xi0, dxi), 0.0, h, 1000,
-            Integrator::Method::RKMK4);
-        SE3d g_approx = Integrator::integrate(
-            SE3d::Identity(), linearField(xi0, dxi), 0.0, h, 1,
-            method);
+        SE3d g_ref = Integrator::integrate(SE3d::Identity(), linearField(xi0, dxi), 0.0, h, 1000,
+                                           Integrator::Method::RKMK4);
+        SE3d g_approx =
+            Integrator::integrate(SE3d::Identity(), linearField(xi0, dxi), 0.0, h, 1, method);
         return poseError(g_ref, g_approx);
     }
 };
@@ -129,8 +127,8 @@ TEST_F(IntegratorOrderTest, RKMK4IsOrder4) {
 TEST_F(IntegratorOrderTest, RKMK4MoreAccurateThanEuler) {
     // At a fixed step, RKMK4 must be strictly more accurate than Euler
     double h = 0.1;
-    double err_euler = singleStepError(Integrator::Method::Euler,   h);
-    double err_rkmk4 = singleStepError(Integrator::Method::RKMK4,  h);
+    double err_euler = singleStepError(Integrator::Method::Euler, h);
+    double err_rkmk4 = singleStepError(Integrator::Method::RKMK4, h);
     EXPECT_LT(err_rkmk4, err_euler);
 }
 
@@ -138,8 +136,7 @@ TEST_F(IntegratorOrderTest, RKMK4MoreAccurateThanEuler) {
 
 TEST(IntegratorTest, MultiStepEquivalentToChainedSingleSteps) {
     TangentVector strain;
-    strain << 0.1, 0.05, 0.0,
-              0.0, 0.0,  0.0;
+    strain << 0.1, 0.05, 0.0, 0.0, 0.0, 0.0;
     double L = 0.5;
     int N = 5;
 
@@ -151,8 +148,7 @@ TEST(IntegratorTest, MultiStepEquivalentToChainedSingleSteps) {
     // Chain manually
     SE3d g_manual = g0;
     double ds = L / N;
-    for (int i = 0; i < N; ++i)
-        g_manual = Integrator::integrateRKMK4(g_manual, field, i * ds, ds);
+    for (int i = 0; i < N; ++i) g_manual = Integrator::integrateRKMK4(g_manual, field, i * ds, ds);
 
     EXPECT_NEAR(poseError(g_multi, g_manual), 0.0, 1e-13);
 }
@@ -164,9 +160,8 @@ TEST(IntegratorTest, IntegratePathSize) {
     strain << 0.1, 0.0, 0.0, 0.0, 0.0, 0.0;
     int N = 10;
 
-    auto path = Integrator::integratePath(
-        SE3d::Identity(), constantField(strain), 0.0, 1.0, N,
-        Integrator::Method::RKMK4);
+    auto path = Integrator::integratePath(SE3d::Identity(), constantField(strain), 0.0, 1.0, N,
+                                          Integrator::Method::RKMK4);
 
     EXPECT_EQ(static_cast<int>(path.size()), N + 1);
     EXPECT_TRUE(path.front().isApprox(SE3d::Identity()));
@@ -174,17 +169,16 @@ TEST(IntegratorTest, IntegratePathSize) {
 
 TEST(IntegratorTest, IntegratePathFinalMatchesIntegrate) {
     TangentVector strain;
-    strain << 0.05, 0.1, 0.0,
-              0.0,  0.0, 0.01;
+    strain << 0.05, 0.1, 0.0, 0.0, 0.0, 0.01;
     int N = 8;
     double L = 0.4;
 
     auto field = constantField(strain);
-    SE3d g_final = Integrator::integrate(
-        SE3d::Identity(), field, 0.0, L, N, Integrator::Method::RKMK4);
+    SE3d g_final =
+        Integrator::integrate(SE3d::Identity(), field, 0.0, L, N, Integrator::Method::RKMK4);
 
-    auto path = Integrator::integratePath(
-        SE3d::Identity(), field, 0.0, L, N, Integrator::Method::RKMK4);
+    auto path =
+        Integrator::integratePath(SE3d::Identity(), field, 0.0, L, N, Integrator::Method::RKMK4);
 
     EXPECT_NEAR(poseError(g_final, path.back()), 0.0, 1e-14);
 }
@@ -195,19 +189,18 @@ TEST(IntegratorTest, PureConstantTorsionAnalyticalSolution) {
     // Constant torsion phi_x = kappa, no other strain
     // g(s) = (Rx(kappa*s), 0)  — rotation around X by kappa*s
     double kappa = 0.5;  // rad/m
-    double L     = 0.4;  // m
+    double L = 0.4;      // m
 
     TangentVector strain = TangentVector::Zero();
     strain[0] = kappa;  // phi_x = torsion
 
-    SE3d g_rkmk4 = Integrator::integrate(
-        SE3d::Identity(), constantField(strain), 0.0, L, 1,
-        Integrator::Method::RKMK4);
+    SE3d g_rkmk4 = Integrator::integrate(SE3d::Identity(), constantField(strain), 0.0, L, 1,
+                                         Integrator::Method::RKMK4);
 
-    // Analytical: rotation Rx(kappa*L) and, since the strain is a deviation from the unit tangential
-    // stretch (rho_x = 0 means the rod advances by L along its tangent, see STRAIN_CONVENTION.md),
-    // a translation (L, 0, 0) along the rotation axis. The previous expectation had no translation,
-    // hence the 0.4 = L pose error.
+    // Analytical: rotation Rx(kappa*L) and, since the strain is a deviation from the unit
+    // tangential stretch (rho_x = 0 means the rod advances by L along its tangent, see
+    // STRAIN_CONVENTION.md), a translation (L, 0, 0) along the rotation axis. The previous
+    // expectation had no translation, hence the 0.4 = L pose error.
     Eigen::AngleAxisd rot(kappa * L, Eigen::Vector3d::UnitX());
     SE3d g_analytic(SO3<double>(rot.toRotationMatrix()), Eigen::Vector3d(L, 0.0, 0.0));
 
@@ -219,13 +212,12 @@ TEST(IntegratorTest, PureConstantTorsionAnalyticalSolution) {
 TEST(IntegratorTest, EulerMatchesExpCosseratWithNonzeroLinearStrain) {
     // Elongation along X
     TangentVector strain;
-    strain << 0.0, 0.0, 0.0,
-              0.05, 0.0, 0.0;  // rho_x = elongation deviation
+    strain << 0.0, 0.0, 0.0, 0.05, 0.0, 0.0;  // rho_x = elongation deviation
     double ds = 0.1;
 
     SE3d g0 = SE3d::Identity();
     SE3d g_euler = Integrator::integrateEuler(g0, constantField(strain), 0.0, ds);
-    SE3d g_exp   = g0.compose(SE3d::expCosserat(strain, ds));
+    SE3d g_exp = g0.compose(SE3d::expCosserat(strain, ds));
 
     EXPECT_NEAR(poseError(g_exp, g_euler), 0.0, 1e-14);
 }

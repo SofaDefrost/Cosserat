@@ -4,9 +4,6 @@
 
 #pragma once
 
+class ClassName {};
 
-class ClassName {
-
-};
-
-#endif //SOFA_CLASSNAME_H
+#endif  // SOFA_CLASSNAME_H

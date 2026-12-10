@@ -18,6 +18,7 @@
  * Contact information: contact@sofa-framework.org                             *
  ******************************************************************************/
 #include "Binding_PointsManager.h"
+
 #include <Cosserat/engine/PointsManager.h>
 #include <SofaPython3/PythonFactory.h>
 #include <SofaPython3/Sofa/Core/Binding_Base.h>
@@ -35,18 +36,16 @@ using namespace sofa::core::topology;
 
 namespace sofapython3 {
 
-void moduleAddPointsManager(py::module &m) {
-  py::class_<PointsManager, Base, py_shared_ptr<PointsManager>> c(
-      m, "PointsManager");
+void moduleAddPointsManager(py::module& m) {
+    py::class_<PointsManager, Base, py_shared_ptr<PointsManager>> c(m, "PointsManager");
 
-  /// register the PointSetTopologyModifier binding in the downcasting subsystem
-  PythonFactory::registerType<PointsManager>(
-      [](sofa::core::objectmodel::Base *object) {
-        return py::cast(dynamic_cast<PointsManager *>(object));
-      });
+    /// register the PointSetTopologyModifier binding in the downcasting subsystem
+    PythonFactory::registerType<PointsManager>([](sofa::core::objectmodel::Base* object) {
+        return py::cast(dynamic_cast<PointsManager*>(object));
+    });
 
-  c.def("addNewPointToState", &PointsManager::addNewPointToState);
-  c.def("removeLastPointfromState", &PointsManager::removeLastPointfromState);
+    c.def("addNewPointToState", &PointsManager::addNewPointToState);
+    c.def("removeLastPointfromState", &PointsManager::removeLastPointfromState);
 }
 
-} // namespace sofapython3
+}  // namespace sofapython3

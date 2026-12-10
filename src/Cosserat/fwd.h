@@ -31,11 +31,8 @@
 
 #include <Cosserat/config.h>
 #include <sofa/type/fwd.h>
-namespace Cosserat
-{
-    namespace type
-    {
-        using SE3 =  sofa::type::Matrix4;
-    }
+namespace Cosserat {
+namespace type {
+using SE3 = sofa::type::Matrix4;
 }
-
+}  // namespace Cosserat

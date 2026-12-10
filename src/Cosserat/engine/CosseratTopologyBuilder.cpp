@@ -3,7 +3,7 @@
 #include <sofa/core/topology/BaseMeshTopology.h>
 
 namespace Cosserat {
-void registerCosseratTopologyBuilder(sofa::core::ObjectFactory *factory) {
+void registerCosseratTopologyBuilder(sofa::core::ObjectFactory* factory) {
     factory->registerObjects(
         sofa::core::ObjectRegistrationData("CosseratTopologyBuilder")
             .add<sofa::component::cosserat::engine::CosseratTopologyBuilder>());
@@ -78,7 +78,8 @@ void CosseratTopologyBuilder::init() {
 
     if (l_topology.get()) {
         // Build edge connectivity as SOFA topology edges (unsigned int pairs)
-        using TopoEdge = sofa::component::topology::container::dynamic::EdgeSetTopologyContainer::Edge;
+        using TopoEdge =
+            sofa::component::topology::container::dynamic::EdgeSetTopologyContainer::Edge;
         sofa::type::vector<TopoEdge> topo_edges;
         topo_edges.reserve(edges_vector.size());
         for (const auto& e : edges_vector) {

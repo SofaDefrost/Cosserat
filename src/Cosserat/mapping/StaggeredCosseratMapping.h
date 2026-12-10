@@ -2,7 +2,6 @@
 
 #include <Cosserat/engine/CosseratIntrinsicState.h>
 #include <liegroups/SO3.h>
-
 #include <sofa/core/objectmodel/BaseObject.h>
 #include <sofa/core/objectmodel/Data.h>
 #include <sofa/core/objectmodel/Link.h>
@@ -50,19 +49,18 @@ class StaggeredCosseratMapping : public sofa::core::objectmodel::BaseObject {
    public:
     SOFA_CLASS(StaggeredCosseratMapping, sofa::core::objectmodel::BaseObject);
 
-    using Vec3d    = sofa::type::Vec3d;
-    using Quatd    = sofa::type::Quat<double>;
-    using Rigid3d  = sofa::defaulttype::Rigid3dTypes::Coord;   // position + quat
+    using Vec3d = sofa::type::Vec3d;
+    using Quatd = sofa::type::Quat<double>;
+    using Rigid3d = sofa::defaulttype::Rigid3dTypes::Coord;  // position + quat
     using VecRigid = sofa::type::vector<Rigid3d>;
-    using SO3      = sofa::component::cosserat::liegroups::SO3<double>;
+    using SO3 = sofa::component::cosserat::liegroups::SO3<double>;
 
     // ── Link to the staggered mechanical state ─────────────────────────────────
-    sofa::core::objectmodel::SingleLink<
-        StaggeredCosseratMapping,
-        sofa::component::cosserat::engine::CosseratIntrinsicState,
-        sofa::core::objectmodel::BaseLink::FLAG_STOREPATH |
-        sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK
-    > l_state;
+    sofa::core::objectmodel::SingleLink<StaggeredCosseratMapping,
+                                        sofa::component::cosserat::engine::CosseratIntrinsicState,
+                                        sofa::core::objectmodel::BaseLink::FLAG_STOREPATH |
+                                            sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK>
+        l_state;
 
     // ── Computed output frames ──────────────────────────────────────────────────
     /// Rigid3d frames at the N+1 node positions (orientation interpolated).

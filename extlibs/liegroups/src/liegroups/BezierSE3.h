@@ -17,8 +17,9 @@
  ******************************************************************************/
 #pragma once
 
-#include <vector>
 #include <stdexcept>
+#include <vector>
+
 #include "SE3.h"
 
 namespace sofa::component::cosserat::liegroups {
@@ -67,9 +68,9 @@ namespace sofa::component::cosserat::liegroups {
  */
 template<typename _Scalar>
 class BezierSE3 {
-public:
-    using Scalar        = _Scalar;
-    using SE3Type       = SE3<Scalar>;
+   public:
+    using Scalar = _Scalar;
+    using SE3Type = SE3<Scalar>;
     using TangentVector = typename SE3Type::TangentVector;
 
     // ── Construction ─────────────────────────────────────────────────────────
@@ -82,22 +83,16 @@ public:
      *                       Degree of the curve = n (number of intervals).
      */
     explicit BezierSE3(std::vector<SE3Type> control_poses)
-        : control_poses_(std::move(control_poses))
-    {
+        : control_poses_(std::move(control_poses)) {
         if (control_poses_.size() < 2)
-            throw std::invalid_argument(
-                "BezierSE3: at least 2 control poses required");
+            throw std::invalid_argument("BezierSE3: at least 2 control poses required");
     }
 
     /** Degree of the Bézier curve (= number of control poses − 1). */
-    [[nodiscard]] int degree() const {
-        return static_cast<int>(control_poses_.size()) - 1;
-    }
+    [[nodiscard]] int degree() const { return static_cast<int>(control_poses_.size()) - 1; }
 
     /** Number of control poses. */
-    [[nodiscard]] int numControlPoses() const {
-        return static_cast<int>(control_poses_.size());
-    }
+    [[nodiscard]] int numControlPoses() const { return static_cast<int>(control_poses_.size()); }
 
     [[nodiscard]] const SE3Type& controlPose(int i) const { return control_poses_[i]; }
 
@@ -113,9 +108,7 @@ public:
      * @param t  Curve parameter in [0, 1].
      *           t=0 → first control pose, t=1 → last control pose.
      */
-    [[nodiscard]] SE3Type evaluate(Scalar t) const {
-        return deCasteljau(control_poses_, t);
-    }
+    [[nodiscard]] SE3Type evaluate(Scalar t) const { return deCasteljau(control_poses_, t); }
 
     /** Alias for evaluate(). */
     [[nodiscard]] SE3Type operator()(Scalar t) const { return evaluate(t); }
@@ -135,7 +128,7 @@ public:
     [[nodiscard]] TangentVector velocity(Scalar t, Scalar h = Scalar(1e-5)) const {
         const Scalar t_fwd = std::min(t + h, Scalar(1));
         const Scalar t_bwd = std::max(t - h, Scalar(0));
-        const Scalar dt    = t_fwd - t_bwd;
+        const Scalar dt = t_fwd - t_bwd;
 
         const SE3Type g_fwd = evaluate(t_fwd);
         const SE3Type g_bwd = evaluate(t_bwd);
@@ -155,13 +148,11 @@ public:
      * @param N  Number of intervals (N+1 samples).
      */
     [[nodiscard]] std::vector<SE3Type> sample(int N) const {
-        if (N < 1)
-            throw std::invalid_argument("BezierSE3::sample: N must be >= 1");
+        if (N < 1) throw std::invalid_argument("BezierSE3::sample: N must be >= 1");
 
         std::vector<SE3Type> pts;
         pts.reserve(static_cast<std::size_t>(N + 1));
-        for (int i = 0; i <= N; ++i)
-            pts.push_back(evaluate(Scalar(i) / Scalar(N)));
+        for (int i = 0; i <= N; ++i) pts.push_back(evaluate(Scalar(i) / Scalar(N)));
         return pts;
     }
 
@@ -170,12 +161,10 @@ public:
      *
      * @param params  Vector of t values (each in [0, 1]).
      */
-    [[nodiscard]] std::vector<SE3Type>
-    sampleAt(const std::vector<Scalar>& params) const {
+    [[nodiscard]] std::vector<SE3Type> sampleAt(const std::vector<Scalar>& params) const {
         std::vector<SE3Type> pts;
         pts.reserve(params.size());
-        for (Scalar t : params)
-            pts.push_back(evaluate(t));
+        for (Scalar t : params) pts.push_back(evaluate(t));
         return pts;
     }
 
@@ -254,7 +243,7 @@ public:
         return length;
     }
 
-private:
+   private:
     std::vector<SE3Type> control_poses_;
 
     // ── Core De Casteljau recursion ───────────────────────────────────────────
@@ -264,11 +253,7 @@ private:
      *
      *   slerp(g0, g1, t) = g0 · exp(t · log(g0⁻¹ · g1))
      */
-    [[nodiscard]] static SE3Type geodesicSlerp(
-        const SE3Type& g0,
-        const SE3Type& g1,
-        Scalar t)
-    {
+    [[nodiscard]] static SE3Type geodesicSlerp(const SE3Type& g0, const SE3Type& g1, Scalar t) {
         const TangentVector xi = g0.inverse().compose(g1).log();
         return g0.compose(SE3Type::exp(t * xi));
     }
@@ -278,27 +263,20 @@ private:
      *
      * Reduces n+1 control poses to n by geodesic interpolation at t.
      */
-    [[nodiscard]] static std::vector<SE3Type> deCasteljauStep(
-        const std::vector<SE3Type>& pts,
-        Scalar t)
-    {
+    [[nodiscard]] static std::vector<SE3Type> deCasteljauStep(const std::vector<SE3Type>& pts,
+                                                              Scalar t) {
         const std::size_t n = pts.size() - 1;
         std::vector<SE3Type> result;
         result.reserve(n);
-        for (std::size_t i = 0; i < n; ++i)
-            result.push_back(geodesicSlerp(pts[i], pts[i + 1], t));
+        for (std::size_t i = 0; i < n; ++i) result.push_back(geodesicSlerp(pts[i], pts[i + 1], t));
         return result;
     }
 
     /**
      * @brief Full De Casteljau evaluation: reduce to a single point.
      */
-    [[nodiscard]] static SE3Type deCasteljau(
-        std::vector<SE3Type> pts,
-        Scalar t)
-    {
-        while (pts.size() > 1)
-            pts = deCasteljauStep(pts, t);
+    [[nodiscard]] static SE3Type deCasteljau(std::vector<SE3Type> pts, Scalar t) {
+        while (pts.size() > 1) pts = deCasteljauStep(pts, t);
         return pts[0];
     }
 
@@ -308,15 +286,13 @@ private:
      * Returns a lower-triangular structure where triangle[r][i] is the
      * result after r reduction steps starting at column i.
      */
-    [[nodiscard]] std::vector<std::vector<SE3Type>>
-    deCasteljauTriangle(Scalar t) const {
+    [[nodiscard]] std::vector<std::vector<SE3Type>> deCasteljauTriangle(Scalar t) const {
         const int n = degree();
         std::vector<std::vector<SE3Type>> tri;
         tri.reserve(static_cast<std::size_t>(n + 1));
         tri.push_back(control_poses_);
 
-        for (int r = 1; r <= n; ++r)
-            tri.push_back(deCasteljauStep(tri.back(), t));
+        for (int r = 1; r <= n; ++r) tri.push_back(deCasteljauStep(tri.back(), t));
         return tri;
     }
 };
@@ -340,8 +316,7 @@ using BezierSE3f = BezierSE3<float>;
  * @param waypoints  Ordered list of SE(3) waypoints.
  */
 template<typename Scalar>
-[[nodiscard]] BezierSE3<Scalar>
-makeBezierPath(std::vector<SE3<Scalar>> waypoints) {
+[[nodiscard]] BezierSE3<Scalar> makeBezierPath(std::vector<SE3<Scalar>> waypoints) {
     return BezierSE3<Scalar>(std::move(waypoints));
 }
 
@@ -357,11 +332,10 @@ makeBezierPath(std::vector<SE3<Scalar>> waypoints) {
  * @return           Vector of cubic BezierSE3 segments.
  */
 template<typename Scalar>
-[[nodiscard]] std::vector<BezierSE3<Scalar>>
-makePiecewiseCubicPath(const std::vector<SE3<Scalar>>& waypoints) {
+[[nodiscard]] std::vector<BezierSE3<Scalar>> makePiecewiseCubicPath(
+    const std::vector<SE3<Scalar>>& waypoints) {
     const int M = static_cast<int>(waypoints.size());
-    if (M < 2)
-        throw std::invalid_argument("makePiecewiseCubicPath: at least 2 waypoints required");
+    if (M < 2) throw std::invalid_argument("makePiecewiseCubicPath: at least 2 waypoints required");
 
     using SE3Type = SE3<Scalar>;
     using TangentVector = typename SE3Type::TangentVector;
@@ -385,4 +359,4 @@ makePiecewiseCubicPath(const std::vector<SE3<Scalar>>& waypoints) {
     return segments;
 }
 
-} // namespace sofa::component::cosserat::liegroups
+}  // namespace sofa::component::cosserat::liegroups
