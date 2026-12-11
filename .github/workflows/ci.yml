@@ -140,8 +140,7 @@ jobs:
         run: |
           cd $WORKSPACE_BUILD_PATH
           echo "------ $LD_LIBRARY_PATH ------"
-          ldd ./lib/libCosserat.so
-          ./bin/Cosserat_tests${{ steps.sofa.outputs.exe }}
+          SOFA_PLUGIN_PATH=$WORKSPACE_ARTIFACT_PATH/lib ./bin/Cosserat_tests${{ steps.sofa.outputs.exe }}
 
   deploy:
       name: Deploy artifacts
