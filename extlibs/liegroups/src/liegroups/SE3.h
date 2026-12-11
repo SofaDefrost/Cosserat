@@ -680,57 +680,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
    private:
     SO3Type m_rotation;
     Vector3 m_translation;
-    /**
-     * @brief Small angle approximation for SE(3) exponential.
-     */
-    static SE3 expCosseratSmall(const Vector3& rho, const Vector3& phi,
-                                const Scalar& length) noexcept {
-        // For small rotations: T ≈ I + length * ξ̂
-        // Build the se(3) matrix ξ̂
-        // ξ̂ = [φ×  ρ]  where φ× is the skew-symmetric matrix of φ
-        Matrix4 xi_hat = buildXiHat(rho, phi);
-
-        Matrix4 g_x = Matrix4::Identity() + length * xi_hat;
-
-        // Small angle quaternion: q ≈ (1, 0.5 * rotation_vec)
-        // const Vector3 half_rotation = rotation_vec * 0.5;
-        // Quaternion rotation(1.0, half_rotation.x(), half_rotation.y(), half_rotation.z());
-        // rotation.normalize();
-
-        return SE3(g_x);
-    }
-    /**
-     * @brief General case for SE(3) exponential with Cosserat-style approach.
-     */
-    /**
-     * @brief General case SE(3) exponential using 3rd-order Taylor expansion.
-     */
-    static SE3 expCosseratGeneral(const Vector3& rho, const Vector3& phi, const Scalar& phi_norm,
-                                  const Scalar& length) noexcept {
-        const Scalar s_phi_norm = length * phi_norm;
-        const Scalar phi_norm2 = phi_norm * phi_norm;
-        const Scalar phi_norm3 = phi_norm2 * phi_norm;
-
-        // Cosserat coefficients
-        const Scalar cos_s_phi = std::cos(s_phi_norm);
-        const Scalar sin_s_phi = std::sin(s_phi_norm);
-
-        const Scalar alpha = (1.0 - cos_s_phi) / phi_norm2;
-        const Scalar beta = (s_phi_norm - sin_s_phi) / phi_norm3;
-
-        // Build se(3) matrix ξ̂
-        const Matrix4 xi_hat = buildXiHat(rho, phi);
-
-        // Compute powers: ξ̂², ξ̂³
-        const Matrix4 xi_hat2 = xi_hat * xi_hat;
-        const Matrix4 xi_hat3 = xi_hat2 * xi_hat;
-
-        // Taylor expansion: T = I + s·ξ̂ + α·ξ̂² + β·ξ̂³
-        const Matrix4 g_x =
-            Matrix4::Identity() + length * xi_hat + alpha * xi_hat2 + beta * xi_hat3;
-
-        return SE3(g_x);
-    }
 
     /**
      * @brief Build the se(3) matrix representation ξ̂ ∈ ℝ⁴ˣ⁴.
