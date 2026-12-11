@@ -142,6 +142,19 @@ jobs:
           echo "------ $LD_LIBRARY_PATH ------"
           SOFA_PLUGIN_PATH=$WORKSPACE_ARTIFACT_PATH/lib ./bin/Cosserat_tests${{ steps.sofa.outputs.exe }}
 
+      - name: Run liegroups benchmarks
+        if: always()
+        shell: bash
+        run: |
+          cd $WORKSPACE_BUILD_PATH
+          echo "Run the benchmark for the latest release of Cosserat"
+          curl -L "https://github.com/SofaDefrost/Cosserat/releases/download/release-main/Cosserat_$main_for-SOFA-master_$${{ runner.os }}.zip" -o cosserat.zip
+          unzip cosserat.zip -d cosserat
+          chmod +x cosserat/liegroups_benchmark
+          ./cosserat/bin/liegroups_benchmark${{ steps.sofa.outputs.exe }}
+          echo "Run the benchmark for this version of Cosserat"
+          ./bin/liegroups_benchmarks${{ steps.sofa.outputs.exe }}
+
   deploy:
       name: Deploy artifacts
       if: always() && startsWith(github.repository, 'SofaDefrost') && (startsWith(github.ref, 'refs/heads/') || startsWith(github.ref, 'refs/tags/')) # we are not on a fork and on a branch or a tag (not a PR)
