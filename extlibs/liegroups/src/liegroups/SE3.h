@@ -612,25 +612,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
     }
 
     /**
-     * @brief Computes the Baker-Campbell-Hausdorff (BCH) approximation for log(exp(x) * exp(y)).
-     *
-     * Z = log(exp(X) * exp(Y)) ≈ X + Y + 0.5 * [X, Y]   (error O(|X,Y|^3))
-     *
-     * Tangent vectors use the [phi ; rho] layout of computeExp/computeLog (angular part first,
-     * linear part last); the bracket is lieBracket().
-     *
-     * @param x First tangent vector.
-     * @param y Second tangent vector.
-     * @return Approximate tangent vector Z.
-     */
-    static TangentVector bchSecondOrder(const TangentVector& x, const TangentVector& y) {
-        // Second order: x + y + 1/2 [x, y], bracket in the [phi ; rho] layout (same as
-        // computeExp/computeLog). Higher orders (1/12 ([x,[x,y]] + [y,[y,x]]), ...) can be added if
-        // needed.
-        return x + y + Scalar(0.5) * lieBracket(x, y);
-    }
-
-    /**
      * @brief Parallel transport of a tangent vector along a geodesic.
      *
      * Transports vector v from the tangent space at Identity to the tangent space at 'this'
