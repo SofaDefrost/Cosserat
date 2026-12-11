@@ -78,42 +78,32 @@ TEST(MultiSectionBeamTest, TopologyValidation) {
 TEST(MultiSectionBeamTest, ContinuityCheck) {
     ConcreteStrain2FramesCosseratMapping mapping;
 
-    // Create two sections that are continuous
-    // Section 1: Length 1, Strain 0 (Identity transform) -> End at Identity * Length? No, Exp(0)*L
-    // If strain is 0, Exp(0) is Identity.
-    // Wait, getLocalTransformation(t) = Exp(strain * s).
-    // If strain is 0, transform is Identity for all t.
-
+    // A section starts at its transformation gX and ends at gX * expCosserat(strain, L): a straight
+    // section (zero strain, unit stretch) of length 1 starting at the identity ends at (1, 0, 0).
     SectionInfo s1;
     s1.setLength(1.0);
     s1.setStrain(TangentVector::Zero());
 
+    // s2 starts where s1 ends: the two sections are continuous.
     SectionInfo s2;
     s2.setLength(1.0);
     s2.setStrain(TangentVector::Zero());
+    s2.setTransformation(s1.getLocalTransformation(1.0));
 
     mapping.addSection(s1);
     mapping.addSection(s2);
-
-    // Check continuity
-    // End of s1: Exp(0 * 1.0) = Identity
-    // Start of s2: Exp(0 * 0.0) = Identity
-    // Should be continuous
     EXPECT_TRUE(mapping.checkContinuity());
 
-    // Create discontinuity
+    // s3 is twisted (torsion 1 rad over its length): its end is rotated with respect to the start
+    // of s2, which is the end of the straight s1.
     SectionInfo s3;
     s3.setLength(1.0);
     TangentVector strain;
     strain << 1, 0, 0, 0, 0, 0;
-    s3.setStrain(strain);  // Non-zero strain
+    s3.setStrain(strain);
 
     mapping.clearSections();
     mapping.addSection(s3);
-    mapping.addSection(s2);  // s2 starts at Identity
-
-    // End of s3: Exp(strain * 1.0) != Identity
-    // Start of s2: Identity
-    // Should be discontinuous
+    mapping.addSection(s2);
     EXPECT_FALSE(mapping.checkContinuity());
 }
