@@ -271,6 +271,17 @@ void Strain2FramesCosseratMapping<TIn1, TIn2, TOut>::updateFrameTransformations(
         m_section_properties[i + 1].setTransformation(_gx);
     }
 
+    // Rebuild the body Jacobian of the rod from the section exponentials and their tangent
+    // operators, for consumers such as CosseratILQRController.
+    // Body Jacobian section k  <->  m_section_properties[k + 1] (index 0 is the fixed base).
+    this->updateTangExpSE3();
+    m_bodyJacobian.clear();
+    m_bodyJacobian.reserve(static_cast<int>(nb_node));
+    for (size_t i = 0; i < nb_node; ++i) {
+        m_bodyJacobian.pushSection(m_section_properties[i + 1].getTransformation(),
+                                   m_section_properties[i + 1].getTangAdjointMatrix());
+    }
+
     // Update frame properties based on their position within sections
     for (size_t i = 0; i < m_frame_properties.size(); ++i) {
         if (i < m_frame_to_section_indices.size()) {
