@@ -78,10 +78,17 @@ class SectionInfo {
 
     SectionInfo(double length, const TangentVector& strain, const unsigned int i0,
                 const SE3Type& transform = SE3Type::Identity())
-        : sec_length_(length), strain_(strain), index_0_(i0), gX_(transform) {}
+        : sec_length_(length),
+          angular_strain_(strain.template head<3>()),
+          linear_strain_(strain.template tail<3>()),
+          strain_(strain),
+          index_0_(i0),
+          gX_(transform) {}
 
     SectionInfo(double length, const Vector3& angular_strain, const unsigned int i0)
-        : sec_length_(length), angular_strain_(angular_strain), index_0_(i0) {}
+        : sec_length_(length), angular_strain_(angular_strain), index_0_(i0) {
+        strain_.template head<3>() = angular_strain_;
+    }
 
     double getLength() const { return sec_length_; }
     void setLength(double length) {
@@ -187,11 +194,9 @@ class SectionInfo {
     SE3Type getLocalTransformation(double t) const {
         if (t < 0.0 || t > 1.0) throw std::invalid_argument("Parameter t must be in [0,1]");
 
-        TangentVector xi;
-        xi.template head<3>() = t * sec_length_ * Vector3::UnitX();
-        xi.template tail<3>() = t * angular_strain_;
-
-        return gX_ * SE3Type::exp(xi);
+        // Pose at arc length t * L from the section start gX_: exp(t L (strain + [0 ; e_x])),
+        // in the [phi ; rho] layout and at unit stretch, as the mapping integrates a section.
+        return gX_ * SE3Type::expCosserat(strain_, t * sec_length_);
     }
 
     TangentVector getTransformationDerivative(double /*t*/) const {
