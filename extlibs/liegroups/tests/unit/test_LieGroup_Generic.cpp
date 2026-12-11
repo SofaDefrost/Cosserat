@@ -33,7 +33,7 @@ TEST(LieGroupGeneric, SE3DlogMatchesFiniteDifferencesOfLog) {
         V6 dm = -d;
         J.col(i) = ((g * SE3d::exp(d)).log() - (g * SE3d::exp(dm)).log()) / (2 * h);
     }
-    EXPECT_LT((J - g.rightJacobian(g.log())).cwiseAbs().maxCoeff(), 1e-7);
+    EXPECT_LT((J - g.rightJacobianInverse(g.log())).cwiseAbs().maxCoeff(), 1e-7);
 }
 
 TEST(LieGroupGeneric, BchOrdersConvergeOnSE3) {
