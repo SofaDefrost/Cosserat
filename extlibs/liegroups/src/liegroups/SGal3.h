@@ -148,12 +148,6 @@ class SGal3 : public LieGroup<SGal3<_Scalar, _Dim>, _Scalar, 10, 10, 7>
         return T;
     }
 
-    template<typename Generator>
-    static SGal3<Scalar> Random(Generator& gen) {
-        return SGal3(SE3<Scalar>::Random(gen), Types<Scalar>::template randomVector<3>(gen),
-                     Types<Scalar>::randomScalar(gen));
-    }
-
     static constexpr std::string_view getTypeName() { return "SGal3"; }
 
    private:
