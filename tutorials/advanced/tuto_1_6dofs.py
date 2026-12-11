@@ -21,9 +21,9 @@ def _add_cosserat_state(p_node, bending_states, list_sections_length, _radius=2.
     cosserat_coordinate_node = p_node.addChild('cosseratCoordinate')
     cosserat_coordinate_node.addObject('MechanicalObject', template='Vec6d', name='cosserat_state',
                                        position=bending_states)
-    cosserat_coordinate_node.addObject('BeamHookeLawForceFieldRigid', crossSectionShape='circular',
-                                       length=list_sections_length, radius=2., youngModulus=1.e4,
-                                       poissonRatio=0.4)
+    cosserat_coordinate_node.addObject('BeamHookeLawForceField', crossSectionShape='circular',
+                                       length=list_sections_length, radius=2., youngModuluses=[1.e4],
+                                       poissonRatios=[0.4])
     return cosserat_coordinate_node
 
 
@@ -46,6 +46,7 @@ def _add_cosserat_frame(p_node, _bending_node, framesF, _section_curv_abs, _fram
 
 
 def createScene(root_node):
+    root_node.addObject('RequiredPlugin', pluginName='Cosserat')
     root_node.addObject('VisualStyle', displayFlags='showBehaviorModels showCollisionModels showMechanicalMappings')
     root_node.gravity = [0, 0., 0]
     #
