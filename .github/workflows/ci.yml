@@ -148,7 +148,7 @@ jobs:
         run: |
           cd $WORKSPACE_BUILD_PATH
           echo "Run the benchmark for the latest release of Cosserat"
-          curl -L "https://github.com/SofaDefrost/Cosserat/releases/download/release-main/Cosserat_$main_for-SOFA-master_$${{ runner.os }}.zip" -o cosserat.zip
+          curl -L "https://github.com/SofaDefrost/Cosserat/releases/download/release-main/Cosserat_$main_for-SOFA-master_${{ runner.os }}.zip" -o cosserat.zip
           unzip cosserat.zip -d cosserat
           chmod +x cosserat/liegroups_benchmark
           ./cosserat/bin/liegroups_benchmark${{ steps.sofa.outputs.exe }}
