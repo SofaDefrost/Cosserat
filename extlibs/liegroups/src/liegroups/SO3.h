@@ -100,7 +100,23 @@ class SO3 : public LieGroup<SO3<_Scalar>, _Scalar, 3, 3, 3> {
      * @param omega Angular velocity vector in ℝ³.
      * @return The corresponding SO3 element.
      */
-    static SO3 computeExp(const TangentVector& omega) noexcept { return expImpl(omega); }
+    static SO3 computeExp(const TangentVector& omega) noexcept {
+        const Scalar theta = omega.norm();
+
+        if (theta < Types<Scalar>::epsilon()) {
+            // For small rotations, use first-order approximation
+            return SO3(Quaternion(Scalar(1), omega.x() * Scalar(0.5), omega.y() * Scalar(0.5),
+                                  omega.z() * Scalar(0.5)));
+        }
+
+                // Use Rodrigues' formula
+        const Vector axis = omega / theta;
+        const Scalar half_theta = theta * Scalar(0.5);
+        const Scalar sin_half_theta = std::sin(half_theta);
+
+        return SO3(Quaternion(std::cos(half_theta), axis.x() * sin_half_theta,
+                              axis.y() * sin_half_theta, axis.z() * sin_half_theta));
+    }
 
     /**
      * @brief Computes the logarithmic map from SO(3) to Lie algebra so(3).
@@ -282,20 +298,6 @@ class SO3 : public LieGroup<SO3<_Scalar>, _Scalar, 3, 3, 3> {
      * @return Tangent vector approximating log(exp(v)*exp(w)).
      */
     static TangentVector BCH(const TangentVector& v, const TangentVector& w, int order = 2);
-
-    /**
-     * @brief Differential of the exponential map (right Jacobian, as LieGroup::dexp and SE3::dexp).
-     * @param v Tangent vector.
-     * @return Matrix representing the differential of exp at v.
-     */
-    static AdjointMatrix dexp(const TangentVector& v);
-
-    /**
-     * @brief Differential of the logarithm map (inverse right Jacobian at log(this), as
-     * LieGroup::dlog).
-     * @return Matrix representing the differential of log at the current point.
-     */
-    AdjointMatrix dlog() const;
 
    public:
     /**
@@ -497,28 +499,6 @@ class SO3 : public LieGroup<SO3<_Scalar>, _Scalar, 3, 3, 3> {
 
    private:
     Quaternion m_quat;  ///< Unit quaternion representing the rotation
-    /**
-     * @brief Internal implementation of the exponential map.
-     * @param omega Angular velocity vector in ℝ³.
-     * @return The corresponding SO3 element.
-     */
-    static SO3 expImpl(const TangentVector& omega) noexcept {
-        const Scalar theta = omega.norm();
-
-        if (theta < Types<Scalar>::epsilon()) {
-            // For small rotations, use first-order approximation
-            return SO3(Quaternion(Scalar(1), omega.x() * Scalar(0.5), omega.y() * Scalar(0.5),
-                                  omega.z() * Scalar(0.5)));
-        }
-
-        // Use Rodrigues' formula
-        const Vector axis = omega / theta;
-        const Scalar half_theta = theta * Scalar(0.5);
-        const Scalar sin_half_theta = std::sin(half_theta);
-
-        return SO3(Quaternion(std::cos(half_theta), axis.x() * sin_half_theta,
-                              axis.y() * sin_half_theta, axis.z() * sin_half_theta));
-    }
 };
 
 // ── Convenience type aliases ──────────────────────────────────────────────────

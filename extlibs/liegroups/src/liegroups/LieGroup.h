@@ -426,46 +426,6 @@ class LieGroup {
     }
 
     /**
-     * @brief Get the differential of the exponential map
-     * @param v Tangent vector
-     * @return Matrix representing the differential of exp at v
-     * @deprecated Use rightJacobian() instead for clarity
-     */
-    [[nodiscard]] static AdjointMatrix dexp(const TangentVector& v) { return rightJacobian(v); }
-
-    /**
-     * @brief Get the inverse of the differential of the exponential map
-     * @param v Tangent vector
-     * @return Matrix representing the inverse differential of exp at v
-     * @deprecated Use rightJacobianInverse() instead for clarity
-     */
-    [[nodiscard]] static AdjointMatrix dexpInv(const TangentVector& v) {
-        return rightJacobianInverse(v);
-    }
-
-    /**
-     * @brief Alternative implementation using direct computation with ad() operator
-     * @param v Tangent vector
-     * @return Matrix representing the differential of exp at v
-     * @note Equivalent to dexp() but uses different computation method (needs comparison)
-     */
-    [[nodiscard]] static AdjointMatrix dexp_alternative(const TangentVector& v);
-
-    /**
-     * @brief Alternative implementation using direct computation with ad() operator
-     * @param v Tangent vector
-     * @return Matrix representing the inverse differential of exp at v
-     * @note Equivalent to dexpInv() but uses different computation method (needs comparison)
-     */
-    [[nodiscard]] static AdjointMatrix dexpInv_alternative(const TangentVector& v);
-
-    /**
-     * @brief Get the differential of the logarithm map
-     * @return Matrix representing the differential of log at the current point
-     */
-    [[nodiscard]] AdjointMatrix dlog() const;
-
-    /**
      * @brief Create a group element from parameters with perfect forwarding
      * @tparam Args Parameter types
      * @param args Constructor arguments

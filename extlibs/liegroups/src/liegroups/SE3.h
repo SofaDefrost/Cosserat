@@ -199,15 +199,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
         return trajectory;
     }
 
-    /**
-     * @brief Differential of the logarithm at this element, in the right convention:
-     *   log(g exp(d)) = log(g) + dlog() d + O(d^2),  dlog() = Jr^-1(log g) = dexpInv(log g).
-     *          * Declared by LieGroup (generic implementation through computeRightJacobianInverse);
-     * the SE3-specific override that used to be here returned the co-adjoint matrix
-     * instead, so it is simply removed. SO3::dlog() uses the same (right) convention.
-     */
-    using Base::dlog;
-
     // ========== NEW: Differentiation Jacobians ==========
 
     /**
