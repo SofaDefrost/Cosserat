@@ -6,33 +6,19 @@ This directory contains the implementation of force fields for the Cosserat beam
 
 ```
 .
-├── base/               # Base implementation
 ├── standard/          # Standard implementation
-├── experimental/      # Components under development
-├── archive/           # Deprecated components
-└── maintain.sh        # Maintenance script
+└── experimental/      # Components under development
 ```
 
 ## Components
 
 ### Core Components
-- `BaseBeamHookeLawForceField`: Base implementation with Lie Group integration
 - `BeamHookeLawForceField`: Standard implementation for general use
 
 ### Experimental
 - `CosseratInternalActuation`: Internal actuation component (under development)
 
-### Archived
-- Previous implementations and deprecated components
-
 ## Development
-
-### Maintenance
-Use the maintain.sh script for common maintenance tasks:
-```bash
-./maintain.sh check-code  # Check code structure
-./maintain.sh clean       # Clean temporary files
-```
 
 ### Contributing
 1. Follow the established directory structure
