@@ -37,7 +37,7 @@ def createScene(root):
     ## solver node
     solver = root.addChild("solver_node")
     solver.addObject(
-        "EulerImplicitSolver", firstOrder="0", rayleighMass=0.1, rayleighStiffness=0.1
+        "EulerImplicitIntegrationScheme", firstOrder="0", rayleighMass=0.1, rayleighStiffness=0.1
     )
     solver.addObject("CGLinearSolver", iterations=100, tolerance=1e-7, threshold=1e-7)
 

@@ -92,8 +92,8 @@ def createScene(root_node):
         crossSectionShape="circular",
         length=beam_geometry.section_lengths,  # Use geometry data
         radius=2.0,
-        youngModulus=1.0e3,
-        poissonRatio=0.4,
+        youngModuluses=[1.0e3],
+        poissonRatios=[0.4],
     )
 
     # Create cosserat frame with mass (important for dynamics!)

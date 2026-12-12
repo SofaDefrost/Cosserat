@@ -88,8 +88,8 @@ class BaseCosserat(BaseObject):
 
         self.deformable.addObject('MechanicalObject', position=strain, rest_position=[0, 0, 0] * nbSections)
         self.deformable.addObject('BeamHookeLawForceField',
-                                  youngModulus=self.params.youngModulus,
-                                  poissonRatio=self.params.poissonRatio,
+                                  youngModuluses=[self.params.youngModulus],
+                                  poissonRatios=[self.params.poissonRatio],
                                   radius=self.params.radius,
                                   length=lengths)
         self.node.addData(name="indexExtremity", type='int', value=nbPoints - 1)
