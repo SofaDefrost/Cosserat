@@ -8,7 +8,6 @@ This directory contains the implementation of force fields for the Cosserat beam
 .
 ├── base/               # Base implementation
 ├── standard/          # Standard implementation
-├── rigid/             # Rigid body variant
 ├── experimental/      # Components under development
 ├── archive/           # Deprecated components
 ├── docs/              # Documentation
@@ -23,7 +22,6 @@ This directory contains the implementation of force fields for the Cosserat beam
 ### Core Components
 - `BaseBeamHookeLawForceField`: Base implementation with Lie Group integration
 - `BeamHookeLawForceField`: Standard implementation for general use
-- `BeamHookeLawForceFieldRigid`: Specialized implementation for rigid bodies
 
 ### Experimental
 - `CosseratInternalActuation`: Internal actuation component (under development)
