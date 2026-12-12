@@ -78,8 +78,8 @@ def createScene(root):
                            crossSectionShape="circular", 
                            length=beam_geometry.section_lengths, 
                            radius=0.5, 
-                           youngModulus=1.0e3, 
-                           poissonRatio=0.4)
+                           youngModuluses=[1.0e3],
+                           poissonRatios=[0.4])
 
     frame_node2 = base_node2.addChild("frame_node")
     bending_node.addChild(frame_node2)

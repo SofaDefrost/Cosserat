@@ -92,8 +92,8 @@ def createScene(root):
         crossSectionShape="circular",
         length=beam_geometry.section_lengths,  # Use geometry data
         radius=0.5,
-        youngModulus=1.0e3,
-        poissonRatio=0.4,
+        youngModuluses=[1.0e3],
+        poissonRatios=[0.4],
     )    
 
     # Monitor left SOFA with SofaValidation: WriteState exports the positions of all the dofs.

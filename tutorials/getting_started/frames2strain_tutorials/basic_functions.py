@@ -108,8 +108,8 @@ def _add_cosserat_state(p_node, f_node, geometry: CosseratGeometry, custom_bendi
         crossSectionShape="circular",
         length=geometry.section_lengths,  # Use geometry data
         radius=radius,
-        youngModulus=youngModulus,
-        poissonRatio=poissonRatio,
+        youngModuluses=[youngModulus],
+        poissonRatios=[poissonRatio],
     )
 
 
