@@ -9,11 +9,15 @@ __version__ = "1.0.0"
 __copyright__ = "(c) 2021,Inria"
 __date__ = "October, 09 2024"
 
-from useful.header import addHeader, addSolverNode
-from useful.params import Parameters
-from useful.params import BeamPhysicsParametersNoInertia, BeamGeometryParameters, \
-    ContactParameters
-from cosserat.CosseratBase import CosseratBase
+import os
+import sys
+
+# Use the maintained cosserat package (python/cosserat), not the legacy examples/python3 copy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python"))
+
+from cosserat import (addHeader, addSolverNode, CosseratBase, Parameters,
+                      BeamPhysicsParametersNoInertia, BeamGeometryParameters)
+from cosserat.params import ContactParameters
 from softrobots.actuators import PullingCable
 import Sofa
 
@@ -62,9 +66,9 @@ def createScene(root_node):
 
     solver_node.addObject('GenericConstraintCorrection')
     # create cosserat Beam
-    beam = solver_node.addChild(CosseratBase(parent=solver_node, beam_params=Params))
+    beam = solver_node.addChild(CosseratBase(parent=solver_node, params=Params))
     # Attach beam base using a spring force field
-    beam.rigidBaseNode.addObject(
+    beam.rigid_base_node.addObject(
         "RestShapeSpringsForceField",
         name="spring",
         stiffness=1e8,
@@ -75,7 +79,7 @@ def createScene(root_node):
     )
 
     # add points inside the beam
-    frame_node = beam.rigidBaseNode.cosseratInSofaFrameNode
+    frame_node = beam.rigid_base_node.cosseratInSofaFrameNode
     cable_position = [[0, 0, 0.02], [0.2, 0, 0.02], [0.4, 0, 0.02], [0.6, 0, 0.02], [0.8, 0, 0.02], [1, 0, 0.02]]
     add_mecha_points_with_skinng_maps(node_name='mapped_poind', parent_node=frame_node, positions=cable_position)
 

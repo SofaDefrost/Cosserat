@@ -9,21 +9,24 @@ __version__ = "1.0.0"
 __copyright__ = "(c) 2021,Inria"
 __date__ = "October, 26 2021"
 
-from useful.header import addHeader, addSolverNode
-from useful.params import BeamPhysicsParameters, BeamGeometryParameters, SimulationParameters
-from useful.params import Parameters
-from cosserat.CosseratBase import CosseratBase
+import os
+import sys
+
+# Use the maintained cosserat package (python/cosserat), not the legacy examples/python3 copy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python"))
+
+from cosserat import addHeader, addSolverNode, CosseratBase, Parameters, BeamGeometryParameters
+from cosserat.params import BeamPhysicsParametersNoInertia, SimulationParameters
 from math import sqrt
 from splib3.numerics import Quat
 import Sofa
 from math import pi
 
-geoParams = BeamGeometryParameters(init_pos=[0., 0., 0.], beamLength=30., show_frames_object=1,
-                                   nbSection=6, nbFrames=12, buildCollisionModel=0)
-physicsParams = BeamPhysicsParameters(beamMass=1., youngModulus=1.0e4, poissonRatio=0.38, beamRadius=0.5,
-                                      beamLength=30)
+geoParams = BeamGeometryParameters(beam_length=30., nb_section=6, nb_frames=12, build_collision_model=0)
+physicsParams = BeamPhysicsParametersNoInertia(beam_mass=1., young_modulus=1.0e4, poisson_ratio=0.38,
+                                               beam_radius=0.5, beam_length=30)
 simuParams = SimulationParameters()
-Params = Parameters(beamGeoParams=geoParams, beamPhysicsParams=physicsParams, simuParams=simuParams)
+Params = Parameters(beam_geo_params=geoParams, beam_physics_params=physicsParams, simu_params=simuParams)
 
 force_null = [0., 0., 0., 0., 0., 0.]  # N
 
@@ -91,7 +94,7 @@ def createScene(root_node):
 
     # create cosserat Beam
     cosserat_beam = solver_node.addChild(CosseratBase(parent=solver_node, params=Params))
-    cosserat_frames = cosserat_beam.cosseratFrame
+    cosserat_frames = cosserat_beam.cosserat_frame
     solver_node.addObject(ForceController(frame_node=cosserat_frames))
 
     
