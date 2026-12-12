@@ -47,7 +47,6 @@ extern void registerCosseratTopologyBuilder(sofa::core::ObjectFactory* factory);
 extern void registerCosseratIntrinsicState(sofa::core::ObjectFactory* factory);
 extern void registerBeamHookeLawForceField(sofa::core::ObjectFactory* factory);
 extern void registerBeamHookeLawForceFieldRigid(sofa::core::ObjectFactory* factory);
-extern void registerHookeSeratPCSForceField(sofa::core::ObjectFactory* factory);
 extern void registerCosseratInternalActuation(sofa::core::ObjectFactory* factory);
 extern void registerDifferenceMultiMapping(sofa::core::ObjectFactory* factory);
 extern void registerDiscreteCosseratMapping(sofa::core::ObjectFactory* factory);
@@ -109,7 +108,6 @@ void registerObjects(sofa::core::ObjectFactory* factory) {
     registerBeamHookeLawForceField(factory);
     registerBeamHookeLawForceFieldRigid(factory);
 
-    registerHookeSeratPCSForceField(factory);
     registerCosseratInternalActuation(factory);
     registerDifferenceMultiMapping(factory);
     registerDiscreteCosseratMapping(factory);

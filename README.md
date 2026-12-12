@@ -36,7 +36,7 @@ Main components (see the READMEs in [`src/Cosserat/mapping`](src/Cosserat/mappin
 | Kind | Components |
 |------|------------|
 | Mappings | `DiscreteCosseratMapping`, `DiscreteDynamicCosseratMapping`, `Strain2FramesCosseratMapping`, `Frames2StrainCosseratMapping`, `DifferenceMultiMapping`, `RigidDistanceMapping` |
-| Force fields | `BeamHookeLawForceField`, `HookeSeratPCSForceField` (and their `Rigid` variants) |
+| Force fields | `BeamHookeLawForceField` (and its `Rigid` variant) |
 | Constraints | `CosseratActuatorConstraint`, `CosseratSlidingConstraint`, `CosseratNeedleSlidingConstraint`, `QPSlidingConstraint` |
 
 ### Lie group library
