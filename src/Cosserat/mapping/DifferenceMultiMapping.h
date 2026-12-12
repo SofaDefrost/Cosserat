@@ -136,6 +136,14 @@ class DifferenceMultiMapping : public sofa::core::Multi2Mapping<TIn1, TIn2, TOut
                  const vector<In2DataVecDeriv*>& dataVecOut2RootForce,
                  const vector<const OutDataVecDeriv*>& dataVecInForce) override;
 
+    /// Entry points called by SOFA with the vectors of one solver. They replace the Multi2Mapping
+    /// versions, which log an error for each input outside the context of that solver: this is
+    /// expected here.
+    void applyJ(const sofa::core::MechanicalParams* mparams, sofa::core::MultiVecDerivId outVel,
+                sofa::core::ConstMultiVecDerivId inVel) override;
+    void applyJT(const sofa::core::MechanicalParams* mparams, sofa::core::MultiVecDerivId inForce,
+                 sofa::core::ConstMultiVecDerivId outForce) override;
+
     void applyDJT(const sofa::core::MechanicalParams* /*mparams*/,
                   sofa::core::MultiVecDerivId /*inForce*/,
                   sofa::core::ConstMultiVecDerivId /*outForce*/) override {}

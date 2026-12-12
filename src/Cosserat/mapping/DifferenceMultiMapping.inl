@@ -263,6 +263,11 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::apply(
     const In1VecCoord& in1 = dataVecIn1Pos[0]->getValue();
     const In2VecCoord& in2 = dataVecIn2Pos[0]->getValue();
 
+    // One output per point of input1. The state is resized, not only its positions: velocities,
+    // forces and the solvers' vectors need the same size (applyJT would otherwise read past the end
+    // of the force).
+    this->toModels.get(0)->resize(in1.size());
+
     OutVecCoord& out = *dataVecOutPos[0]->beginEdit();
 
     if (d_lastPointIsFixed.getValue()) {
@@ -300,14 +305,40 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::apply(
 }
 
 template<class TIn1, class TIn2, class TOut>
+void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJ(const sofa::core::MechanicalParams* mparams,
+                                                      sofa::core::MultiVecDerivId outVel,
+                                                      sofa::core::ConstMultiVecDerivId inVel) {
+    // Not m_fromModel1 / m_fromModel2: Multi2Mapping::init() calls this before they are set.
+    if (this->fromModels1.empty() || this->fromModels2.empty() || this->toModels.empty()) return;
+    applyJ(mparams, {outVel[this->toModels.get(0)].write()},
+           {inVel[this->fromModels1.get(0)].read()}, {inVel[this->fromModels2.get(0)].read()});
+}
+
+template<class TIn1, class TIn2, class TOut>
+void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJT(const sofa::core::MechanicalParams* mparams,
+                                                       sofa::core::MultiVecDerivId inForce,
+                                                       sofa::core::ConstMultiVecDerivId outForce) {
+    if (this->fromModels1.empty() || this->fromModels2.empty() || this->toModels.empty()) return;
+    applyJT(mparams, {inForce[this->fromModels1.get(0)].write()},
+            {inForce[this->fromModels2.get(0)].write()}, {outForce[this->toModels.get(0)].read()});
+}
+
+template<class TIn1, class TIn2, class TOut>
 void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJ(
     const sofa::core::MechanicalParams* /* mparams */,
     const vector<OutDataVecDeriv*>& dataVecOutVel,
     const vector<const In1DataVecDeriv*>& dataVecIn1Vel,
     const vector<const In2DataVecDeriv*>& dataVecIn2Vel) {
-    if (dataVecOutVel.empty() || dataVecIn1Vel.empty() || dataVecIn2Vel.empty()) return;
-    const In1VecDeriv& in1 = dataVecIn1Vel[0]->getValue();
-    const In2VecDeriv& in2 = dataVecIn2Vel[0]->getValue();
+    if (dataVecOutVel.empty() || dataVecIn1Vel.empty() || dataVecIn2Vel.empty() ||
+        !dataVecOutVel[0])
+        return;
+    // A solver only allocates its vectors on the states of its own context. When the two inputs are
+    // integrated by different solvers (needle and gel, cable and FEM), one of them has no vector
+    // here: it is not an unknown of the calling solver, so its contribution is zero.
+    const In1VecDeriv* in1 = dataVecIn1Vel[0] ? &dataVecIn1Vel[0]->getValue() : nullptr;
+    const In2VecDeriv* in2 = dataVecIn2Vel[0] ? &dataVecIn2Vel[0]->getValue() : nullptr;
+    const auto vel1 = [in1](size_t i) { return in1 ? (*in1)[i] : Deriv1(); };
+    const auto vel2 = [in2](size_t i) { return in2 ? (*in2)[i] : Deriv2(); };
     OutVecDeriv& outVel = *dataVecOutVel[0]->beginEdit();
 
     size_t sz = m_constraints.size();
@@ -319,14 +350,14 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJ(
             int ei1 = c.eid;
             int ei2 = c.eid + 1;
             if (i < sz - 1) {
-                Real v0 = c.dirAxe * (in1[i] - c.alpha * in2[ei1] - (1 - c.alpha) * in2[ei2]);
-                Real v1 = c.t1 * (in1[i] - c.alpha * in2[ei1] - (1 - c.alpha) * in2[ei2]);
-                Real v2 = c.t2 * (in1[i] - c.alpha * in2[ei1] - (1 - c.alpha) * in2[ei2]);
+                Real v0 = c.dirAxe * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
+                Real v1 = c.t1 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
+                Real v2 = c.t2 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
                 outVel[i] = OutDeriv(v0, v1, v2);
             } else {
-                Real v0 = c.dirAxe * (in1[i] - in2[ei2]);
-                Real v1 = c.t1 * (in1[i] - in2[ei2]);
-                Real v2 = c.t2 * (in1[i] - in2[ei2]);
+                Real v0 = c.dirAxe * (vel1(i) - vel2(ei2));
+                Real v1 = c.t1 * (vel1(i) - vel2(ei2));
+                Real v2 = c.t2 * (vel1(i) - vel2(ei2));
                 outVel[i] = OutDeriv(v0, v1, v2);
             }
         }
@@ -336,9 +367,9 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJ(
 
             int ei1 = c.eid;
             int ei2 = c.eid + 1;
-            Real v0 = c.dirAxe * (in1[i] - c.alpha * in2[ei1] - (1 - c.alpha) * in2[ei2]);
-            Real v1 = c.t1 * (in1[i] - c.alpha * in2[ei1] - (1 - c.alpha) * in2[ei2]);
-            Real v2 = c.t2 * (in1[i] - c.alpha * in2[ei1] - (1 - c.alpha) * in2[ei2]);
+            Real v0 = c.dirAxe * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
+            Real v1 = c.t1 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
+            Real v2 = c.t2 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
 
             outVel[i] = OutDeriv(v0, v1, v2);
         }
@@ -352,13 +383,23 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJT(
     const vector<In1DataVecDeriv*>& dataVecOut1Force,
     const vector<In2DataVecDeriv*>& dataVecOut2Force,
     const vector<const OutDataVecDeriv*>& dataVecInForce) {
-    if (dataVecOut1Force.empty() || dataVecInForce.empty() || dataVecOut2Force.empty()) return;
+    if (dataVecOut1Force.empty() || dataVecInForce.empty() || dataVecOut2Force.empty() ||
+        !dataVecInForce[0])
+        return;
 
     const OutVecDeriv& in = dataVecInForce[0]->getValue();
     if (in.empty()) return;
 
-    In1VecDeriv& out1 = *dataVecOut1Force[0]->beginEdit();
-    In2VecDeriv& out2 = *dataVecOut2Force[0]->beginEdit();
+    // As in applyJ, an input outside the context of the calling solver has no force vector: skip
+    // it.
+    In1VecDeriv* out1 = dataVecOut1Force[0] ? dataVecOut1Force[0]->beginEdit() : nullptr;
+    In2VecDeriv* out2 = dataVecOut2Force[0] ? dataVecOut2Force[0]->beginEdit() : nullptr;
+    const auto add1 = [out1](size_t i, const Deriv1& f) {
+        if (out1) (*out1)[i] += f;
+    };
+    const auto sub2 = [out2](size_t i, const Deriv2& f) {
+        if (out2) (*out2)[i] -= f;
+    };
     // Compute output forces
     size_t sz = m_constraints.size();
     if (d_lastPointIsFixed.getValue()) {
@@ -373,13 +414,13 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJT(
                     (c.alpha * f[0] * c.dirAxe) + (c.alpha * f[1] * c.t1) + (c.alpha * f[2] * c.t2);
                 Deriv1 f2_2 = ((1 - c.alpha) * f[0] * c.dirAxe) + ((1 - c.alpha) * f[1] * c.t1) +
                               ((1 - c.alpha) * f[2] * c.t2);
-                out1[i] += f1;
-                out2[ei1] -= f2_1;
-                out2[ei2] -= f2_2;
+                add1(i, f1);
+                sub2(ei1, f2_1);
+                sub2(ei2, f2_2);
             } else {
                 Deriv2 f1 = (f[0] * c.dirAxe) + (f[1] * c.t1) + (f[2] * c.t2);
-                out1[i] += f1;
-                out2[ei2] -= f1;
+                add1(i, f1);
+                sub2(ei2, f1);
             }
         }
     } else {
@@ -393,13 +434,13 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJT(
                 (c.alpha * f[0] * c.dirAxe) + (c.alpha * f[1] * c.t1) + (c.alpha * f[2] * c.t2);
             Deriv1 f2_2 = ((1 - c.alpha) * f[0] * c.dirAxe) + ((1 - c.alpha) * f[1] * c.t1) +
                           ((1 - c.alpha) * f[2] * c.t2);
-            out1[i] += f1;
-            out2[ei1] -= f2_1;
-            out2[ei2] -= f2_2;
+            add1(i, f1);
+            sub2(ei1, f2_1);
+            sub2(ei2, f2_2);
         }
     }
-    dataVecOut1Force[0]->endEdit();
-    dataVecOut2Force[0]->endEdit();
+    if (out1) dataVecOut1Force[0]->endEdit();
+    if (out2) dataVecOut2Force[0]->endEdit();
 }
 
 //___________________________________________________________________________

@@ -23,10 +23,18 @@ class Animation(Sofa.Core.Controller):
         # Optional external control MechanicalObject the arrow keys drive; the
         # needle base follows it through a spring (external_rest_shape). Pop it
         # before forwarding kwargs to the SOFA base controller.
-        self._control_mo = kwargs.pop("control_mo", None)
+        control_mo = kwargs.pop("control_mo", None)
         Sofa.Core.Controller.__init__(self, *args, **kwargs)
+        # Attributes can only be set once the SOFA base object exists.
+        self._control_mo = control_mo
         beam = args[0]
-        self.rigidBaseMO = beam.rigid_base_node.RigidBaseMO
+        # The legacy Cosserat prefab (examples/python3/cosserat) names these nodes in camelCase.
+        def node(name, legacy):
+            found = getattr(beam, name, None)
+            return found if found is not None else getattr(beam, legacy)
+
+        frames = node("cosserat_frame", "cosseratFrame")
+        self.rigidBaseMO = node("rigid_base_node", "rigidBaseNode").RigidBaseMO
         # Data the keyboard moves: the external control MO's position if given,
         # otherwise fall back to driving the base's own rest_position.
         self._drive_data = (
@@ -35,10 +43,11 @@ class Animation(Sofa.Core.Controller):
             else self.rigidBaseMO.rest_position
         )
         # unused, kept for reference
-        self.rateAngularDeformMO = beam.cosserat_coordinate_node.cosseratCoordinateMO
+        coordinates = node("cosserat_coordinate_node", "cosseratCoordinateNode")
+        self.rateAngularDeformMO = coordinates.cosseratCoordinateMO
 
-        self.needleSlidingState = beam.cosserat_frame.slidingPoint.slidingPointMO
-        self.needleCollisionModel = beam.cosserat_frame.needleCollision
+        self.needleSlidingState = frames.slidingPoint.slidingPointMO
+        self.needleCollisionModel = frames.needleCollision
 
         self.contactListener = args[1]
         self.generic = args[2]
