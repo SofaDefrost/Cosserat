@@ -89,8 +89,8 @@ def _add_cosserat_state(p_node, geometry: CosseratGeometry, node_name="cosserat_
         crossSectionShape="circular",
         length=geometry.section_lengths,  # Use geometry data
         radius=2.0,
-        youngModulus=1.0e3,
-        poissonRatio=0.4,
+        youngModuluses=[1.0e3],
+        poissonRatios=[0.4],
     )
     return cosserat_coordinate_node
 
@@ -179,12 +179,12 @@ def _add_cosserat_state_v2(p_node, geometry: CosseratGeometry, node_name="cosser
         position=bending_states,
     )
     cosserat_coordinate_node.addObject(
-        "HookeSeratPCSForceField",
+        "BeamHookeLawForceField",
         crossSectionShape="circular",
         length=geometry.section_lengths,  # Use geometry data
         radius=2.0,
-        youngModulus=1.0e3,
-        poissonRatio=0.4,
+        youngModuluses=[1.0e3],
+        poissonRatios=[0.4],
     )
     return cosserat_coordinate_node
 
