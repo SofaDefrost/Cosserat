@@ -22,6 +22,7 @@
 #pragma once
 #include <Cosserat/config.h>
 #include <Cosserat/mapping/BaseCosseratMapping.h>
+#include <Cosserat/mapping/CableProximity.h>
 #include <sofa/core/BaseMapping.h>
 #include <sofa/core/Multi2Mapping.h>
 #include <sofa/core/config.h>
@@ -153,17 +154,8 @@ class DifferenceMultiMapping : public sofa::core::Multi2Mapping<TIn1, TIn2, TOut
                  const vector<In2DataMatrixDeriv*>& dataMatOut2Const,
                  const vector<const OutDataMatrixDeriv*>& dataMatInConst) override;
 
-    /// ===== THIS CODE WILL BE MOVED TO COLLISION PART =====
     /**********************COLLISION METHODS**************************/
     void initiateTopologies();
-    void computeProximity(const In1VecCoord& x1, const In2VecCoord& x2);
-    void computeNeedleProximity(const In1VecCoord& x1, const In2VecCoord& x2);
-
-
-    /// Common implementation called by computeProximity and computeNeedleProximity.
-    /// If fixLastPoint==true, the last FEM point is treated as a fixed bilateral
-    /// 3D constraint tied to the last cable node.
-    void computeProximityImpl(const In1VecCoord& x1, const In2VecCoord& x2, bool fixLastPoint);
 
     /**********************Useful METHODS**************************/
     void addPointProcess() {
@@ -171,19 +163,8 @@ class DifferenceMultiMapping : public sofa::core::Multi2Mapping<TIn1, TIn2, TOut
     }
 
    private:
-    typedef struct {
-        double fact;
-        int p1, p2;
-        int eid, cid;
-        Real alpha, beta;
-        Coord1 proj, Q;
-        OutDeriv dirAxe, t1, t2;
-        Real r, r2, Q1Q2;
-        Real dist;  // violation
-        Real thirdConstraint;
-    } Constraint;
-
-    vector<Constraint> m_constraints;
+    /// One per point of input1, computed by apply() and used by applyJ() and applyJT()
+    vector<CableProjection> m_projections;
 };
 
 }  // namespace Cosserat::mapping

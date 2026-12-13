@@ -103,155 +103,6 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::reset() {
     reinit();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// computeProximity / computeNeedleProximity — public wrappers
-// ─────────────────────────────────────────────────────────────────────────────
-
-template<class TIn1, class TIn2, class TOut>
-void DifferenceMultiMapping<TIn1, TIn2, TOut>::computeProximity(const In1VecCoord& x1,
-                                                                const In2VecCoord& x2) {
-    computeProximityImpl(x1, x2, /*fixLastPoint=*/true);
-}
-
-template<class TIn1, class TIn2, class TOut>
-void DifferenceMultiMapping<TIn1, TIn2, TOut>::computeNeedleProximity(const In1VecCoord& x1,
-                                                                      const In2VecCoord& x2) {
-    computeProximityImpl(x1, x2, /*fixLastPoint=*/false);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// computeProximityImpl — common implementation
-//
-// For each FEM point P in x1, finds the closest segment of the cable x2
-// using a true 3D Euclidean distance (closest-point-on-segment), then fills
-// the corresponding Constraint entry.
-//
-// If fixLastPoint==true the last FEM point is handled as a fixed bilateral
-// 3D constraint tied to the last cable node (alpha=1), independently of
-// the proximity search.
-// ─────────────────────────────────────────────────────────────────────────────
-template<class TIn1, class TIn2, class TOut>
-void DifferenceMultiMapping<TIn1, TIn2, TOut>::computeProximityImpl(const In1VecCoord& x1,
-                                                                    const In2VecCoord& x2,
-                                                                    bool fixLastPoint) {
-    m_constraints.clear();
-
-    const size_t szFrom = x1.size();
-    const size_t szDst = x2.size();
-    const vector<Rigid>& direction = d_direction.getValue();
-
-    for (size_t i = 0; i < szFrom; i++) {
-        const Coord2& P = x1[i];
-        Constraint constraint;
-
-        // ── Fixed last-point: bilateral 3D constraint on the last cable node ─
-        if (fixLastPoint && i == szFrom - 1) {
-            Coord1 dirAxe = x2[szDst - 1] - x2[szDst - 2];
-            dirAxe.normalize();
-
-            constraint.eid = static_cast<int>(szDst) - 2;
-            constraint.alpha = Real(1.0);
-            constraint.proj = x2[szDst - 1];
-            constraint.Q = P;
-            constraint.dist = (x2[szDst - 1] - P).norm();
-            constraint.dirAxe = dirAxe;
-
-            if (!direction.empty()) {
-                const Quat _ori = direction[szDst - 1].getOrientation();
-                Vec3 _vY = _ori.rotate(Vec3(0., 1., 0.));
-                _vY.normalize();
-                Vec3 _vZ = _ori.rotate(Vec3(0., 0., 1.));
-                _vZ.normalize();
-                constraint.t1 = _vY;
-                constraint.t2 = _vZ;
-            } else {
-                // arbitrary normal when no frame is provided
-                Deriv1 t2 = cross(constraint.t1, dirAxe);
-                t2.normalize();
-                constraint.t2 = t2;
-            }
-
-            m_constraints.push_back(constraint);
-            continue;
-        }
-
-        // ── Find segment of x2 closest to P using true 3D distance ──────────
-        Real min_dist = std::numeric_limits<Real>::max();
-        size_t best_j = 0;
-
-        for (size_t j = 0; j < szDst - 1; j++) {
-            const Coord1 Q1 = x2[j];
-            const Coord1 Q2 = x2[j + 1];
-            const Coord1 seg = Q2 - Q1;
-            const Real sq_len = dot(seg, seg);
-            if (sq_len < Real(1e-12)) continue;
-
-            // Clamp parameter t to [0,1] → closest point on segment
-            Real t = dot(P - Q1, seg) / sq_len;
-            t = std::max(Real(0.0), std::min(Real(1.0), t));
-
-            const Coord1 closest = Q1 + seg * t;
-            const Real dist = (P - closest).norm();
-
-            if (dist < min_dist) {
-                min_dist = dist;
-                best_j = j;
-            }
-        }
-
-        // ── Compute constraint for the closest segment ────────────────────────
-        {
-            const Coord1 Q1 = x2[best_j];
-            const Coord1 Q2 = x2[best_j + 1];
-            Coord1 dirAxe = Q2 - Q1;
-            const Real length = dirAxe.norm();
-
-            // Unnormalised projection parameter (0=Q1, 1=Q2)
-            const Real fact_v = (length > Real(1e-12)) ? dot(P - Q1, dirAxe) / dot(dirAxe, dirAxe)
-                                                       : Real(0.0);
-
-            constraint.eid = static_cast<int>(best_j);
-            constraint.Q1Q2 = length;
-            constraint.r2 = fact_v;
-            constraint.Q = P;
-
-            dirAxe.normalize();
-            constraint.dirAxe = dirAxe;
-
-            // Projection of P onto the (now normalised) axis
-            const Real alpha_proj = (P - Q1) * dirAxe;
-            const Coord1 proj = Q1 + dirAxe * alpha_proj;
-            constraint.proj = proj;
-            constraint.dist = (P - proj).norm();
-
-            // alpha: normalised ∈ [0,1], weight of node Q1 (eid) in applyJ/applyJT
-            const Real alpha_norm = alpha_proj / length;
-            constraint.alpha = (alpha_norm < Real(1e-8)) ? Real(1.0) : (Real(1.0) - alpha_norm);
-
-            // Frame tangent direction from the current segment's rigid frame
-            if (!direction.empty() && best_j < direction.size()) {
-                const Quat ori = direction[best_j].getOrientation();
-                Vec3 vY = Vec3(0., 1., 0.);
-                vY = ori.rotate(vY);
-                vY.normalize();
-                constraint.t1 = vY;
-            } else {
-                // Fallback: use violation vector, or arbitrary if P is on the axis
-                Deriv1 t1 = P - proj;
-                if (t1.norm() < Real(1e-8)) t1 = Deriv1(0., 1., 0.);
-                t1.normalize();
-                constraint.t1 = t1;
-            }
-
-            Deriv1 t2 = cross(constraint.t1, dirAxe);
-            t2.normalize();
-            constraint.t2 = t2;
-        }
-
-        m_constraints.push_back(constraint);
-    }
-}
-
 template<class TIn1, class TIn2, class TOut>
 void DifferenceMultiMapping<TIn1, TIn2, TOut>::apply(
     const sofa::core::MechanicalParams* /* mparams */,
@@ -268,38 +119,16 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::apply(
     // of the force).
     this->toModels.get(0)->resize(in1.size());
 
+    m_projections = projectOnCable(in1, in2, d_direction.getValue(), d_lastPointIsFixed.getValue());
+
     OutVecCoord& out = *dataVecOutPos[0]->beginEdit();
+    out.resize(m_projections.size());
 
-    if (d_lastPointIsFixed.getValue()) {
-        computeProximity(in1, in2);
-
-        size_t sz = m_constraints.size();
-        out.resize(sz);
-
-        for (unsigned int i = 0; i < sz; i++) {
-            Constraint& c = m_constraints[i];
-            if (i < sz - 1) {
-                out[i][0] = 0.0;
-                out[i][1] = c.t1 * (in1[i] - c.proj);  // c.dist;
-                out[i][2] = c.t2 * (in1[i] - c.proj);  // 0.0
-            } else {
-                out[sz - 1][0] = c.dirAxe * (in1[in1.size() - 1] - in2[in2.size() - 1]);
-                out[sz - 1][1] = c.t1 * (in1[in1.size() - 1] - in2[in2.size() - 1]);
-                out[sz - 1][2] = c.t2 * (in1[in1.size() - 1] - in2[in2.size() - 1]);
-            }
-        }
-    } else {
-        computeNeedleProximity(in1, in2);
-
-        size_t sz = m_constraints.size();
-        out.resize(sz);
-
-        for (unsigned int i = 0; i < sz; i++) {
-            Constraint& c = m_constraints[i];
-            out[i][0] = 0.0;
-            out[i][1] = c.t1 * (in1[i] - c.proj);  // c.dist;
-            out[i][2] = c.t2 * (in1[i] - c.proj);  // 0.0
-        }
+    for (size_t i = 0; i < m_projections.size(); i++) {
+        const CableProjection& p = m_projections[i];
+        const OutDeriv offset = p.toLocal(in1[i] - p.point);
+        // Only a fixed point is constrained along the axis: the others slide on the cable
+        out[i] = OutCoord(p.fixed ? offset[0] : 0.0, offset[1], offset[2]);
     }
     dataVecOutPos[0]->endEdit();
 }
@@ -341,38 +170,12 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJ(
     const auto vel2 = [in2](size_t i) { return in2 ? (*in2)[i] : Deriv2(); };
     OutVecDeriv& outVel = *dataVecOutVel[0]->beginEdit();
 
-    size_t sz = m_constraints.size();
-    outVel.resize(sz);
+    outVel.resize(m_projections.size());
 
-    if (d_lastPointIsFixed.getValue()) {
-        for (size_t i = 0; i < sz; i++) {
-            Constraint& c = m_constraints[i];
-            int ei1 = c.eid;
-            int ei2 = c.eid + 1;
-            if (i < sz - 1) {
-                Real v0 = c.dirAxe * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
-                Real v1 = c.t1 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
-                Real v2 = c.t2 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
-                outVel[i] = OutDeriv(v0, v1, v2);
-            } else {
-                Real v0 = c.dirAxe * (vel1(i) - vel2(ei2));
-                Real v1 = c.t1 * (vel1(i) - vel2(ei2));
-                Real v2 = c.t2 * (vel1(i) - vel2(ei2));
-                outVel[i] = OutDeriv(v0, v1, v2);
-            }
-        }
-    } else {
-        for (size_t i = 0; i < sz; i++) {
-            Constraint& c = m_constraints[i];
-
-            int ei1 = c.eid;
-            int ei2 = c.eid + 1;
-            Real v0 = c.dirAxe * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
-            Real v1 = c.t1 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
-            Real v2 = c.t2 * (vel1(i) - c.alpha * vel2(ei1) - (1 - c.alpha) * vel2(ei2));
-
-            outVel[i] = OutDeriv(v0, v1, v2);
-        }
+    for (size_t i = 0; i < m_projections.size(); i++) {
+        const CableProjection& p = m_projections[i];
+        const Real a = p.nodeWeight();
+        outVel[i] = p.toLocal(vel1(i) - a * vel2(p.segment) - (1 - a) * vel2(p.segment + 1));
     }
     dataVecOutVel[0]->endEdit();
 }
@@ -401,43 +204,13 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJT(
         if (out2) (*out2)[i] -= f;
     };
     // Compute output forces
-    size_t sz = m_constraints.size();
-    if (d_lastPointIsFixed.getValue()) {
-        for (size_t i = 0; i < sz; i++) {
-            Constraint& c = m_constraints[i];
-            int ei1 = c.eid;
-            int ei2 = c.eid + 1;
-            OutDeriv f = in[i];
-            if (i < sz - 1) {
-                Deriv2 f1 = (f[0] * c.dirAxe) + (f[1] * c.t1) + (f[2] * c.t2);
-                Deriv1 f2_1 =
-                    (c.alpha * f[0] * c.dirAxe) + (c.alpha * f[1] * c.t1) + (c.alpha * f[2] * c.t2);
-                Deriv1 f2_2 = ((1 - c.alpha) * f[0] * c.dirAxe) + ((1 - c.alpha) * f[1] * c.t1) +
-                              ((1 - c.alpha) * f[2] * c.t2);
-                add1(i, f1);
-                sub2(ei1, f2_1);
-                sub2(ei2, f2_2);
-            } else {
-                Deriv2 f1 = (f[0] * c.dirAxe) + (f[1] * c.t1) + (f[2] * c.t2);
-                add1(i, f1);
-                sub2(ei2, f1);
-            }
-        }
-    } else {
-        for (size_t i = 0; i < sz; i++) {
-            Constraint& c = m_constraints[i];
-            int ei1 = c.eid;
-            int ei2 = c.eid + 1;
-            OutDeriv f = in[i];
-            Deriv2 f1 = (f[0] * c.dirAxe) + (f[1] * c.t1) + (f[2] * c.t2);
-            Deriv1 f2_1 =
-                (c.alpha * f[0] * c.dirAxe) + (c.alpha * f[1] * c.t1) + (c.alpha * f[2] * c.t2);
-            Deriv1 f2_2 = ((1 - c.alpha) * f[0] * c.dirAxe) + ((1 - c.alpha) * f[1] * c.t1) +
-                          ((1 - c.alpha) * f[2] * c.t2);
-            add1(i, f1);
-            sub2(ei1, f2_1);
-            sub2(ei2, f2_2);
-        }
+    for (size_t i = 0; i < m_projections.size(); i++) {
+        const CableProjection& p = m_projections[i];
+        const Real a = p.nodeWeight();
+        const Deriv1 f = p.toGlobal(in[i]);
+        add1(i, f);
+        sub2(p.segment, a * f);
+        sub2(p.segment + 1, (1 - a) * f);
     }
     if (out1) dataVecOut1Force[0]->endEdit();
     if (out2) dataVecOut2Force[0]->endEdit();
@@ -478,59 +251,22 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::applyJT(
             out1.writeLine(rowIt.index());  // we store the constraint number
         typename In2MatrixDeriv::RowIterator o2 = out2.writeLine(rowIt.index());
 
-        if (d_lastPointIsFixed.getValue()) {
-            if ((rowIt.index() / 2) < (int)(x1from.size() - 1)) {
-                while (colIt != colItEnd) {
-                    int childIndex = colIt.index();
-                    Constraint c = m_constraints[childIndex];
-                    const OutDeriv h = colIt.val();
-                    int indexBeam = c.eid;
+        // With lastPointIsFixed, the formula follows the number of the row, not the point: rows
+        // from 2 * (size - 1) use the node segment + 1 only, whatever the point
+        const bool lastPointRow =
+            d_lastPointIsFixed.getValue() && !((rowIt.index() / 2) < (int)(x1from.size() - 1));
 
-                    Deriv2 h1 = (h[0] * c.dirAxe) + (h[1] * c.t1) + (h[2] * c.t2);
-                    Deriv1 h2_1 = (c.alpha * h[0] * c.dirAxe) + (c.alpha * h[1] * c.t1) +
-                                  (c.alpha * h[2] * c.t2);
-                    Deriv1 h2_2 = ((1.0 - c.alpha) * h[0] * c.dirAxe) +
-                                  ((1.0 - c.alpha) * h[1] * c.t1) + ((1.0 - c.alpha) * h[2] * c.t2);
+        for (; colIt != colItEnd; ++colIt) {
+            const int childIndex = colIt.index();
+            const CableProjection& p = m_projections[childIndex];
+            const Deriv1 h = p.toGlobal(colIt.val());
 
-                    o1.addCol(childIndex, h1);
-                    o2.addCol(indexBeam, -h2_1);
-                    o2.addCol(indexBeam + 1, -h2_2);
-
-                    colIt++;
-                }
+            o1.addCol(childIndex, h);
+            if (lastPointRow) {
+                o2.addCol(p.segment + 1, -h);
             } else {
-                while (colIt != colItEnd) {
-                    int childIndex = colIt.index();
-                    Constraint c = m_constraints[childIndex];
-                    const OutDeriv h = colIt.val();
-                    int indexBeam = c.eid;
-
-                    Deriv2 h1 = (h[0] * c.dirAxe) + (h[1] * c.t1) + (h[2] * c.t2);
-                    Deriv1 h2 = (h[0] * c.dirAxe) + (h[1] * c.t1) + (h[2] * c.t2);
-
-                    o1.addCol(childIndex, h1);
-                    o2.addCol(indexBeam + 1, -h2);
-                    colIt++;
-                }
-            }
-        } else {
-            while (colIt != colItEnd) {
-                int childIndex = colIt.index();
-                Constraint c = m_constraints[childIndex];
-                const OutDeriv h = colIt.val();
-                int indexBeam = c.eid;
-
-                Deriv2 h1 = (h[0] * c.dirAxe) + (h[1] * c.t1) + (h[2] * c.t2);
-                Deriv1 h2_1 =
-                    (c.alpha * h[0] * c.dirAxe) + (c.alpha * h[1] * c.t1) + (c.alpha * h[2] * c.t2);
-                Deriv1 h2_2 = ((1.0 - c.alpha) * h[0] * c.dirAxe) +
-                              ((1.0 - c.alpha) * h[1] * c.t1) + ((1.0 - c.alpha) * h[2] * c.t2);
-
-                o1.addCol(childIndex, h1);
-                o2.addCol(indexBeam, -h2_1);
-                o2.addCol(indexBeam + 1, -h2_2);
-
-                colIt++;
+                o2.addCol(p.segment, -(p.alpha * h));
+                o2.addCol(p.segment + 1, -((1.0 - p.alpha) * h));
             }
         }
     }
@@ -552,26 +288,26 @@ void DifferenceMultiMapping<TIn1, TIn2, TOut>::draw(
     RGBAColor color = RGBAColor::magenta();
 
     if (d_drawArrows.getValue() && d_lastPointIsFixed.getValue()) {
-        for (size_t i = 0; i < m_constraints.size(); i++) {
+        for (size_t i = 0; i < m_projections.size(); i++) {
             color = RGBAColor::green();
-            vertices.push_back(m_constraints[i].proj);
-            vertices.push_back(m_constraints[i].Q);
+            vertices.push_back(m_projections[i].point);
+            vertices.push_back(m_projections[i].query);
             vparams->drawTool()->drawLines(vertices, 4.0, color);
-            if (i == (m_constraints.size() - 1)) {
-                Coord2 P1 = m_constraints[i].Q;
+            if (i == (m_projections.size() - 1)) {
+                Coord2 P1 = m_projections[i].query;
                 Real radius_arrow = 0.30;
-                Coord2 x = m_constraints[i].dirAxe * 5.0;
-                Coord2 y = m_constraints[i].t1 * 5.0;
-                Coord2 z = m_constraints[i].t2 * 5.0;
+                Coord2 x = m_projections[i].axis * 5.0;
+                Coord2 y = m_projections[i].t1 * 5.0;
+                Coord2 z = m_projections[i].t2 * 5.0;
 
                 vparams->drawTool()->drawArrow(P1, P1 + x, radius_arrow, RGBAColor::red());
                 vparams->drawTool()->drawArrow(P1, P1 + y, radius_arrow, RGBAColor::green());
                 vparams->drawTool()->drawArrow(P1, P1 + z, radius_arrow, RGBAColor::blue());
             } else {
-                Coord2 P1 = m_constraints[i].Q;
+                Coord2 P1 = m_projections[i].query;
                 Real radius_arrow = 0.30;
-                Coord2 y = m_constraints[i].t1 * 5.0;
-                Coord2 z = m_constraints[i].t2 * 5.0;
+                Coord2 y = m_projections[i].t1 * 5.0;
+                Coord2 z = m_projections[i].t2 * 5.0;
                 vparams->drawTool()->drawArrow(P1, P1 + y, radius_arrow, RGBAColor::blue());
                 vparams->drawTool()->drawArrow(P1, P1 + z, radius_arrow, RGBAColor::blue());
             }
