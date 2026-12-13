@@ -74,7 +74,9 @@ BeamHookeLawForceField<DataTypes>::BeamHookeLawForceField()
       d_GI(initData(&d_GI, "GI", "The inertia parameter, GI")),
       d_GA(initData(&d_GA, "GA", "The inertia parameter, GA")),
       d_EA(initData(&d_EA, "EA", "The inertia parameter, EA")),
-      d_EI(initData(&d_EI, "EI", "The inertia parameter, EI")) {
+      d_EI(initData(&d_EI, "EI", "The inertia parameter, EI")),
+      d_EIy(initData(&d_EIy, "EIy", "The inertia parameter, EIy")),
+      d_EIz(initData(&d_EIz, "EIz", "The inertia parameter, EIz")) {
     compute_df = true;  // enable addDForce by default (was uninitialized before)
 }
 
@@ -161,8 +163,9 @@ void BeamHookeLawForceField<DataTypes>::reinit() {
             msg_info() << "Pre-calculated inertia parameters are used for the computation "
                           "of the stiffness matrix.";
             k[0][0] = d_GI.getValue();
-            k[1][1] = d_EI.getValue();
-            k[2][2] = d_EI.getValue();
+            // EI gives both bending directions when EIy or EIz is not set, as in the Python prefabs
+            k[1][1] = d_EIy.isSet() ? d_EIy.getValue() : d_EI.getValue();
+            k[2][2] = d_EIz.isSet() ? d_EIz.getValue() : d_EI.getValue();
         }
         K.resize(this->d_length.getValue().size(), k);
     } else {

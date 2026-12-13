@@ -33,6 +33,7 @@ set(SOURCE_FILES
     unit/CosseratNeedleSlidingConstraintTest.cpp
     unit/CosseratSlidingConstraintResolutionTest.cpp
     unit/BeamHookeLawForceFieldRayleighTest.cpp
+    unit/BeamHookeLawForceFieldInertiaTest.cpp
     unit/CosseratMappingKinematicsTest.cpp
     unit/CosseratFrameSectionTest.cpp
     unit/CosseratFrameLayoutTest.cpp
