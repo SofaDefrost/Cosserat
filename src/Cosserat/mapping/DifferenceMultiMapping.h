@@ -136,14 +136,13 @@ class DifferenceMultiMapping : public sofa::core::Multi2Mapping<TIn1, TIn2, TOut
                  const vector<In2DataVecDeriv*>& dataVecOut2RootForce,
                  const vector<const OutDataVecDeriv*>& dataVecInForce) override;
 
-    /// Entry points called by SOFA with the vectors of one solver. They replace the Multi2Mapping
-    /// versions, which log an error for each input outside the context of that solver: this is
-    /// expected here.
+    // applyJ vel
     void applyJ(const sofa::core::MechanicalParams* mparams, sofa::core::MultiVecDerivId outVel,
                 sofa::core::ConstMultiVecDerivId inVel) override;
     void applyJT(const sofa::core::MechanicalParams* mparams, sofa::core::MultiVecDerivId inForce,
                  sofa::core::ConstMultiVecDerivId outForce) override;
 
+    // applyDT @todo : need to be implemented on going work
     void applyDJT(const sofa::core::MechanicalParams* /*mparams*/,
                   sofa::core::MultiVecDerivId /*inForce*/,
                   sofa::core::ConstMultiVecDerivId /*outForce*/) override {}
@@ -154,11 +153,12 @@ class DifferenceMultiMapping : public sofa::core::Multi2Mapping<TIn1, TIn2, TOut
                  const vector<In2DataMatrixDeriv*>& dataMatOut2Const,
                  const vector<const OutDataMatrixDeriv*>& dataMatInConst) override;
 
-    /**********************MAPPING METHODS**************************/
+    /// ===== THIS CODE WILL BE MOVED TO COLLISION PART =====
+    /**********************COLLISION METHODS**************************/
     void initiateTopologies();
     void computeProximity(const In1VecCoord& x1, const In2VecCoord& x2);
-
     void computeNeedleProximity(const In1VecCoord& x1, const In2VecCoord& x2);
+
 
     /// Common implementation called by computeProximity and computeNeedleProximity.
     /// If fixLastPoint==true, the last FEM point is treated as a fixed bilateral

@@ -25,10 +25,10 @@ class Animation(Sofa.Core.Controller):
         # before forwarding kwargs to the SOFA base controller.
         control_mo = kwargs.pop("control_mo", None)
         Sofa.Core.Controller.__init__(self, *args, **kwargs)
-        # Attributes can only be set once the SOFA base object exists.
         self._control_mo = control_mo
         beam = args[0]
-        # The legacy Cosserat prefab (examples/python3/cosserat) names these nodes in camelCase.
+
+        # The Cosserat prefab is in examples/python3/cosserat
         def node(name, legacy):
             found = getattr(beam, name, None)
             return found if found is not None else getattr(beam, legacy)
@@ -36,7 +36,9 @@ class Animation(Sofa.Core.Controller):
         frames = node("cosserat_frame", "cosseratFrame")
         self.rigidBaseMO = node("rigid_base_node", "rigidBaseNode").RigidBaseMO
         # Data the keyboard moves: the external control MO's position if given,
-        # otherwise fall back to driving the base's own rest_position.
+        # otherwise fall back to driving the base's own rest_position,
+        # but it's butter to avoid the later option, I relly don't know how this changes
+        # the behavior of the beam regarding rotation.
         self._drive_data = (
             self._control_mo.position
             if self._control_mo is not None
@@ -44,10 +46,10 @@ class Animation(Sofa.Core.Controller):
         )
         # unused, kept for reference
         coordinates = node("cosserat_coordinate_node", "cosseratCoordinateNode")
-        self.rateAngularDeformMO = coordinates.cosseratCoordinateMO
+        self.local_pos = coordinates.cosseratCoordinateMO
 
-        self.needleSlidingState = frames.slidingPoint.slidingPointMO
-        self.needleCollisionModel = frames.needleCollision
+        self.needle_contact_points = frames.slidingPoint.slidingPointMO
+        self.needle_coll_model = frames.needleCollision
 
         self.contactListener = args[1]
         self.generic = args[2]
@@ -86,7 +88,7 @@ class Animation(Sofa.Core.Controller):
                 ]
 
                 # 2. Deactivate the contact constraint
-                self.needleCollisionModel.findData("activated").value = 0
+                self.needle_coll_model.findData("activated").value = 0
 
                 # 3. Add the entry point as the first constraint point in the FEM
                 self.pointManager.addNewPointToState()
@@ -101,25 +103,29 @@ class Animation(Sofa.Core.Controller):
         else:
             if self.inside:
                 # 1. Check if the needle reached the distance to create/remove a point
-                slidingPos = self.needleSlidingState.position.array()
+                slidingPos = self.needle_contact_points.position.array()
                 constraintPos = self.constraintPts.position.array()
 
                 # Add a constraint point when going forwards
                 if (
-                    computePositiveAlongXDistanceBetweenPoints(slidingPos, constraintPos)
+                    computePositiveAlongXDistanceBetweenPoints(
+                        slidingPos, constraintPos
+                    )
                     > ConstraintsParams.constraintDistance
                 ):
                     self.pointManager.addNewPointToState()
 
                 # Going backwards ...
                 elif (
-                    computeNegativeAlongXDistanceBetweenPoints(slidingPos, constraintPos)
+                    computeNegativeAlongXDistanceBetweenPoints(
+                        slidingPos, constraintPos
+                    )
                     > 0
                 ):
                     # If last constraint, remove the entry point and get out of the gel
                     if len(constraintPos) == 1:
                         self.inside = False
-                        self.needleCollisionModel.findData("activated").value = True
+                        self.needle_coll_model.findData("activated").value = True
                         self.generic.computeConstraintForces.value = True
                         self.tipForce = [0.0, 0.0, 0]
                         self.pointManager.removeLastPointfromState()
