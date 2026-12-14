@@ -121,8 +121,8 @@ def create_cosserat_state(parent_node, geometry, node_name="cosserat_coordinates
         crossSectionShape="circular",        # Cross-section shape
         length=geometry.section_lengths,     # Length of each section
         radius=2.0,                          # Physical radius
-        youngModulus=1.0e3,                  # Material stiffness
-        poissonRatio=0.4,                    # Material property
+        youngModuluses=[1.0e3],                # Material stiffness
+        poissonRatios=[0.4],                  # Material property
     )
     
     return cosserat_coordinate_node
