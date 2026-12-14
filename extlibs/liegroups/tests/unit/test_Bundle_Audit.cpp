@@ -103,8 +103,8 @@ TEST(BundleAudit, JacobiansAndBchUseTheBlockDiagonalAlgebra) {
 
 TEST(BundleAudit, RandomIdentityAndStreaming) {
     std::mt19937_64 rng(74);
-    const Mixed g = Mixed::random(rng);
-    EXPECT_TRUE((g * g.inverse()).isApprox(Mixed::identity(), 1e-12));
+    const Mixed g = Mixed::Random(rng);
+    EXPECT_TRUE((g * g.inverse()).isApprox(Mixed::Identity(), 1e-12));
     EXPECT_TRUE(Mixed::Identity().isApprox(Mixed(), 1e-15));
     std::ostringstream os;
     os << g;
