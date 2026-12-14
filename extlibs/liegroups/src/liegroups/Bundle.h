@@ -206,21 +206,11 @@ class Bundle : public LieGroup<Bundle<Groups...>,
         return *this * computeExp(t * delta);
     }
 
-    /// Random element, each group drawn with its own Random(gen); `scale` is kept for API
-    /// compatibility and ignored (the groups have no scale parameter).
-    template<typename Generator>
-    static Bundle random(Generator& gen, [[maybe_unused]] const Scalar& scale = Scalar(1)) {
-        return computeRandom(gen);
-    }
     template<typename Generator>
     static Bundle computeRandom(Generator& gen) {
         return Bundle(Groups::Random(gen)...);
     }
 
-    static const Bundle& identity() {
-        static const Bundle id;
-        return id;
-    }
     static Bundle computeIdentity() noexcept { return Bundle(); }
 
     int algebraDimension() const { return AlgebraDim; }
