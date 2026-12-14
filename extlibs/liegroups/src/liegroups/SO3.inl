@@ -141,33 +141,6 @@ inline void so3JacobianCoefficients(const Scalar theta, Scalar& a, Scalar& b, Sc
 }  // namespace detail
 
 /**
- * @brief Computes the differential of the exponential map, in the right convention shared by
- * LieGroup::dexp and SE3::dexp: exp(v + d) = exp(v) exp(Jr(v) d) + O(d^2).
- *   Jr(w) = I - a(|w|) [w]x + b(|w|) [w]x^2
- * (the left Jacobian is computeLeftJacobian).
- * @tparam _Scalar The scalar type.
- * @param v The tangent vector.
- * @return The matrix representing the differential of exp at v.
- */
-template<typename _Scalar>
-typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::dexp(const TangentVector& v) {
-    return computeRightJacobian(v);
-}
-
-/**
- * @brief Computes the differential of the logarithm map (inverse of the right Jacobian,
- * evaluated at log of the current element), same convention as LieGroup::dlog:
- * log(g exp(d)) = log(g) + dlog() d + O(d^2).
- *   Jr^-1(w) = I + 1/2 [w]x + c(|w|) [w]x^2
- * @tparam _Scalar The scalar type.
- * @return The matrix representing the differential of log at the current point.
- */
-template<typename _Scalar>
-typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::dlog() const {
-    return computeRightJacobianInverse(computeLog());
-}
-
-/**
  * @brief Computes the adjoint representation of the Lie algebra element.
  * For SO(3), this is equivalent to the hat map: ad(v)w = [v,w] = hat(v)w.
  * @tparam _Scalar The scalar type.

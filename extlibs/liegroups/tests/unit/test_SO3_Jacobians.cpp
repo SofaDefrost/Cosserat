@@ -61,17 +61,6 @@ TEST(SO3Jacobians, SmallAngleHasNoCancellation) {
     EXPECT_LT((Rot::rightJacobian(w) - expected).norm(), 1e-17);
 }
 
-TEST(SO3Jacobians, DexpIsRightJacobianAndDlogItsInverse) {
-    std::mt19937_64 rng(3);
-    for (double angle : kAngles) {
-        const Vec3 w = randomRotationVector(rng, angle);
-        // same convention as LieGroup::dexp / dlog and SE3::dexp / dlog: the right Jacobian
-        EXPECT_LT((Rot::dexp(w) - Rot::rightJacobian(w)).norm(), 1e-15) << angle;
-        EXPECT_LT((Rot::exp(w).dlog() - Rot::rightJacobianInverse(w)).norm(), 1e-9) << angle;
-        EXPECT_LT((Rot::dexp(w) - Rot::dexp_alternative(w)).norm(), 1e-12) << angle;
-    }
-}
-
 TEST(SO3Jacobians, ComputeAdIsHatAndDoesNotRecurse) {
     const Vec3 v(0.3, -0.2, 0.7);
     EXPECT_LT((Rot::ad(v) - Rot::hat(v)).norm(), 1e-15);
