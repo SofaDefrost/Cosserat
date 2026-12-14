@@ -7,7 +7,7 @@ import os
 import sys
 
 # Add the python package to the path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "python"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "python"))
 
 from cosserat import (BeamGeometryParameters, BeamPhysicsBaseParameters,
                       CosseratGeometry)
@@ -24,10 +24,10 @@ def add_mini_header(root_node):
     root_node.addObject("RequiredPlugin", pluginName="Sofa.Component.Visual")
     root_node.addObject("RequiredPlugin", pluginName="Cosserat")
     root_node.addObject('RequiredPlugin', pluginName='Sofa.Component.LinearSolver.Direct') # Needed to use components [SparseLDLSolver]  
-    root_node.addObject('RequiredPlugin', pluginName='Sofa.Component.IntegrationScheme.Backward') # Needed to use components [EulerImplicitSolver]  
-    root_node.addObject('RequiredPlugin', name='Sofa.Component.LinearSolver.Iterative') # Needed to use components [CGLinearSolver]  
-    root_node.addObject('RequiredPlugin', name='Sofa.Component.MechanicalLoad') # Needed to use components [ConstantForceField]  
-    root_node.addObject('RequiredPlugin', name='Sofa.Component.Constraint.Projective') # Needed to use components [FixedProjectiveConstraint]
+    root_node.addObject('RequiredPlugin', pluginName='Sofa.Component.IntegrationScheme.Backward') # Needed to use components [EulerImplicitIntegrationScheme]  
+    root_node.addObject('RequiredPlugin', pluginName='Sofa.Component.LinearSolver.Iterative') # Needed to use components [CGLinearSolver]  
+    root_node.addObject('RequiredPlugin', pluginName='Sofa.Component.MechanicalLoad') # Needed to use components [ConstantForceField]  
+    root_node.addObject('RequiredPlugin', pluginName='Sofa.Component.Constraint.Projective') # Needed to use components [FixedProjectiveConstraint]
     
     # Configure scene
     root_node.addObject(
@@ -108,8 +108,8 @@ def _add_cosserat_state(p_node, f_node, geometry: CosseratGeometry, custom_bendi
         crossSectionShape="circular",
         length=geometry.section_lengths,  # Use geometry data
         radius=radius,
-        youngModulus=youngModulus,
-        poissonRatio=poissonRatio,
+        youngModuluses=[youngModulus],
+        poissonRatios=[poissonRatio],
     )
 
 
