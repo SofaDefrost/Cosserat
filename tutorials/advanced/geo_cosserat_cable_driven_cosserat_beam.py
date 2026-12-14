@@ -9,11 +9,15 @@ __version__ = "1.0.0"
 __copyright__ = "(c) 2021,Inria"
 __date__ = "October, 09 2024"
 
-from useful.header import addHeader, addSolverNode
-from useful.params import Parameters
-from useful.params import BeamPhysicsParametersNoInertia, BeamGeometryParameters, \
-    ContactParameters
-from cosserat.CosseratBase import CosseratBase
+import os
+import sys
+
+# Use the maintained cosserat package (python/cosserat), not the legacy examples/python3 copy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python"))
+
+from cosserat import (addHeader, addSolverNode, CosseratBase, Parameters,
+                      BeamPhysicsParametersNoInertia, BeamGeometryParameters)
+from cosserat.params import ContactParameters
 import Sofa
 
 # Define the beam parameters
@@ -73,9 +77,9 @@ def createScene(root_node):
 
     solver_node.addObject('GenericConstraintCorrection')
     # create cosserat Beam
-    beam = solver_node.addChild(CosseratBase(parent=solver_node, beam_params=Params))
+    beam = solver_node.addChild(CosseratBase(parent=solver_node, params=Params))
     # Attach beam base using a spring force field
-    beam.rigidBaseNode.addObject(
+    beam.rigid_base_node.addObject(
         "RestShapeSpringsForceField",
         name="spring",
         stiffness=1e8,
@@ -86,16 +90,16 @@ def createScene(root_node):
     )
 
     # add points inside the beam
-    frame_node = beam.rigidBaseNode.cosseratInSofaFrameNode
+    frame_node = beam.rigid_base_node.cosseratInSofaFrameNode
     sliding_position = [[0, 0, 0.02], [0.2, 0, 0.02], [0.4, 0, 0.02], [0.6, 0, 0.02], [0.8, 0, 0.02], [1, 0, 0.02]]
     sliding_mo = add_mecha_points_with_skinng_maps(node_name='mapped_poind', parent_node=frame_node, positions=sliding_position)
 
     # Add cable to the scene
     cable_solver = addSolverNode(root_node, name="cable_solver")
     cable_node = cable_solver.addChild(CosseratBase(parent=cable_solver, translation=[-0.2, 0, 0.02],
-                                                    beam_params=cable_params, name="cable"))
+                                                    params=cable_params, name="cable"))
     cable_solver.addObject('GenericConstraintCorrection')
-    cable_frames_node = cable_node.cosseratFrame
+    cable_frames_node = cable_node.cosserat_frame
 
     #  This creates a new node in the scene. This node is appended to the finger's node.
     cable_state_node = cable_frames_node.addChild('cable_state_node')
@@ -110,13 +114,13 @@ def createScene(root_node):
 
     """ These positions are in fact the distance between the 3D points mapped inside the Beam and the cable points"""
     distance_node = cable_state_node.addChild('distance_node')
-    beam.cosseratFrame.addChild(distance_node)
+    beam.cosserat_frame.addChild(distance_node)
 
     distance = distance_node.addObject('MechanicalObject', template='Vec3d', position=sliding_position,
                                        name="distancePointsMO", showObject='1', showObjectScale='1')
 
     """The controller of the cable is added to the scene"""
-    # cable_state_node.addObject(CableController(cable_node.rigidBaseNode.RigidBaseMO))
+    # cable_state_node.addObject(CableController(cable_node.rigid_base_node.RigidBaseMO))
 
     inputCableMO = cable_state.getLinkPath()
     sliding_points = sliding_mo.getLinkPath()
