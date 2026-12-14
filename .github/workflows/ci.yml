@@ -25,6 +25,14 @@ jobs:
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
+      - name: Fix windows runner to add unzip
+        id: fix-windows-runner
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          echo "Adding unzip to PATH"
+          echo choco install unzip -y
+
       - name: Setup SOFA and environment
         id: sofa
         uses: sofa-framework/sofa-setup-action@v5
