@@ -94,8 +94,8 @@ def _add_cosserat_state(
         crossSectionShape="circular",
         length=geometry.section_lengths,  # Use geometry data
         radius=2.0,
-        youngModulus=1.0e3,
-        poissonRatio=0.4,
+        youngModuluses=[1.0e3],
+        poissonRatios=[0.4],
     )
     return cosserat_coordinate_node
 

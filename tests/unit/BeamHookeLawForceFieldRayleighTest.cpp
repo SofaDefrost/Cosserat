@@ -135,8 +135,8 @@ class BeamHookeLawForceFieldRayleighTest : public sofa::testing::BaseTest {
                      {{"template", templateName},
                       {"crossSectionShape", "circular"},
                       {"radius", "0.01"},
-                      {"youngModulus", "1e6"},
-                      {"poissonRatio", "0.3"},
+                      {"youngModuluses", "1e6"},
+                      {"poissonRatios", "0.3"},
                       {"length", repeat("0.1", SECTIONS)},
                       {"rayleighStiffness", std::to_string(rayleigh)}});
 
