@@ -59,6 +59,8 @@ ContinuationIndentWidth: 4
 DeriveLineEnding: true
 DisableFormat:   false
 ExperimentalAutoDetectBinPacking: false
+PointerAlignment:   Left
+DerivePointerAlignment: false
 FixNamespaceComments: true
 ForEachMacros:
   - foreach

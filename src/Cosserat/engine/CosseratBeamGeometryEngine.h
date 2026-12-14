@@ -33,37 +33,39 @@ class CosseratBeamGeometryEngine {
      * @param edges Output vector of edges (connectivity).
      */
     static void buildStraightConfiguration(double totalLength, int nbSections,
-                                           std::vector<Vec3d> &nodes, std::vector<SO3> &frames,
-                                           std::vector<Edge> &edges);
+                                           std::vector<Vec3d>& nodes, std::vector<SO3>& frames,
+                                           std::vector<Edge>& edges);
 
     /**
      * @brief Builds a curved configuration of the beam using the Lie exponential.
      *
      * @param totalLength Total length of the beam.
      * @param nbSections Number of sections (segments).
-     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each segment.
+     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each
+     * segment.
      * @param nodes Output vector of node positions.
      * @param frames Output vector of node orientations (SO3).
      * @param edges Output vector of edges (connectivity).
      */
     static void buildCurvedConfiguration(double totalLength, int nbSections,
-                                         const std::vector<Vec3d> &curvatures,
-                                         std::vector<Vec3d> &nodes, std::vector<SO3> &frames,
-                                         std::vector<Edge> &edges);
+                                         const std::vector<Vec3d>& curvatures,
+                                         std::vector<Vec3d>& nodes, std::vector<SO3>& frames,
+                                         std::vector<Edge>& edges);
 
     /**
      * @brief Builds the intrinsic configuration with N+1 nodes and N rotations.
      *
      * @param totalLength Total length of the beam.
      * @param nbSections Number of sections (segments).
-     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each segment.
+     * @param curvatures Curvature vector (Omega = [torsion_x, bending_y, bending_z]) for each
+     * segment.
      * @param nodes Output vector of node positions (size N+1).
      * @param frames Output vector of segment orientations (size N).
      * @param edges Output vector of edges (connectivity).
      */
     static void buildConfiguration(double totalLength, int nbSections,
-                                   const std::vector<Vec3d> &curvatures, std::vector<Vec3d> &nodes,
-                                   std::vector<SO3> &frames, std::vector<Edge> &edges);
+                                   const std::vector<Vec3d>& curvatures, std::vector<Vec3d>& nodes,
+                                   std::vector<SO3>& frames, std::vector<Edge>& edges);
 
     /**
      * @brief Calculates the stiffness matrix constants for a circular cross-section.
@@ -77,8 +79,8 @@ class CosseratBeamGeometryEngine {
      * @param EIz Bending stiffness (Z axis).
      * @param GJ Torsional stiffness.
      */
-    static void calculateStiffnessMatrix(double E, double G, double r, double &EA, double &GA,
-                                         double &EIy, double &EIz, double &GJ);
+    static void calculateStiffnessMatrix(double E, double G, double r, double& EA, double& GA,
+                                         double& EIy, double& EIz, double& GJ);
 
     /**
      * @brief Calculates the stiffness matrix constants for a rectangular cross-section.
@@ -93,8 +95,8 @@ class CosseratBeamGeometryEngine {
      * @param EIz Bending stiffness (Z axis).
      * @param GJ Torsional stiffness.
      */
-    static void calculateStiffnessMatrix(double E, double G, double w, double h, double &EA,
-                                         double &GA, double &EIy, double &EIz, double &GJ);
+    static void calculateStiffnessMatrix(double E, double G, double w, double h, double& EA,
+                                         double& GA, double& EIy, double& EIz, double& GJ);
 };
 
 }  // namespace sofa::component::cosserat::engine

@@ -50,18 +50,16 @@ class CosseratTopologyBuilder : public sofa::core::objectmodel::BaseObject {
     sofa::core::objectmodel::Data<double> d_GJ;
 
     // Links to target components
-    sofa::core::objectmodel::SingleLink<
-        CosseratTopologyBuilder,
-        CosseratIntrinsicState,
-        sofa::core::objectmodel::BaseLink::FLAG_STOREPATH |
-        sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK
-    > l_intrinsicState;
+    sofa::core::objectmodel::SingleLink<CosseratTopologyBuilder, CosseratIntrinsicState,
+                                        sofa::core::objectmodel::BaseLink::FLAG_STOREPATH |
+                                            sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK>
+        l_intrinsicState;
     sofa::core::objectmodel::SingleLink<
         CosseratTopologyBuilder,
         sofa::component::topology::container::dynamic::EdgeSetTopologyContainer,
         sofa::core::objectmodel::BaseLink::FLAG_STOREPATH |
-        sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK
-    > l_topology;
+            sofa::core::objectmodel::BaseLink::FLAG_STRONGLINK>
+        l_topology;
 };
 
 }  // namespace sofa::component::cosserat::engine

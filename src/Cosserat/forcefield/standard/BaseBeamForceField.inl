@@ -57,7 +57,7 @@ void BaseBeamForceField<DataTypes>::reinit() {
 
 template<typename DataTypes>
 void BaseBeamForceField<DataTypes>::computeCrossSectionProperties() {
-    const std::string &shape = d_crossSectionShape.getValue().getSelectedItem();
+    const std::string& shape = d_crossSectionShape.getValue().getSelectedItem();
 
     if (shape == "rectangular") {
         computeRectangularProperties();
@@ -182,7 +182,7 @@ bool BaseBeamForceField<DataTypes>::validateParameters() const {
     doValidateParameters();
 
     // Check geometric parameters
-    const std::string &shape = d_crossSectionShape.getValue().getSelectedItem();
+    const std::string& shape = d_crossSectionShape.getValue().getSelectedItem();
 
     if (shape == "circular") {
         if (d_radius.getValue() <= 0) {

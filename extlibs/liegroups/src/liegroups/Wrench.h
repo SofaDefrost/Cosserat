@@ -19,8 +19,9 @@
 
 #include <Eigen/Dense>
 #include <iostream>
-#include "Types.h"
+
 #include "Twist.h"
+#include "Types.h"
 
 namespace sofa::component::cosserat::liegroups {
 
@@ -51,8 +52,8 @@ namespace sofa::component::cosserat::liegroups {
  */
 template<typename _Scalar>
 class Wrench {
-public:
-    using Scalar  = _Scalar;
+   public:
+    using Scalar = _Scalar;
     using LGTypes = Types<Scalar>;
 
     using Vector3 = typename LGTypes::Vector3;
@@ -78,13 +79,13 @@ public:
     [[nodiscard]] Vector3 torque() const { return m_data.template head<3>(); }
 
     /** Force f — last 3 components, dual to linear strain ρ. */
-    [[nodiscard]] Vector3 force()  const { return m_data.template tail<3>(); }
+    [[nodiscard]] Vector3 force() const { return m_data.template tail<3>(); }
 
     [[nodiscard]] const Vector6& data() const { return m_data; }
-    [[nodiscard]]       Vector6& data()       { return m_data; }
+    [[nodiscard]] Vector6& data() { return m_data; }
 
-    [[nodiscard]] Scalar  operator[](int i) const { return m_data[i]; }
-    [[nodiscard]] Scalar& operator[](int i)       { return m_data[i]; }
+    [[nodiscard]] Scalar operator[](int i) const { return m_data[i]; }
+    [[nodiscard]] Scalar& operator[](int i) { return m_data[i]; }
 
     // ── Duality pairing ──────────────────────────────────────────────────────
 
@@ -95,9 +96,7 @@ public:
      * In mechanics it equals the power delivered by the wrench w
      * to a body moving with twist ξ.
      */
-    [[nodiscard]] Scalar dot(const Twist<Scalar>& twist) const {
-        return m_data.dot(twist.data());
-    }
+    [[nodiscard]] Scalar dot(const Twist<Scalar>& twist) const { return m_data.dot(twist.data()); }
 
     // ── Frame change ─────────────────────────────────────────────────────────
 
@@ -137,45 +136,54 @@ public:
 
     // ── Norms ────────────────────────────────────────────────────────────────
 
-    [[nodiscard]] Scalar norm()        const { return m_data.norm(); }
-    [[nodiscard]] Scalar torqueNorm()  const { return torque().norm(); }
-    [[nodiscard]] Scalar forceNorm()   const { return force().norm(); }
+    [[nodiscard]] Scalar norm() const { return m_data.norm(); }
+    [[nodiscard]] Scalar torqueNorm() const { return torque().norm(); }
+    [[nodiscard]] Scalar forceNorm() const { return force().norm(); }
     [[nodiscard]] Scalar squaredNorm() const { return m_data.squaredNorm(); }
 
     // ── Arithmetic ───────────────────────────────────────────────────────────
 
-    [[nodiscard]] Wrench operator+(const Wrench& other) const { return Wrench(m_data + other.m_data); }
-    [[nodiscard]] Wrench operator-(const Wrench& other) const { return Wrench(m_data - other.m_data); }
-    [[nodiscard]] Wrench operator-()                    const { return Wrench(-m_data); }
-    [[nodiscard]] Wrench operator*(Scalar s)            const { return Wrench(m_data * s); }
-    [[nodiscard]] Wrench operator/(Scalar s)            const { return Wrench(m_data / s); }
+    [[nodiscard]] Wrench operator+(const Wrench& other) const {
+        return Wrench(m_data + other.m_data);
+    }
+    [[nodiscard]] Wrench operator-(const Wrench& other) const {
+        return Wrench(m_data - other.m_data);
+    }
+    [[nodiscard]] Wrench operator-() const { return Wrench(-m_data); }
+    [[nodiscard]] Wrench operator*(Scalar s) const { return Wrench(m_data * s); }
+    [[nodiscard]] Wrench operator/(Scalar s) const { return Wrench(m_data / s); }
 
-    Wrench& operator+=(const Wrench& other) { m_data += other.m_data; return *this; }
-    Wrench& operator-=(const Wrench& other) { m_data -= other.m_data; return *this; }
-    Wrench& operator*=(Scalar s)            { m_data *= s;            return *this; }
+    Wrench& operator+=(const Wrench& other) {
+        m_data += other.m_data;
+        return *this;
+    }
+    Wrench& operator-=(const Wrench& other) {
+        m_data -= other.m_data;
+        return *this;
+    }
+    Wrench& operator*=(Scalar s) {
+        m_data *= s;
+        return *this;
+    }
 
     [[nodiscard]] friend Wrench operator*(Scalar s, const Wrench& w) { return w * s; }
 
     // ── Comparison ───────────────────────────────────────────────────────────
 
-    [[nodiscard]] bool isApprox(const Wrench& other,
-                                Scalar eps = LGTypes::epsilon()) const {
+    [[nodiscard]] bool isApprox(const Wrench& other, Scalar eps = LGTypes::epsilon()) const {
         return m_data.isApprox(other.m_data, eps);
     }
 
-    [[nodiscard]] bool isZero(Scalar eps = LGTypes::epsilon()) const {
-        return m_data.isZero(eps);
-    }
+    [[nodiscard]] bool isZero(Scalar eps = LGTypes::epsilon()) const { return m_data.isZero(eps); }
 
     // ── I/O ──────────────────────────────────────────────────────────────────
 
     friend std::ostream& operator<<(std::ostream& os, const Wrench& w) {
-        os << "Wrench[τ=(" << w.torque().transpose()
-           << "), f=(" << w.force().transpose() << ")]";
+        os << "Wrench[τ=(" << w.torque().transpose() << "), f=(" << w.force().transpose() << ")]";
         return os;
     }
 
-private:
+   private:
     Vector6 m_data;  ///< [τ(torque), f(force)]
 };
 
@@ -196,4 +204,4 @@ template<typename Scalar>
     return w.dot(xi);
 }
 
-} // namespace sofa::component::cosserat::liegroups
+}  // namespace sofa::component::cosserat::liegroups

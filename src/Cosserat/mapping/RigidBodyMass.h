@@ -39,6 +39,7 @@
 #include <sofa/core/behavior/BaseLocalMassMatrix.h>
 #include <sofa/core/behavior/Mass.h>
 #include <sofa/core/behavior/MechanicalState.h>
+#include <sofa/core/MechanicalParams.h>
 #include <sofa/defaulttype/RigidTypes.h>
 #include <sofa/type/Vec.h>
 #include <sofa/type/vector.h>
@@ -126,26 +127,26 @@ class SOFA_COSSERAT_API RigidBodyMass
         Mat3 I = Mat3::Identity();  ///< inertia about the centre of mass, world frame
     };
 
-    static Mat3 hat(const Vec3 &a) {
+    static Mat3 hat(const Vec3& a) {
         Mat3 h;
         h << 0, -a.z(), a.y(), a.z(), 0, -a.x(), -a.y(), a.x(), 0;
         return h;
     }
 
-    static Mat3 rotation(const Coord &x) {
+    static Mat3 rotation(const Coord& x) {
         const auto q = x.getOrientation();
         return Eigen::Quaterniond(q[3], q[0], q[1], q[2]).normalized().toRotationMatrix();
     }
 
-    Body body(std::size_t i, const Coord &x) const {
-        const auto &m = d_mass.getValue();
-        const auto &c = d_centerOfMass.getValue();
-        const auto &in = d_inertia.getValue();
+    Body body(std::size_t i, const Coord& x) const {
+        const auto& m = d_mass.getValue();
+        const auto& c = d_centerOfMass.getValue();
+        const auto& in = d_inertia.getValue();
         const std::size_t k = m.size() == 1 ? 0 : i, kc = c.size() == 1 ? 0 : i,
                           ki = in.size() == 1 ? 0 : i;
         const Mat3 R = rotation(x);
         Mat3 Ib;
-        const auto &e = in[ki];
+        const auto& e = in[ki];
         Ib << e[0], e[3], e[4], e[3], e[1], e[5], e[4], e[5], e[2];
         Body b;
         b.m = m[k];
@@ -154,7 +155,7 @@ class SOFA_COSSERAT_API RigidBodyMass
         return b;
     }
 
-    static Mat6 massMatrix(const Body &b) {
+    static Mat6 massMatrix(const Body& b) {
         const Mat3 S = hat(b.c);
         Mat6 M;
         M.topLeftCorner<3, 3>() = b.m * Mat3::Identity();
@@ -166,7 +167,7 @@ class SOFA_COSSERAT_API RigidBodyMass
 
     /// Weight and inertial (centrifugal / gyroscopic) wrench about the frame origin, world frame,
     /// for angular velocity w.
-    static Vec6 wrench(const Body &b, const Vec3 &w, const Vec3 &g) {
+    static Vec6 wrench(const Body& b, const Vec3& w, const Vec3& g) {
         const Vec3 wwc = w.cross(w.cross(b.c));
         Vec6 F;
         F.head<3>() = b.m * (g - wwc);
@@ -175,8 +176,8 @@ class SOFA_COSSERAT_API RigidBodyMass
     }
 
     /// d(wrench)/d(rotation) . dtheta   (rotation increment in the world frame: R -> exp(dtheta) R)
-    static Vec6 wrenchRotationDerivative(const Body &b, const Vec3 &w, const Vec3 &g,
-                                         const Vec3 &dth) {
+    static Vec6 wrenchRotationDerivative(const Body& b, const Vec3& w, const Vec3& g,
+                                         const Vec3& dth) {
         const Vec3 dc = dth.cross(b.c);
         const Vec3 Iw = b.I * w;
         const Vec3 dIw = dth.cross(Iw) - b.I * dth.cross(w);  // (d I) w
@@ -189,7 +190,7 @@ class SOFA_COSSERAT_API RigidBodyMass
     }
 
     /// d(wrench)/d(w) . dw
-    static Vec6 wrenchVelocityDerivative(const Body &b, const Vec3 &w, const Vec3 &dw) {
+    static Vec6 wrenchVelocityDerivative(const Body& b, const Vec3& w, const Vec3& dw) {
         const Vec3 dwwc = dw.cross(w.cross(b.c)) + w.cross(dw.cross(b.c));
         Vec6 dF;
         dF.head<3>() = -b.m * dwwc;
@@ -197,13 +198,13 @@ class SOFA_COSSERAT_API RigidBodyMass
         return dF;
     }
 
-    static Vec6 toEigen(const Deriv &d) {
+    static Vec6 toEigen(const Deriv& d) {
         Vec6 v;
         v << d.getVCenter()[0], d.getVCenter()[1], d.getVCenter()[2], d.getVOrientation()[0],
             d.getVOrientation()[1], d.getVOrientation()[2];
         return v;
     }
-    static void add(Deriv &d, const Vec6 &v, double scale = 1.0) {
+    static void add(Deriv& d, const Vec6& v, double scale = 1.0) {
         for (int k = 0; k < 3; ++k) {
             d.getVCenter()[k] += scale * v[k];
             d.getVOrientation()[k] += scale * v[3 + k];
@@ -218,7 +219,7 @@ class SOFA_COSSERAT_API RigidBodyMass
     // ---- Mass interface
     // ------------------------------------------------------------------------------------------
     using Inherit::addMDx;
-    void addMDx(const sofa::core::MechanicalParams *, DataVecDeriv &f, const DataVecDeriv &dx,
+    void addMDx(const sofa::core::MechanicalParams*, DataVecDeriv& f, const DataVecDeriv& dx,
                 SReal factor) override {
         if (!this->isComponentStateValid()) return;
         sofa::helper::WriteAccessor<DataVecDeriv> res = f;
@@ -231,8 +232,8 @@ class SOFA_COSSERAT_API RigidBodyMass
     }
 
     using Inherit::accFromF;
-    void accFromF(const sofa::core::MechanicalParams *, DataVecDeriv &a,
-                  const DataVecDeriv &f) override {
+    void accFromF(const sofa::core::MechanicalParams*, DataVecDeriv& a,
+                  const DataVecDeriv& f) override {
         if (!this->isComponentStateValid()) return;
         sofa::helper::WriteOnlyAccessor<DataVecDeriv> acc = a;
         sofa::helper::ReadAccessor<DataVecDeriv> force = f;
@@ -248,8 +249,8 @@ class SOFA_COSSERAT_API RigidBodyMass
 
     /// Weight AND the velocity-dependent inertial wrench (gyroscopic, centrifugal): the exact
     /// Newton-Euler force.
-    void addForce(const sofa::core::MechanicalParams *, DataVecDeriv &f, const DataVecCoord &x,
-                  const DataVecDeriv &v) override {
+    void addForce(const sofa::core::MechanicalParams*, DataVecDeriv& f, const DataVecCoord& x,
+                  const DataVecDeriv& v) override {
         if (!this->isComponentStateValid()) return;
         sofa::helper::WriteAccessor<DataVecDeriv> force = f;
         sofa::helper::ReadAccessor<DataVecCoord> pos = x;
@@ -263,8 +264,8 @@ class SOFA_COSSERAT_API RigidBodyMass
         }
     }
 
-    void addDForce(const sofa::core::MechanicalParams *mparams, DataVecDeriv &df,
-                   const DataVecDeriv &dx) override {
+    void addDForce(const sofa::core::MechanicalParams* mparams, DataVecDeriv& df,
+                   const DataVecDeriv& dx) override {
         if (!this->isComponentStateValid()) return;
         const double kFactor = mparams->kFactor(), bFactor = mparams->bFactor();
         const bool k = d_stiffness.getValue() && kFactor != 0.0,
@@ -285,8 +286,8 @@ class SOFA_COSSERAT_API RigidBodyMass
         }
     }
 
-    SReal getKineticEnergy(const sofa::core::MechanicalParams *,
-                           const DataVecDeriv &v) const override {
+    SReal getKineticEnergy(const sofa::core::MechanicalParams*,
+                           const DataVecDeriv& v) const override {
         if (!this->isComponentStateValid()) return 0;
         sofa::helper::ReadAccessor<DataVecDeriv> vel = v;
         const auto x = this->mstate->readPositions();
@@ -298,8 +299,8 @@ class SOFA_COSSERAT_API RigidBodyMass
         return e;
     }
 
-    SReal getPotentialEnergy(const sofa::core::MechanicalParams *,
-                             const DataVecCoord &x) const override {
+    SReal getPotentialEnergy(const sofa::core::MechanicalParams*,
+                             const DataVecCoord& x) const override {
         if (!this->isComponentStateValid()) return 0;
         sofa::helper::ReadAccessor<DataVecCoord> pos = x;
         const Vec3 g = gravity();
@@ -312,8 +313,8 @@ class SOFA_COSSERAT_API RigidBodyMass
         return e;
     }
 
-    sofa::type::Vec6 getMomentum(const sofa::core::MechanicalParams *, const DataVecCoord &x,
-                                 const DataVecDeriv &v) const override {
+    sofa::type::Vec6 getMomentum(const sofa::core::MechanicalParams*, const DataVecCoord& x,
+                                 const DataVecDeriv& v) const override {
         sofa::type::Vec6 out;
         if (!this->isComponentStateValid()) return out;
         sofa::helper::ReadAccessor<DataVecCoord> pos = x;
@@ -333,7 +334,7 @@ class SOFA_COSSERAT_API RigidBodyMass
         return out;
     }
 
-    void addGravityToV(const sofa::core::MechanicalParams *mparams, DataVecDeriv &d_v) override {
+    void addGravityToV(const sofa::core::MechanicalParams* mparams, DataVecDeriv& d_v) override {
         if (!this->isComponentStateValid() || this->m_separateGravity.getValue() == false) return;
         sofa::helper::WriteAccessor<DataVecDeriv> v = d_v;
         const Vec3 g = gravity() * mparams->dt();
@@ -346,8 +347,8 @@ class SOFA_COSSERAT_API RigidBodyMass
     // ---- assembled matrices (direct solvers)
     // -----------------------------------------------------------------------
     using Inherit::addMToMatrix;
-    void addMToMatrix(sofa::linearalgebra::BaseMatrix *matrix, SReal mFact,
-                      unsigned int &offset) override {
+    void addMToMatrix(sofa::linearalgebra::BaseMatrix* matrix, SReal mFact,
+                      unsigned int& offset) override {
         if (!this->isComponentStateValid()) return;
         const auto x = this->mstate->readPositions();
         for (std::size_t i = 0; i < x.size(); ++i) {
@@ -358,7 +359,7 @@ class SOFA_COSSERAT_API RigidBodyMass
         }
     }
 
-    void buildMassMatrix(sofa::core::behavior::MassMatrixAccumulator *matrices) override {
+    void buildMassMatrix(sofa::core::behavior::MassMatrixAccumulator* matrices) override {
         if (!this->isComponentStateValid()) return;
         const auto x = this->mstate->readPositions();
         for (std::size_t i = 0; i < x.size(); ++i) {
@@ -368,7 +369,7 @@ class SOFA_COSSERAT_API RigidBodyMass
         }
     }
 
-    void buildStiffnessMatrix(sofa::core::behavior::StiffnessMatrix *matrix) override {
+    void buildStiffnessMatrix(sofa::core::behavior::StiffnessMatrix* matrix) override {
         if (!this->isComponentStateValid() || !d_stiffness.getValue()) return;
         auto dfdx =
             matrix->getForceDerivativeIn(this->mstate).withRespectToPositionsIn(this->mstate);
@@ -386,7 +387,7 @@ class SOFA_COSSERAT_API RigidBodyMass
         }
     }
 
-    void buildDampingMatrix(sofa::core::behavior::DampingMatrix *matrix) override {
+    void buildDampingMatrix(sofa::core::behavior::DampingMatrix* matrix) override {
         if (!this->isComponentStateValid() || !d_gyroDamping.getValue()) return;
         auto dfdv =
             matrix->getForceDerivativeIn(this->mstate).withRespectToVelocityIn(this->mstate);
@@ -404,10 +405,10 @@ class SOFA_COSSERAT_API RigidBodyMass
     }
 
     SReal getElementMass(sofa::Index index) const override {
-        const auto &m = d_mass.getValue();
+        const auto& m = d_mass.getValue();
         return m.empty() ? 0.0 : m[m.size() == 1 ? 0 : std::min<std::size_t>(index, m.size() - 1)];
     }
-    void getElementMass(sofa::Index index, sofa::linearalgebra::BaseMatrix *m) const override {
+    void getElementMass(sofa::Index index, sofa::linearalgebra::BaseMatrix* m) const override {
         m->resize(6, 6);
         const auto x = this->mstate->readPositions();
         if (index >= x.size()) return;

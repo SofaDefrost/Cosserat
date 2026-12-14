@@ -5,10 +5,6 @@
 #ifndef SOFA_ENGINEQUAT_H
 #define SOFA_ENGINEQUAT_H
 
+class engineQuat {};
 
-class engineQuat {
-
-};
-
-
-#endif //SOFA_ENGINEQUAT_H
+#endif  // SOFA_ENGINEQUAT_H

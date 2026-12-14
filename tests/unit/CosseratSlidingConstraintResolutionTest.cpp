@@ -5,15 +5,13 @@
  ******************************************************************************/
 
 #include <Cosserat/constraint/CosseratSlidingConstraint.h>
-
 #include <gtest/gtest.h>
 
 #include <cmath>
 
-// The resolutions of CosseratSlidingConstraint divided by the diagonal of W without checking it: a clamped point (no compliance)
-// gave 0/0 = NaN and blew the simulation up.
-TEST(CosseratSlidingConstraintResolutionTest, ZeroDiagonalGivesNoNaN)
-{
+// The resolutions of CosseratSlidingConstraint divided by the diagonal of W without checking it: a
+// clamped point (no compliance) gave 0/0 = NaN and blew the simulation up.
+TEST(CosseratSlidingConstraintResolutionTest, ZeroDiagonalGivesNoNaN) {
     double w00 = 0.0;
     double* rows[1] = {&w00};
     double d[1] = {0.5};

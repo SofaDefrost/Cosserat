@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
+#include <liegroups/SE3.h>
 #include <liegroups/Twist.h>
 #include <liegroups/Wrench.h>
-#include <liegroups/SE3.h>
 
 using namespace sofa::component::cosserat::liegroups;
 
@@ -34,8 +34,8 @@ TEST(TwistTest, HatOperatorStructure) {
 
     // skew(phi) for phi=[0,0,1]: [[0,-1,0],[1,0,0],[0,0,0]]
     EXPECT_DOUBLE_EQ(Xi(0, 1), -1.0);
-    EXPECT_DOUBLE_EQ(Xi(1, 0),  1.0);
-    EXPECT_DOUBLE_EQ(Xi(0, 2),  0.0);
+    EXPECT_DOUBLE_EQ(Xi(1, 0), 1.0);
+    EXPECT_DOUBLE_EQ(Xi(0, 2), 0.0);
 
     // linear part in last column
     EXPECT_DOUBLE_EQ(Xi(0, 3), rho[0]);
@@ -59,8 +59,8 @@ TEST(TwistTest, LieBracketAnticommutativity) {
     Twistd xi(Eigen::Vector3d(1.0, 0.0, 0.0), Eigen::Vector3d(0.0, 1.0, 0.0));
     Twistd eta(Eigen::Vector3d(0.0, 1.0, 0.0), Eigen::Vector3d(1.0, 0.0, 0.0));
 
-    Twistd bracket_xi_eta  = xi.bracket(eta);
-    Twistd bracket_eta_xi  = eta.bracket(xi);
+    Twistd bracket_xi_eta = xi.bracket(eta);
+    Twistd bracket_eta_xi = eta.bracket(xi);
 
     // [xi, eta] = -[eta, xi]
     EXPECT_TRUE(bracket_xi_eta.isApprox(-bracket_eta_xi));
@@ -175,7 +175,7 @@ TEST(DualityTest, PowerPreservedUnderCoAdjointTransport) {
     Eigen::Matrix<double, 6, 6> Ad = g.adjoint();
 
     Wrenchd w_b(Eigen::Vector3d(1.0, 2.0, 0.5), Eigen::Vector3d(3.0, 1.0, 2.0));
-    Twistd  xi_a(Eigen::Vector3d(0.1, 0.2, 0.3), Eigen::Vector3d(0.4, 0.5, 0.6));
+    Twistd xi_a(Eigen::Vector3d(0.1, 0.2, 0.3), Eigen::Vector3d(0.4, 0.5, 0.6));
 
     // Transport: ξ_b = Ad * ξ_a
     Twistd xi_b = xi_a.transformBy(Ad);

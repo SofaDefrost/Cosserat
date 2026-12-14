@@ -21,44 +21,40 @@
  ******************************************************************************/
 #pragma once
 #include <Cosserat/config.h>
-#include <Cosserat/types.h>
-
-#include <sofa/core/Multi2Mapping.h>
 #include <Cosserat/mapping/SofaLieGroupsUtils.h>
+#include <Cosserat/types.h>
+#include <sofa/core/Multi2Mapping.h>
 
-namespace Cosserat::mapping
-{
+namespace Cosserat::mapping {
 
 /// 6x6 operator of the liegroups library, as in CosseratBeamGeometry
 using AdjointMatrix = SE3Lie::AdjointMatrix;
 
 // Use a private namespace so we are not polluting the Cosserat::mapping.
-namespace
-{
+namespace {
 using namespace std;
 using namespace Eigen;
 using sofa::defaulttype::SolidTypes;
-using sofa::type::Mat4x4;
 using sofa::type::Mat3x3;
+using sofa::type::Mat4x4;
 
-using std::get;
-using sofa::type::vector;
+using sofa::type::Mat;
 using sofa::type::Vec3;
 using sofa::type::Vec6;
-using sofa::type::Mat;
+using sofa::type::vector;
+using std::get;
 
 // TODO(dmarchal: 2024/06/12): please check the comment to confirme this is true
-using SE3 = sofa::type::Matrix4; ///< The "coordinate" in SE3
-using se3 = sofa::type::Matrix4; ///< The "speed" of change of SE3.
+using SE3 = sofa::type::Matrix4;  ///< The "coordinate" in SE3
+using se3 = sofa::type::Matrix4;  ///< The "speed" of change of SE3.
 using _se3 = Eigen::Matrix4d;
 using _SE3 = Eigen::Matrix4d;
 
 using Cosserat::type::Frame;
-using Cosserat::type::TangentTransform;
 using Cosserat::type::RotMat;
+using Cosserat::type::TangentTransform;
 
-
-}
+}  // namespace
 /*!
  * \class BaseCosseratMapping
  * @brief Base class for Cosserat rod mappings in SOFA framework
@@ -71,12 +67,11 @@ using Cosserat::type::RotMat;
  * @tparam TIn2 The second input type for the mapping
  * @tparam TOut The output type for the mapping
  */
-template <class TIn1, class TIn2, class TOut>
-class BaseCosseratMapping : public sofa::core::Multi2Mapping<TIn1, TIn2, TOut>
-{
-public:
+template<class TIn1, class TIn2, class TOut>
+class BaseCosseratMapping : public sofa::core::Multi2Mapping<TIn1, TIn2, TOut> {
+   public:
     SOFA_ABSTRACT_CLASS(SOFA_TEMPLATE3(BaseCosseratMapping, TIn1, TIn2, TOut),
-                        SOFA_TEMPLATE3(sofa::core::Multi2Mapping,TIn1, TIn2, TOut));
+                        SOFA_TEMPLATE3(sofa::core::Multi2Mapping, TIn1, TIn2, TOut));
 
     typedef TIn1 In1;
     typedef TIn2 In2;
@@ -108,15 +103,16 @@ public:
     vector<TangentTransform> m_nodeAdjointVectors;
 
     // TODO(dmarchal:2024/06/07): explain why these attributes are unused
-    // : yadagolo: Need for the dynamic function, which is not working yet. But the component is in this folder
-    // : dmarchal: don't add something that will be used "one day"
-    // : dmarchal: it look like as if you should be working in a branch for making new feature and merge it when it is ready.
+    // : yadagolo: Need for the dynamic function, which is not working yet. But the component is in
+    // this folder : dmarchal: don't add something that will be used "one day" : dmarchal: it look
+    // like as if you should be working in a branch for making new feature and merge it when it is
+    // ready.
     [[maybe_unused]] vector<TangentTransform> m_nodeAdjointEtaVectors;
     [[maybe_unused]] vector<TangentTransform> m_frameAdjointEtaVectors;
     [[maybe_unused]] vector<TangentTransform> m_node_coAdjointEtaVectors;
     [[maybe_unused]] vector<TangentTransform> m_frame_coAdjointEtaVectors;
 
-public:
+   public:
     /********************** Inhertited from BaseObject   **************/
     void init() final override;
     virtual void doBaseCosseratInit() = 0;
@@ -125,18 +121,18 @@ public:
     // of the init function
     void updateGeometryInfo();
 
-    double computeTheta(const double &x, const Mat4x4 &gX);
+    double computeTheta(const double& x, const Mat4x4& gX);
     void printMatrix(const TangentTransform R);
 
-    sofa::type::Mat3x3 extractRotMatrix(const Frame &frame);
-    TangentTransform buildProjector(const Frame &T);
-    Mat3x3 getTildeMatrix(const Vec3 &u);
+    sofa::type::Mat3x3 extractRotMatrix(const Frame& frame);
+    TangentTransform buildProjector(const Frame& T);
+    Mat3x3 getTildeMatrix(const Vec3& u);
 
-    void buildAdjoint(const Mat3x3 &A, const Mat3x3 &B, TangentTransform &Adjoint);
-    void buildCoAdjoint(const Mat3x3 &A, const Mat3x3 &B, TangentTransform &coAdjoint);
+    void buildAdjoint(const Mat3x3& A, const Mat3x3& B, TangentTransform& Adjoint);
+    void buildCoAdjoint(const Mat3x3& A, const Mat3x3& B, TangentTransform& coAdjoint);
 
-    Mat4x4 convertTransformToMatrix4x4(const Frame &T);
-    Vec6 piecewiseLogmap(const _SE3 &g_x);
+    Mat4x4 convertTransformToMatrix4x4(const Frame& T);
+    Vec6 piecewiseLogmap(const _SE3& g_x);
 
     /*!
      * @brief Computes the rotation matrix around the X-axis
@@ -172,7 +168,7 @@ public:
         return rotation;
     }
 
-protected:
+   protected:
     sofa::Data<vector<double>> d_curv_abs_section;
     sofa::Data<vector<double>> d_curv_abs_frames;
     sofa::Data<bool> d_debug;
@@ -181,46 +177,43 @@ protected:
     using Inherit1::fromModels2;
     using Inherit1::toModels;
 
-    sofa::core::State<In1>*m_strain_state;
-    sofa::core::State<In2>*m_rigid_base;
-    sofa::core::State<Out>*m_global_frames;
+    sofa::core::State<In1>* m_strain_state;
+    sofa::core::State<In2>* m_rigid_base;
+    sofa::core::State<Out>* m_global_frames;
 
-protected:
+   protected:
     /// Constructor
     BaseCosseratMapping();
 
     /// Destructor
     ~BaseCosseratMapping() override = default;
 
-    void computeExponentialSE3(const double &sub_section_length,
-                               const Coord1 &k,Frame &frame_i);
+    void computeExponentialSE3(const double& sub_section_length, const Coord1& k, Frame& frame_i);
 
     // TODO(dmarchal: 2024/06/07):
     //   - clarify the difference between computeAdjoing and buildAdjoint ...
     //   - clarify why we need Transform and Vec6
-    void computeAdjoint(const Frame &frame, TangentTransform &adjoint);
-    void computeAdjoint(const Vec6 &frame, TangentTransform &adjoint);
+    void computeAdjoint(const Frame& frame, TangentTransform& adjoint);
+    void computeAdjoint(const Vec6& frame, TangentTransform& adjoint);
 
-    void computeCoAdjoint(const Frame &frame, TangentTransform &coAdjoint);
+    void computeCoAdjoint(const Frame& frame, TangentTransform& coAdjoint);
 
-    void updateExponentialSE3(const vector<Coord1> &strain_state);
-    void updateTangExpSE3(const vector<Coord1> &inDeform);
+    void updateExponentialSE3(const vector<Coord1>& strain_state);
+    void updateTangExpSE3(const vector<Coord1>& inDeform);
 
-    void computeTangExp(double &x, const Coord1 &k, AdjointMatrix &TgX);
-    void computeTangExpImplementation(double &x, const Vec6 &k, AdjointMatrix &TgX);
+    void computeTangExp(double& x, const Coord1& k, AdjointMatrix& TgX);
+    void computeTangExpImplementation(double& x, const Vec6& k, AdjointMatrix& TgX);
 
-    [[maybe_unused]] Vec6
-    computeETA(const Vec6 &baseEta, const vector<Deriv1> &k_dot, double abs_input);
-    Mat4x4 computeLogarithm(const double &x, const Mat4x4 &gX);
+    [[maybe_unused]] Vec6 computeETA(const Vec6& baseEta, const vector<Deriv1>& k_dot,
+                                     double abs_input);
+    Mat4x4 computeLogarithm(const double& x, const Mat4x4& gX);
 };
 
 #if !defined(SOFA_COSSERAT_CPP_BaseCosseratMapping)
-extern template class SOFA_COSSERAT_API
-BaseCosseratMapping<sofa::defaulttype::Vec3Types, sofa::defaulttype::Rigid3Types,
-                 sofa::defaulttype::Rigid3Types>;
-extern template class SOFA_COSSERAT_API
-BaseCosseratMapping<sofa::defaulttype::Vec6Types, sofa::defaulttype::Rigid3Types,
-                 sofa::defaulttype::Rigid3Types>;
+extern template class SOFA_COSSERAT_API BaseCosseratMapping<
+    sofa::defaulttype::Vec3Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
+extern template class SOFA_COSSERAT_API BaseCosseratMapping<
+    sofa::defaulttype::Vec6Types, sofa::defaulttype::Rigid3Types, sofa::defaulttype::Rigid3Types>;
 #endif
 
-} // namespace cosserat::mapping
+}  // namespace Cosserat::mapping

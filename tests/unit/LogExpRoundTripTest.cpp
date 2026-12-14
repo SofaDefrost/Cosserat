@@ -46,7 +46,7 @@ using Mat3d = Eigen::Matrix<double, 3, 3>;
 namespace {
 
 /** Build a se(3) twist from angular and linear parts (Cosserat convention: φ first). */
-inline Vec6d makeXi(const Vec3d &phi, const Vec3d &rho) {
+inline Vec6d makeXi(const Vec3d& phi, const Vec3d& rho) {
     Vec6d xi;
     xi.head<3>() = phi;
     xi.tail<3>() = rho;
@@ -54,20 +54,20 @@ inline Vec6d makeXi(const Vec3d &phi, const Vec3d &rho) {
 }
 
 /** Frobenius norm of the rotation discrepancy: ‖R₁·R₂ᵀ − I‖. */
-inline double rotationError(const SO3d &a, const SO3d &b) {
+inline double rotationError(const SO3d& a, const SO3d& b) {
     return (a.matrix() * b.matrix().transpose() - Mat3d::Identity()).norm();
 }
 
 /** ‖t₁ − t₂‖₂ on translation parts. */
-inline double translationError(const Vec3d &t1, const Vec3d &t2) { return (t1 - t2).norm(); }
+inline double translationError(const Vec3d& t1, const Vec3d& t2) { return (t1 - t2).norm(); }
 
 /**
  * Check round-trip on SE3 for a given twist:
  *   ξ → A = exp(ξ) → B = log(A) → A' = exp(B)
  * Verifies both A' ≈ A (group element) and B ≈ ξ (algebra element).
  */
-void assertSE3RoundTrip(const Vec6d &xi_in, double tol_rot, double tol_trans, double tol_xi,
-                        const std::string &label) {
+void assertSE3RoundTrip(const Vec6d& xi_in, double tol_rot, double tol_trans, double tol_xi,
+                        const std::string& label) {
     std::cout << " The xi vector : " << xi_in << std::endl;
     const SE3d A = SE3d::exp(xi_in);
 
@@ -97,8 +97,8 @@ void assertSE3RoundTrip(const Vec6d &xi_in, double tol_rot, double tol_trans, do
 }
 
 /** Same idea for SO3 : ω → R = exp(ω) → ω' = log(R) → R' = exp(ω'). */
-void assertSO3RoundTrip(const Vec3d &omega_in, double tol_rot, double tol_omega,
-                        const std::string &label) {
+void assertSO3RoundTrip(const Vec3d& omega_in, double tol_rot, double tol_omega,
+                        const std::string& label) {
     const SO3d R = SO3d::exp(omega_in);
     const Vec3d omega_out = R.log();
     const SO3d R_back = SO3d::exp(omega_out);
@@ -250,7 +250,7 @@ TEST(SE3LogExpRoundTrip, NearPiSingularity) {
         double theta;
         double tol;
     };
-    for (const auto &c : {Case{3.0, 1e-10}, Case{M_PI - 1e-2, 1e-10}, Case{M_PI - 1e-4, 1e-6}}) {
+    for (const auto& c : {Case{3.0, 1e-10}, Case{M_PI - 1e-2, 1e-10}, Case{M_PI - 1e-4, 1e-6}}) {
         const Vec6d xi = makeXi(axis * c.theta, Vec3d(0.5, -0.3, 0.2));
         assertSE3RoundTrip(xi, c.tol, c.tol, c.tol, "near π θ=" + std::to_string(c.theta));
     }

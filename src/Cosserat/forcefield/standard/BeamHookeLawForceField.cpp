@@ -61,14 +61,14 @@ void BeamHookeLawForceField<defaulttype::Vec6Types>::reinit() {
                                                  J, Iy, Iz, m_crossSectionArea);
     }
     K.clear();
-    if (!d_variantSections.getValue()){
+    if (!d_variantSections.getValue()) {
         K.resize(d_length.getValue().size(), k);
         return;
     }
 
     // Sections with their own Young's modulus and Poisson's ratio: one 6x6 matrix per section.
-    const auto &youngs = d_youngModuluses.getValue();
-    const auto &poissons = d_poissonRatios.getValue();
+    const auto& youngs = d_youngModuluses.getValue();
+    const auto& poissons = d_poissonRatios.getValue();
     const std::size_t sectionCount = this->d_length.getValue().size();
     if (youngs.size() != sectionCount || poissons.size() != sectionCount) {
         msg_error() << "variantSections: length (" << sectionCount << "), youngModulusList ("
@@ -91,7 +91,7 @@ using namespace sofa::defaulttype;
 
 namespace Cosserat {
 
-void registerBeamHookeLawForceField(sofa::core::ObjectFactory *factory) {
+void registerBeamHookeLawForceField(sofa::core::ObjectFactory* factory) {
     factory->registerObjects(
         sofa::core::ObjectRegistrationData("This component is used to compute internal stress for "
                                            "torsion (along x) and bending (y and z)")
