@@ -33,7 +33,8 @@ jobs:
         shell: bash
         run: |
           choco install unzip -y
-          powershell.exe -NoProfile -Command "Add-Content -Path `$env:GITHUB_PATH -Value (Join-Path `$env:ChocolateyInstall 'bin')"
+          echo "${CHOCO_HOME:-/c/ProgramData/chocolatey}/bin" >> "$GITHUB_PATH"
+          export PATH="$PATH:${CHOCO_HOME:-/c/ProgramData/chocolatey}/bin"
           # Check installation
           unzip -v
 
