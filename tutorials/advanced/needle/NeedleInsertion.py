@@ -118,9 +118,9 @@ def createScene(rootNode):
         CosseratBase(parent=solverNode, params=_build_beam_params(), name="needle")
     )
     # point collision model on the needle frames (node "needleCollision")
-    needleCollisionModel = needle.add_point_collision_model("needleCollision")
+    needleCollisionModel = needle._add_point_collision_model("needleCollision")
     # sliding points used to measure needle <-> FEM constraint-point distance
-    slidingPoint = needle.add_sliding_points()
+    slidingPoint = needle._add_sliding_points()
 
     # ----- Base controller -----
     # A free-standing rigid MechanicalObject the user drives with the keyboard;

@@ -107,8 +107,8 @@ def create_cosserat_beam(parent_node, position, beam_length, nb_section, nb_fram
     )
     
     # Customize the force field with provided material properties
-    bending_node.BeamHookeLawForceField.youngModulus = young_modulus
-    bending_node.BeamHookeLawForceField.poissonRatio = poisson_ratio
+    bending_node.BeamHookeLawForceField.youngModuluses = [young_modulus]
+    bending_node.BeamHookeLawForceField.poissonRatios = [poisson_ratio]
     bending_node.BeamHookeLawForceField.radius = beam_radius
     
     # Create Cosserat frames
