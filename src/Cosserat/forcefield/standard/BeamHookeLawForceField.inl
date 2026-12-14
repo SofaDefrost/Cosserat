@@ -56,15 +56,64 @@ using sofa::core::behavior::MultiMatrixAccessor;
 using sofa::helper::WriteAccessor;
 
 template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA)
+    -> StiffnessMatrix
+    requires (N == 6)
+{
+    StiffnessMatrix K;
+    K.clear();
+    K[0][0] = GI;
+    K[1][1] = EIy;
+    K[2][2] = EIz;
+
+    K[3][3] = EA;
+    K[4][4] = GA;
+    K[5][5] = GA;
+    return K;
+}
+
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area)
+    -> StiffnessMatrix
+ requires (N == 6)
+{
+    const Real G = E / (2.0 * (1.0 + nu));
+    return fromInertia(G * J, E * Iy, E * Iz, E * area, G * area);
+}
+
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromInertia(Real GI, Real EIy, Real EIz)
+    -> StiffnessMatrix
+    requires (N == 3)
+{
+    StiffnessMatrix K;
+    K.clear();
+    K[0][0] = GI;
+    K[1][1] = EIy;
+    K[2][2] = EIz;
+    return K;
+}
+
+template<typename DataTypes>
+auto BeamHookeLawForceField<DataTypes>::StiffnessMatrix::fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz)
+    -> StiffnessMatrix
+    requires (N == 3)
+{
+    const Real G = E / (2.0 * (1.0 + nu));
+    return fromInertia(G * J, E * Iy, E * Iz);
+}
+
+
+template<typename DataTypes>
 BeamHookeLawForceField<DataTypes>::BeamHookeLawForceField()
     : Inherit1(),
       d_variantSections(
           initData(&d_variantSections, false, "variantSections",
                    "In case we have variant beam sections this has to be set to true")),
-      d_youngModuluses(initData(&d_youngModuluses, {1.0e9}, "youngModulusList",
+      d_youngModuluses(initData(&d_youngModuluses, {1.0e9}, "youngModuluses",
                                 "The list of Young modulus in case we have sections with "
                                 "variable physical properties")),
-      d_poissonRatios(initData(&d_poissonRatios, {0.45}, "poissonRatioList",
+      d_poissonRatios(initData(&d_poissonRatios, {0.45}, "poissonRatios",
                                "The list of poisson's ratio in case we have sections with "
                                "variable physical properties")),
       d_useInertiaParams(
@@ -76,7 +125,12 @@ BeamHookeLawForceField<DataTypes>::BeamHookeLawForceField()
       d_EA(initData(&d_EA, "EA", "The inertia parameter, EA")),
       d_EI(initData(&d_EI, "EI", "The inertia parameter, EI")),
       d_EIy(initData(&d_EIy, "EIy", "The inertia parameter, EIy")),
-      d_EIz(initData(&d_EIz, "EIz", "The inertia parameter, EIz")) {
+      d_EIz(initData(&d_EIz, "EIz", "The inertia parameter, EIz")),
+      d_youngModulus(this, "26.12","26.12", "youngModulus", "use 'youngModuluses'"),
+      d_poissonRatio(this, "26.12","26.12", "poissonRatio", "use 'poissonRatios'"),
+      d_youngModulusList(this, "26.12","26.12", "youngModulusList", "use 'youngModuluses'"),
+      d_poissonRatioList(this, "26.12","26.12", "poissonRatioList", "use 'poissonRatios'")
+{
     compute_df = true;  // enable addDForce by default (was uninitialized before)
 }
 
@@ -149,23 +203,20 @@ void BeamHookeLawForceField<DataTypes>::reinit() {
     Inherit1::reinit();
     // if we are dealing with different physical properties : YM and PR
     if (!d_variantSections.getValue()) {
-        Mat33 k;
+        StiffnessMatrix k;
         // TODO(dmarchal, 2026-12-07): it is unclear to me why we have this two cases.
         //     is it a kind of a hack or a real feature that is worth keeping through refactoring?
         if (!d_useInertiaParams.getValue()) {
             Real E = this->d_youngModuluses.getValue()[0];
-            Real G = E / (2.0 * (1.0 + this->d_poissonRatios.getValue()[0]));
-            // Inertial matrix
-            k[0][0] = G * this->J;
-            k[1][1] = E * this->Iy;
-            k[2][2] = E * this->Iz;
+            Real nu = this->d_poissonRatios.getValue()[0];
+            k = StiffnessMatrix::fromYoungAndPoisson(E, nu, this->J, this->Iy, this->Iz);
         } else {
             msg_info() << "Pre-calculated inertia parameters are used for the computation "
                           "of the stiffness matrix.";
-            k[0][0] = d_GI.getValue();
             // EI gives both bending directions when EIy or EIz is not set, as in the Python prefabs
-            k[1][1] = d_EIy.isSet() ? d_EIy.getValue() : d_EI.getValue();
-            k[2][2] = d_EIz.isSet() ? d_EIz.getValue() : d_EI.getValue();
+            const Real EIy = d_EIy.isSet() ? d_EIy.getValue() : d_EI.getValue();
+            const Real EIz = d_EIz.isSet() ? d_EIz.getValue() : d_EI.getValue();
+            k = StiffnessMatrix::fromInertia(d_GI.getValue(), EIy, EIz);
         }
         K.resize(this->d_length.getValue().size(), k);
     } else {
@@ -187,13 +238,8 @@ void BeamHookeLawForceField<DataTypes>::reinit() {
            is essential for computing forces and simulating beam behavior.*/
         K.clear();
         for (size_t i = 0; i < szL; i++) {
-            Mat33 tmp;
-            Real E = youngModuluses[i];
-            Real G = E / (2.0 * (1.0 + poissonRatios[i]));
-            tmp[0][0] = G * this->J;
-            tmp[1][1] = E * this->Iy;
-            tmp[2][2] = E * this->Iz;
-            K.push_back(tmp);
+            K.emplace_back(StiffnessMatrix::fromYoungAndPoisson(youngModuluses[i], poissonRatios[i],
+                                                                this->J, this->Iy, this->Iz));
         }
         msg_info() << "If you plan to use a multi section beam with (different "
                       "mechanical properties) and pre-calculated inertia parameters "

@@ -56,7 +56,19 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     typedef Mat<3, 3, Real> Mat33;
     typedef Mat<6, 6, Real> Mat66;
 
-    typedef Mat<DataTypes::spatial_dimensions, DataTypes::spatial_dimensions, Real> StiffnessMatrix;
+    class StiffnessMatrix : public Mat<DataTypes::spatial_dimensions, DataTypes::spatial_dimensions, Real>
+    {
+       public:
+        static constexpr auto N = DataTypes::spatial_dimensions;
+
+        // Vec6
+        static StiffnessMatrix fromInertia(Real GI, Real EIy, Real EIz, Real EA, Real GA) requires (N == 6);
+        static StiffnessMatrix fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz, Real area) requires (N == 6);
+
+        // Vec3
+        static StiffnessMatrix fromInertia(Real GI, Real EIy, Real EIz) requires (N == 3);
+        static StiffnessMatrix fromYoungAndPoisson(Real E, Real nu, Real J, Real Iy, Real Iz) requires (N == 3);
+    };
 
    public:
     BeamHookeLawForceField();
@@ -97,6 +109,12 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     Data<bool> d_variantSections;               /// bool to identify different beams sections
     Data<type::vector<Real>> d_youngModuluses;  /// youngModulus
     Data<type::vector<Real>> d_poissonRatios;   /// poissonRatio
+
+    core::objectmodel::lifecycle::RemovedData d_youngModulus;
+    core::objectmodel::lifecycle::RemovedData d_poissonRatio;
+    core::objectmodel::lifecycle::RemovedData d_youngModulusList;
+    core::objectmodel::lifecycle::RemovedData d_poissonRatioList;
+
     /// If the inertia parameters are given by the user, there is no longer any need to use YG.
     Data<bool> d_useInertiaParams;
     Data<Real> d_GI;

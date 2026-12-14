@@ -9,17 +9,23 @@ __version__ = "1.0.0"
 __copyright__ = "(c) 2021,Inria"
 __date__ = "October, 26 2021"
 
-from useful.header import addHeader, addSolverNode, add_finger_mesh_force_field_Object, show_mecha_visual
-from useful.params import BeamPhysicsParametersNoInertia, BeamGeometryParameters, SimulationParameters
-from useful.params import Parameters
-from cosserat.CosseratBase import CosseratBase
+import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python"))
+
+from cosserat import (addHeader, addSolverNode, CosseratBase, Parameters,
+                      BeamPhysicsParametersNoInertia, BeamGeometryParameters)
+from cosserat.params import ContactParameters, SimulationParameters
+from cosserat.header import add_finger_mesh_force_field_Object, show_mecha_visual
+
 from math import sqrt
 from splib3.numerics import Quat
 import Sofa
 import os
 from math import pi
-from controller import FingerController
-from geo_cosserat_cable_driven_cosserat_beam import show_mecha_visual
+# FingerController lives in examples/basic/controller.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "examples", "basic"))
+from controller import FingerController  # noqa: E402
 
 _beam_radius = 0.5
 _beam_length = 81.
@@ -115,7 +121,7 @@ def createScene(root_node):
 
     # create cosserat Beam
     cosserat_beam = solver_node.addChild(CosseratBase(parent=solver_node, params=Params))
-    cosserat_frames_node = cosserat_beam.cosseratFrame
+    cosserat_frames_node = cosserat_beam.cosserat_frame
 
     # Finger node
     #femFingerNode = root_node.addChild('femFingerNode')
@@ -144,8 +150,8 @@ def createScene(root_node):
                                        name="distancePointsMO", showObject='1', showObjectScale='1')
 
     """The controller of the cable is added to the scene"""
-    cable_state_node.addObject(FingerController(cosserat_beam.rigidBaseNode.RigidBaseMO,
-                                                cosserat_beam.cosseratCoordinateNode.cosseratCoordinateMO))
+    cable_state_node.addObject(FingerController(cosserat_beam.rigid_base_node.RigidBaseMO,
+                                                cosserat_beam.cosserat_coordinate_node.cosseratCoordinateMO))
 
     inputCableMO = cable_state.getLinkPath()
     inputFEMCableMO = fem_points_node.getLinkPath()
