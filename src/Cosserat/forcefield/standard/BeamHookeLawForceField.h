@@ -97,6 +97,12 @@ class BeamHookeLawForceField : public BaseBeamForceField<DataTypes> {
     Data<bool> d_variantSections;               /// bool to identify different beams sections
     Data<type::vector<Real>> d_youngModuluses;  /// youngModulus
     Data<type::vector<Real>> d_poissonRatios;   /// poissonRatio
+
+    core::objectmodel::lifecycle::RemovedData d_youngModulus;
+    core::objectmodel::lifecycle::RemovedData d_poissonRatio;
+    core::objectmodel::lifecycle::RemovedData d_youngModulusList;
+    core::objectmodel::lifecycle::RemovedData d_poissonRatioList;
+
     /// If the inertia parameters are given by the user, there is no longer any need to use YG.
     Data<bool> d_useInertiaParams;
     Data<Real> d_GI;
