@@ -7,7 +7,13 @@ This directory contains the implementation of force fields for the Cosserat beam
 ```
 .
 ├── standard/          # Standard implementation
-└── experimental/      # Components under development
+├── experimental/      # Components under development
+├── archive/           # Deprecated components
+├── docs/              # Documentation
+│   ├── api/           # API documentation
+│   ├── design/        # Design documents
+│   └── implementation/# Implementation details
+└── maintain.sh        # Maintenance script
 ```
 
 ## Components
