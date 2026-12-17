@@ -20,7 +20,6 @@ Run from the SOFA build directory:
 *   **Build the C++ tests:** `cmake --build . --target Cosserat_tests --parallel`
 *   **Build the Lie group tests:** `cmake --build . --target liegroups_tests --parallel`
 *   **Run the C++ tests:** `bin/Cosserat_tests` 
-*   **Run the Python tests:** `python tests/run_python_tests.py` (see `tests/README_Python_Tests.md`)
 *   **Format code:** `clang-format -i <file.cpp>` (style in `.clang-format`, Google-based)
 
 ### Execute SOFA
