@@ -85,13 +85,7 @@ Dans l'algèbre de Lie se(3), un élément ξ est souvent écrit :
 
 ### Dans le Code
 
-Voir `SE3.h` lignes 89-90 :
-```cpp
-const Vector3 rho = strain.template tail<3>(); // Linear strain (translation rate)
-const Vector3 phi = strain.template head<3>(); // Angular strain (rotation rate)
-```
-
-Et lignes 103-104 pour `computeExp` :
+Dans `SE3.h`, toutes les opérations utilisent ce découpage (`computeExp()`, `computeLog()`, `computeHat()`/`computeVee()`, `lieBracket()`). Par exemple dans `computeExp()` :
 ```cpp
 const Vector3 rho = xi.template tail<3>();
 const Vector3 phi = xi.template head<3>();
@@ -189,7 +183,9 @@ Vector3 tip_position = g.translation();
 
 Les strains sont liés aux forces/moments internes via la loi constitutive de Hooke :
 
-### Dans `HookeSeratBaseForceField`
+### Dans `HookeSeratPCSForceField`
+
+`HookeSeratBaseForceField` calcule les propriétés de section (`A`, `Iy`, `Iz`, `J`) ; `HookeSeratPCSForceField` assemble la matrice de raideur diagonale 6×6 de la section :
 
 ```cpp
 // Relation contrainte-déformation
@@ -197,8 +193,8 @@ Moment_x = G * J * φx        // Torsion
 Moment_y = E * Iy * φy       // Bending Y
 Moment_z = E * Iz * φz       // Bending Z
 Force_x  = E * A * ρx        // Traction/compression
-Force_y  = k * G * A * ρy    // Shearing Y
-Force_z  = k * G * A * ρz    // Shearing Z
+Force_y  = G * A * ρy        // Shearing Y
+Force_z  = G * A * ρz        // Shearing Z
 ```
 
 Où :
@@ -207,7 +203,8 @@ Où :
 - **A** : Aire de section
 - **Iy, Iz** : Moments d'inertie (bending)
 - **J** : Constante de torsion
-- **k** : Coefficient de cisaillement (Timoshenko)
+
+Aucun coefficient de cisaillement de Timoshenko n'est appliqué : la raideur en cisaillement est `G * A`.
 
 ---
 
@@ -234,9 +231,10 @@ assert(rho[2] == 6.0);  // ρz (shearing Z)
 ### Tests Unitaires
 
 Voir :
-- `test_gradients.cpp` : Validation des gradients numériques
-- `test_trajectory_optimization.cpp` : Tests d'optimisation
-- `test_HookeSerat_*.cpp` : Tests du modèle physique
+- `extlibs/liegroups/tests/differentiation/test_trajectory_optimization.cpp` : Tests d'optimisation
+- `extlibs/liegroups/tests/unit/test_HookeSerat_*.cpp` : Tests du modèle physique
+- `tests/unit/LogExpRoundTripTest.cpp` : Tests aller-retour log/exp SO3 et SE3
+- `examples/test_gradients.cpp` (exemple, pas un test automatisé) : Validation des gradients numériques
 
 ---
 
@@ -244,9 +242,8 @@ Voir :
 
 ### Dans le Code Source
 
-1. **src/Cosserat/utils/strain.h** : `expCosserat()` - Exponentielle avec convention Cosserat
 2. **src/Cosserat/utils/strain.h** : `toCosseratTangent()` - Ajout de l'élongation nominale dans la tangente se(3)
-3. **HookeSeratBaseForceField.inl** lignes 104-174 : Calcul des propriétés de section
+3. **HookeSeratBaseForceField.inl** : Calcul des propriétés de section
 4. **CosseratTrajectoryOptimizer.h** : Optimisation utilisant les strains
 
 ### Documentation Externe
