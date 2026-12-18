@@ -52,18 +52,18 @@ inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::Scala
 LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::distance(
     const Derived& other) const noexcept {
     // Check for numerical issues first
-    if (!derived().isValid() || !other.isValid()) {
+    if (!isValid() || !other.isValid()) {
         return std::numeric_limits<Scalar>::quiet_NaN();
     }
     try {
         // Use relative transformation
         // This uses g^(-1)*h which maps to the tangent space at identity
-        const Derived rel = derived().inverse().compose(other);
+        const Derived rel = inverse().compose(other);
         const TangentVector tangent = rel.log();
         return tangent.norm();
     } catch (const std::exception&) {
         // Fallback: check if elements are approximately equal
-        if (derived().isApprox(other)) {
+        if (isApprox(other)) {
             return Scalar(0);
         }
         // Use squared Frobenius norm as fallback distance metric
@@ -95,11 +95,11 @@ inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::Scala
 LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::squaredDistance(
     const Derived& other) const noexcept {
     try {
-        const Derived rel = derived().inverse().compose(other);
+        const Derived rel = inverse().compose(other);
         const TangentVector tangent = rel.log();
         return tangent.squaredNorm();
     } catch (const std::exception&) {
-        if (derived().isApprox(other)) {
+        if (isApprox(other)) {
             return Scalar(0);
         }
         try {
@@ -139,9 +139,9 @@ inline Derived LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::interp
 
     try {
         // Use geodesic interpolation on the manifold
-        const Derived rel = derived().inverse().compose(other);
+        const Derived rel = inverse().compose(other);
         const TangentVector delta = rel.log();
-        return derived().compose(Derived::exp(t_clamped * delta));
+        return compose(exp(t_clamped * delta));
     } catch (const std::exception&) {
         // Fallback: return one of the endpoints
         return t_clamped < Scalar(0.5) ? derived() : other;
@@ -211,23 +211,23 @@ LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::BCH(const TangentVect
 
     if (order >= 2) {
         // Second-order term: 1/2 * [v, w]
-        const AlgebraMatrix vMat = Derived::hat(v);
-        const AlgebraMatrix wMat = Derived::hat(w);
+        const AlgebraMatrix vMat = hat(v);
+        const AlgebraMatrix wMat = hat(w);
         const AlgebraMatrix comm_vw = vMat * wMat - wMat * vMat;
-        result += Derived::vee(comm_vw) * Scalar(0.5);
+        result += vee(comm_vw) * Scalar(0.5);
 
         if (order >= 3) {
             // Third-order terms: 1/12 * [v, [v, w]] + 1/12 * [w, [w, v]]
             const AlgebraMatrix comm_v_vw = vMat * comm_vw - comm_vw * vMat;
             const AlgebraMatrix comm_w_wv = wMat * (-comm_vw) - (-comm_vw) * wMat;
 
-            result += Derived::vee(comm_v_vw) * Scalar(1.0 / 12.0);
-            result += Derived::vee(comm_w_wv) * Scalar(1.0 / 12.0);
+            result += vee(comm_v_vw) * Scalar(1.0 / 12.0);
+            result += vee(comm_w_wv) * Scalar(1.0 / 12.0);
 
             if (order >= 4) {
                 // Fourth-order term: -1/24 * [w, [v, [v, w]]]
                 const AlgebraMatrix comm4 = wMat * comm_v_vw - comm_v_vw * wMat;
-                result -= Derived::vee(comm4) * Scalar(1.0 / 24.0);
+                result -= vee(comm4) * Scalar(1.0 / 24.0);
 
                 if (order >= 5) {
                     // Fifth-order terms (Dynkin / Wikipedia):
@@ -248,9 +248,9 @@ LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::BCH(const TangentVect
                     const AlgebraMatrix t720 = br(wMat, yyyx) + br(vMat, xxxy);
                     const AlgebraMatrix t360 = br(vMat, yyyx) + br(wMat, xxxy);
                     const AlgebraMatrix t120 = br(wMat, br(vMat, yxy)) + br(vMat, br(wMat, xyx));
-                    result -= Derived::vee(t720) * Scalar(1.0 / 720.0);
-                    result += Derived::vee(t360) * Scalar(1.0 / 360.0);
-                    result += Derived::vee(t120) * Scalar(1.0 / 120.0);
+                    result -= vee(t720) * Scalar(1.0 / 720.0);
+                    result += vee(t360) * Scalar(1.0 / 360.0);
+                    result += vee(t120) * Scalar(1.0 / 120.0);
                 }
             }
         }
@@ -309,8 +309,8 @@ LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::actionJacobian(
         delta[i] = eps;
 
         // Central difference
-        const Derived perturbed_plus = derived().compose(Derived::exp(delta));
-        const Derived perturbed_minus = derived().compose(Derived::exp(-delta));
+        const Derived perturbed_plus = compose(exp(delta));
+        const Derived perturbed_minus = compose(exp(-delta));
 
         const ActionVector point_plus = perturbed_plus.act(point);
         const ActionVector point_minus = perturbed_minus.act(point);
@@ -391,7 +391,7 @@ LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::ad(const TangentVecto
         return Derived::computeAd(v);
     } else {
         // Default implementation for matrix Lie groups
-        const AlgMat X = Derived::hat(v);
+        const AlgMat X = hat(v);
 
         // For matrix Lie algebras, ad_X(Y) = [X, Y] = XY - YX
         Matrix result = Matrix::Zero();
@@ -400,13 +400,13 @@ LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::ad(const TangentVecto
             // Create basis vector and convert to algebra matrix
             TangentVector e_j = TangentVector::Zero();
             e_j[j] = Scalar(1);
-            const AlgMat E_j = Derived::hat(e_j);
+            const AlgMat E_j = hat(e_j);
 
             // Compute [X, E_j]
             const AlgMat commutator = X * E_j - E_j * X;
 
             // Extract vector form and set as column
-            result.col(j) = Derived::vee(commutator);
+            result.col(j) = vee(commutator);
         }
 
         return result;
@@ -430,8 +430,8 @@ template<typename Derived, FloatingPoint _Scalar, int _Dim, int _AlgebraDim, int
 inline typename LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::AlgebraMatrix
 LieGroup<Derived, _Scalar, _Dim, _AlgebraDim, _ActionDim>::matrixLog() const {
     // This provides the matrix logarithm representation
-    const TangentVector v = derived().log();
-    return Derived::hat(v);
+    const TangentVector v = log();
+    return hat(v);
 }
 
 }  // End namespace sofa::component::cosserat::liegroups

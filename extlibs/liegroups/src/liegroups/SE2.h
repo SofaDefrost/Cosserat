@@ -278,7 +278,7 @@ class SE2 : public LieGroup<SE2<_Scalar>, _Scalar, 3, 3, 2> {
      * @brief Computes the inverse of the current SE2 element.
      * @return The inverse SE2 element.
      */
-    SE2 inverse() const {
+    SE2 computeInverse() const {
         SO2<Scalar> inv_rot = m_rotation.inverse();
         return SE2(inv_rot, -(inv_rot.act(m_translation)));
     }
@@ -456,7 +456,7 @@ class SE2 : public LieGroup<SE2<_Scalar>, _Scalar, 3, 3, 2> {
      * @brief Get the inverse transformation matrix.
      * @return The 3x3 inverse homogeneous transformation matrix.
      */
-    Matrix3 inverseMatrix() const { return inverse().matrix(); };
+    Matrix3 inverseMatrix() const { return this->inverse().matrix(); };
 
     // ========== Stream Operators ==========
 

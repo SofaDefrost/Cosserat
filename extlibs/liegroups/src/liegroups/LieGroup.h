@@ -175,16 +175,16 @@ class LieGroup {
         return derived().computeCompose(other);
     }
 
-    /**
-     * @brief Compute the inverse element
-     * @return The inverse element such that this * inverse() = identity()
-     * @throws InverseFailureException if the element is singular (not invertible)
-     */
     /// Group product this * other (same as operator*). Hook: Derived::computeCompose.
     [[nodiscard]] Derived compose(const Derived& other) const {
         return derived().computeCompose(other);
     }
 
+    /**
+     * @brief Compute the inverse element
+     * @return The inverse element such that this * inverse() = identity()
+     * @throws InverseFailureException if the element is singular (not invertible)
+     */
     [[nodiscard]] Derived inverse() const { return derived().computeInverse(); }
 
     /**
@@ -261,7 +261,7 @@ class LieGroup {
      *       a more intuitive notation consistent with Lie theory literature.
      */
     [[nodiscard]] Derived operator+(const TangentVector& tau) const noexcept {
-        return derived().compose(Derived::exp(tau));
+        return compose(exp(tau));
     }
 
     /**
@@ -277,7 +277,7 @@ class LieGroup {
      *       tangent vector τ such that Y = X.plus(τ)
      */
     [[nodiscard]] TangentVector operator-(const Derived& other) const noexcept {
-        return derived().inverse().compose(other).log();
+        return inverse().compose(other).log();
     }
 
     /**
@@ -364,7 +364,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeRightJacobian(tau); }) {
             return Derived::computeRightJacobian(tau);
         } else {
-            return jacobianFromAd(-Derived::ad(tau));  // generic fallback, see jacobianFromAd
+            return jacobianFromAd(-ad(tau));  // generic fallback, see jacobianFromAd
         }
     }
 
@@ -386,7 +386,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeLeftJacobian(tau); }) {
             return Derived::computeLeftJacobian(tau);
         } else {
-            return jacobianFromAd(Derived::ad(tau));
+            return jacobianFromAd(ad(tau));
         }
     }
 
@@ -403,7 +403,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeRightJacobianInverse(tau); }) {
             return Derived::computeRightJacobianInverse(tau);
         } else {
-            return jacobianFromAd(-Derived::ad(tau)).inverse();
+            return jacobianFromAd(-ad(tau)).inverse();
         }
     }
 
@@ -422,7 +422,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeLeftJacobianInverse(tau); }) {
             return Derived::computeLeftJacobianInverse(tau);
         } else {
-            return jacobianFromAd(Derived::ad(tau)).inverse();
+            return jacobianFromAd(ad(tau)).inverse();
         }
     }
 
@@ -463,9 +463,10 @@ class LieGroup {
      * @return Lie bracket of a and b.
      */
     [[nodiscard]] static TangentVector lieBracket(const TangentVector& a, const TangentVector& b)
-        requires requires { Derived::computeLieBracket(a, b); }
     {
-        return Derived::computeLieBracket(a, b);
+        if constexpr (requires { Derived::computeLieBracket(a, b); })
+            return Derived::computeLieBracket(a, b);
+        return TangentVector(ad(a) * b);
     }
 
     /**
@@ -542,18 +543,6 @@ class LieGroup {
     [[nodiscard]] Scalar squaredDistance(const Derived& other) const noexcept;
 
    protected:
-    /**
-     * @brief Default Lie bracket computation using [a, b] = ad_a(b).
-     *
-     * Derived groups can specialize this hook with a direct computation.
-     */
-    [[nodiscard]] static TangentVector computeLieBracket(const TangentVector& a,
-                                                         const TangentVector& b)
-        requires requires { Derived::ad(a); }
-    {
-        return TangentVector(Derived::ad(a) * b);
-    }
-
     /**
      * @brief Left Jacobian of exp as a function of the matrix ad: sum_k ad^k / (k+1)!
      * (pass -ad for the right one). Fallback used by leftJacobian() & co. for groups that do

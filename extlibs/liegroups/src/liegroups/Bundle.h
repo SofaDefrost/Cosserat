@@ -223,7 +223,8 @@ class Bundle : public LieGroup<Bundle<Groups...>,
         vee_impl(result, X, std::index_sequence_for<Groups...>());
         return result;
     }
-    static AdjointMatrix ad(const TangentVector& v) {
+
+    static AdjointMatrix computeAd(const TangentVector& v) {
         AdjointMatrix result = AdjointMatrix::Zero();
         ad_impl(result, v, std::index_sequence_for<Groups...>());
         return result;
