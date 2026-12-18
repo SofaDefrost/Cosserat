@@ -67,14 +67,15 @@ struct NumericalInstabilityException : public LieGroupException {
  *
  * Naming convention (do not break it, it prevents infinite recursion):
  *  - the PUBLIC API has no prefix and is defined here, once, for every group:
- *    exp, log, inverse, compose / operator*, adjoint, act, isApprox, Identity, hat, vee, ad, BCH,
- *    leftJacobian / rightJacobian (and inverses), dexp, dlog, plus / minus ...
+ *    exp, log, inverse, compose / operator*, adjoint, act, isApprox, Identity, hat, vee, ad,
+ *    lieBracket, BCH, leftJacobian / rightJacobian (and inverses), dexp, dlog, plus / minus ...
  *  - each group provides the matching CUSTOMIZATION POINT with the prefix `compute`:
  *    computeExp, computeLog, computeInverse, computeCompose, computeAdjoint, computeAction,
  *    computeIsApprox, computeIdentity, computeHat, computeVee, computeAd, computeRandom,
- * computeIsValid, computeNormalize (and optionally computeLeftJacobian / computeRightJacobian /
- * their inverses; when absent, the Jacobians fall back to the series sum ad^k/(k+1)!). print() and
- * getTypeName() are the only unprefixed hooks. A hook named like the public function would make
+ * computeIsValid, computeNormalize (and optionally computeLieBracket, computeLeftJacobian /
+ * computeRightJacobian / their inverses; when absent, the bracket uses ad(a)*b and the Jacobians
+ * fall back to the series sum ad^k/(k+1)!). print() and getTypeName() are the only unprefixed hooks.
+ * A hook named like the public function would make
  * Derived::exp resolve back to the base when a group forgets it, i.e. recurse forever (this is how
  * SO3::computeAd -> ad -> computeAd looped).
  *  - callers (plugin, tests of the maths) should use the public API; the hooks are public only for
@@ -462,9 +463,9 @@ class LieGroup {
      * @return Lie bracket of a and b.
      */
     [[nodiscard]] static TangentVector lieBracket(const TangentVector& a, const TangentVector& b)
-        requires requires { Derived::ad(a); }
+        requires requires { Derived::computeLieBracket(a, b); }
     {
-        return TangentVector(Derived::ad(a) * b);
+        return Derived::computeLieBracket(a, b);
     }
 
     /**
@@ -541,6 +542,18 @@ class LieGroup {
     [[nodiscard]] Scalar squaredDistance(const Derived& other) const noexcept;
 
    protected:
+    /**
+     * @brief Default Lie bracket computation using [a, b] = ad_a(b).
+     *
+     * Derived groups can specialize this hook with a direct computation.
+     */
+    [[nodiscard]] static TangentVector computeLieBracket(const TangentVector& a,
+                                                         const TangentVector& b)
+        requires requires { Derived::ad(a); }
+    {
+        return TangentVector(Derived::ad(a) * b);
+    }
+
     /**
      * @brief Left Jacobian of exp as a function of the matrix ad: sum_k ad^k / (k+1)!
      * (pass -ad for the right one). Fallback used by leftJacobian() & co. for groups that do

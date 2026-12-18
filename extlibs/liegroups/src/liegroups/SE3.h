@@ -104,24 +104,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
         return coAd;
     }
 
-    /**
-     * @brief Lie bracket [v, w] of se(3) in the [phi ; rho] layout (angular first).
-     *
-     * With v = [phi_v ; rho_v], w = [phi_w ; rho_w]:
-     *   [v, w] = [ phi_v x phi_w ;  phi_v x rho_w - phi_w x rho_v ] = vee(hat(v) hat(w) - hat(w)
-     * hat(v)).
-     */
-    static TangentVector lieBracket(const TangentVector& v, const TangentVector& w) {
-        const Vector3 phi_v = v.template head<3>();
-        const Vector3 rho_v = v.template tail<3>();
-        const Vector3 phi_w = w.template head<3>();
-        const Vector3 rho_w = w.template tail<3>();
-        TangentVector result;
-        result.template head<3>() = phi_v.cross(phi_w);
-        result.template tail<3>() = phi_v.cross(rho_w) - phi_w.cross(rho_v);
-        return result;
-    }
-
     // ========== New Integrated Functions ==========
 
     /// Geodesic g exp(t log(g^-1 h)); t is clamped to [0, 1] like LieGroup::interpolate and
@@ -316,6 +298,25 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
    private:
     // ========== Base::CRTP Interface Implementations ==========
     friend Base;
+
+    /**
+     * @brief Lie bracket [v, w] of se(3) in the [phi ; rho] layout (angular first).
+     *
+     * With v = [phi_v ; rho_v], w = [phi_w ; rho_w]:
+     *   [v, w] = [ phi_v x phi_w ;  phi_v x rho_w - phi_w x rho_v ] = vee(hat(v) hat(w) - hat(w)
+     * hat(v)).
+     */
+    static TangentVector computeLieBracket(const TangentVector& v, const TangentVector& w) {
+        const Vector3 phi_v = v.template head<3>();
+        const Vector3 rho_v = v.template tail<3>();
+        const Vector3 phi_w = w.template head<3>();
+        const Vector3 rho_w = w.template tail<3>();
+        TangentVector result;
+        result.template head<3>() = phi_v.cross(phi_w);
+        result.template tail<3>() = phi_v.cross(rho_w) - phi_w.cross(rho_v);
+        return result;
+    }
+
     static SE3 computeIdentity() noexcept { return SE3(); }
 
     SE3 computeInverse() const {
@@ -611,7 +612,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      */
     TangentVector parallelTransport(const TangentVector& v) const {
         const TangentVector u = this->log();
-        return v - Scalar(0.5) * lieBracket(u, v);
+        return v - Scalar(0.5) * Base::lieBracket(u, v);
     }
 
    private:
