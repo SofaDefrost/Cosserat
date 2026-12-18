@@ -18,6 +18,7 @@
 #pragma once
 
 #include <Cosserat/mapping/SofaLieGroupsUtils.h>
+#include <Cosserat/utils/strain.h>
 #include <Cosserat/mapping/Strain2FramesCosseratMapping.h>
 #include <sofa/core/MechanicalParams.h>
 #include <sofa/core/objectmodel/BaseContext.h>
@@ -267,7 +268,7 @@ void Strain2FramesCosseratMapping<TIn1, TIn2, TOut>::updateFrameTransformations(
         // SE3Types _gx = computeSE3Exponential(m_section_properties[i+1].getLength(),
 
         auto section_length = m_section_properties[i + 1].getLength();
-        SE3Types _gx = SE3Types::expCosserat(strain, section_length);
+        SE3Types _gx = sofa::component::cosserat::utils::expCosserat(strain, section_length);
         m_section_properties[i + 1].setTransformation(_gx);
     }
 
@@ -289,7 +290,7 @@ void Strain2FramesCosseratMapping<TIn1, TIn2, TOut>::updateFrameTransformations(
             if (sectionIndex >= 0 && sectionIndex < static_cast<int>(vec_of_strains.size() + 1)) {
                 // Compute frame transformation at its specific position
                 SE3Types frame_gx =
-                    SE3Types::expCosserat(m_section_properties[sectionIndex].getStrainsVec(),
+                    sofa::component::cosserat::utils::expCosserat(m_section_properties[sectionIndex].getStrainsVec(),
                                           m_frame_properties[i].getDistanceToSectionStart());
                 m_frame_properties[i].setTransformation(frame_gx);
             }

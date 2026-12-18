@@ -462,9 +462,9 @@ class LieGroup {
      * @return Lie bracket of a and b.
      */
     [[nodiscard]] static TangentVector lieBracket(const TangentVector& a, const TangentVector& b)
-        requires requires { Derived::computeLieBracket(a, b); }
+        requires requires { Derived::ad(a); }
     {
-        Derived::computeLieBracket(a, b);
+        return TangentVector(Derived::ad(a) * b);
     }
 
     /**

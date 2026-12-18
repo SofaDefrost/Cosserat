@@ -32,45 +32,52 @@
 #include <Cosserat/config.h>
 #include <liegroups/SE3.h>
 
-namespace cosserat::utils
+#include <Eigen/Core>
+
+namespace sofa::component::cosserat::utils
 {
 
-namespace { using sofa::component::cosserat::liegroups::SE3; }
+namespace detail {
+
+template<typename Real>
+using SE3 = sofa::component::cosserat::liegroups::SE3<Real>;
+
+}  // namespace detail
 
 /**
- * @brief Exponential map from se(3) to SE(3) using Cosserat-style approach.
+ * @brief Convert a raw Cosserat strain to its SE3 algebra tangent.
  *
- * CONVENTION STRAIN COSSERAT:
- * strain = [φx, φy, φz, ρx, ρy, ρz]ᵀ ∈ ℝ⁶
- *   - φ = [φx, φy, φz] (head<3>) : Angular strain (rotation)
- *     φx = torsion, φy = bending Y, φz = bending Z
- *   - ρ = [ρx, ρy, ρz] (tail<3>) : Linear strain (translation)
- *     ρx = elongation, ρy = shearing Y, ρz = shearing Z
+ * The linear x component is a deviation from the nominal unit stretch.
+ */
+template<typename Real>
+[[nodiscard]] Eigen::Matrix<Real, 6, 1> toCosseratTangent(
+    Eigen::Matrix<Real, 6, 1> strain) noexcept
+{
+    constexpr Eigen::Index elongationIndex = 3;
+    strain[elongationIndex] += Real(1);
+    return strain;
+}
+
+/**
+ * @brief Exponential map of a raw Cosserat strain over a given length.
  *
- * NOTE: ρx is a DEVIATION from nominal elongation 1.0 along X-axis.
- * The actual translation in buildXiHat is [1+ρx, ρy, ρz].
- * See STRAIN_CONVENTION.md for detailed explanation.
+ * The strain layout is [φ; ρ], with angular strains first. The linear x
+ * component ρx is a deviation from the nominal unit stretch along X. The
+ * integrated algebra tangent is therefore ξ = [φ; ρ + e_x].
  *
- * For ξ = [φ, ρ]ᵀ ∈ se(3):
+ * The result is SE3<Real>::exp(length * ξ). SE3::exp dispatches to
+ * computeExp, preserving its numerically stable small-angle path.
  *
- * T = exp(s·ξ̂) with ξ̂ = hat([φ ; ρ + e_x]) = I₄ + s·ξ̂ + α·ξ̂² + β·ξ̂³ (closed form, evaluated
- * through computeExp for numerical stability at small ‖φ‖) where α = (1-cos(s‖φ‖))/‖φ‖², β =
- * (s‖φ‖-sin(s‖φ‖))/‖φ‖³
- *
- * @param strain 6D strain vector [φ, ρ]ᵀ (angular and linear strain rates).
+ * @param strain Raw 6D Cosserat strain [φ, ρ].
  * @param length Arc length parameter for integration.
  * @return The corresponding SE3 element.
  */
-template<class Real>
-static SE3<Real> expCosserat(const typename SE3<Real>::TangentVector& strain, const typename SE3<Real>::Scalar& length) noexcept {
-    // exp(length * (strain + [0 ; e_x])): the rod is at unit stretch when rho = 0, hence the +1
-    // on the x component of the linear part. Going through the cancellation-free computeExp
-    // replaces the series I + sξ̂ + αξ̂² + βξ̂³ whose α = (1-cos(s‖φ‖))/‖φ‖² and β =
-    // (s‖φ‖-sin(s‖φ‖))/‖φ‖³ multiply matrices holding the O(1) unit stretch: with ‖φ‖ = 1e-9
-    // the translation was off by 4.6e-10.
-    typename SE3<Real>::TangentVector xi = strain;
-    xi[3] += typename SE3<Real>::Scalar(1);
-    return SE3<Real>::exp(length * xi);
+template<typename Real>
+[[nodiscard]] detail::SE3<Real> expCosserat(
+    const Eigen::Matrix<Real, 6, 1>& strain,
+    const typename detail::SE3<Real>::Scalar& length) noexcept
+{
+    return detail::SE3<Real>::exp(length * toCosseratTangent(strain));
 }
 
-}  // namespace Cosserat
+}  // namespace sofa::component::cosserat::utils

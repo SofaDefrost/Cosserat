@@ -1,6 +1,6 @@
 // Checks that the pieces of src/liegroups that are meant to follow the Cosserat strain layout
 //     Xi = [phi (torsion, bending_y, bending_z) ; rho (elongation, shear_y, shear_z)]
-// really do so: exp/log/adjoint/expCosserat/Twist/Wrench/body Jacobian, and SE3::ad, bchSecondOrder
+// really do so: exp/log/adjoint/Twist/Wrench, and SE3::ad, bchSecondOrder
 // and parallelTransport and the action Jacobians actionJacobians/actionJacobianGroup (all fixed
 // from the old [rho ; phi] layout). computeTangent and dlog are deliberately not covered: they
 // still return a different layout / object (see the audit notes).
@@ -8,7 +8,6 @@
 // References: 4x4 matrix exponential/commutator (Taylor series), finite differences.
 
 #include <gtest/gtest.h>
-#include <liegroups/CosseratBodyJacobian.h>
 #include <liegroups/SE3.h>
 #include <liegroups/Twist.h>
 #include <liegroups/Wrench.h>
@@ -69,22 +68,6 @@ M6 smallAd(const V6& x) {  // [[phi^ 0],[rho^ phi^]]
     return a;
 }
 
-// Tangent-exp matrix  L * Jl(L xi)  = int_0^L exp(s ad_xi) ds, closed form used by the plugin
-// mappings (CosseratBeamGeometry::computeTangExpImplementation), valid for the FULL generator xi
-// (with the e1 reference).
-M6 tangExp(double L, const V6& xi) {
-    const M6 ad = smallAd(xi);
-    const double th = xi.head<3>().norm();
-    const M6 I = M6::Identity();
-    if (th < 1e-9) return L * I + 0.5 * L * L * ad;
-    const double Lt = L * th, c = std::cos(Lt), s = std::sin(Lt), t2 = th * th, t3 = t2 * th,
-                 t4 = t2 * t2, t5 = t4 * th;
-    const double a1 = (4 - 4 * c - Lt * s) / (2 * t2), a2 = (4 * Lt + Lt * c - 5 * s) / (2 * t3);
-    const double a3 = (2 - 2 * c - Lt * s) / (2 * t4), a4 = (2 * Lt + Lt * c - 3 * s) / (2 * t5);
-    const M6 ad2 = ad * ad;
-    return L * I + a1 * ad + a2 * ad2 + a3 * ad2 * ad + a4 * ad2 * ad2;
-}
-
 }  // namespace
 
 TEST(ComponentOrderTest, ExpAndLogFollowPhiRhoLayout) {
@@ -139,67 +122,6 @@ TEST(ComponentOrderTest, LeftJacobianInverseMatchesFiniteDifference) {
         fd.col(i) = ((SE3d::exp(d) * g).log() - (SE3d::exp(-d) * g).log()) / (2 * h);
     }
     EXPECT_LT((SE3d::leftJacobianInverse(l) - fd).norm(), 1e-7);
-}
-
-TEST(ComponentOrderTest, ExpCosseratIsExpOfStrainPlusReferenceE1) {
-    for (int i = 0; i < 50; i++) {
-        const V6 Xi = rnd6(1.5);
-        const double L = 0.05 + 0.3 * std::abs(rnd6(1)[0]);
-        V6 tot = Xi;
-        tot[3] += 1.0;  // reference elongation along x lives in rho_x (index 3)
-        EXPECT_LT((SE3d::expCosserat(Xi, L).matrix() - SE3d::exp(L * tot).matrix()).norm(), 1e-12);
-    }
-}
-
-TEST(ComponentOrderTest, ExpCosseratSemanticOfEachStrainComponent) {
-    // Xi = {torsion, bending_y, bending_z, elongation, shear_y, shear_z}
-    const double L = 0.2;
-    auto pose = [&](int idx, double v) {
-        V6 Xi = V6::Zero();
-        Xi[idx] = v;
-        return SE3d::expCosserat(Xi, L);
-    };
-    EXPECT_LT((pose(0, 2.0).rotation().log() - V3(0.4, 0, 0)).norm(), 1e-12);  // torsion: about x
-    EXPECT_LT((pose(1, 2.0).rotation().log() - V3(0, 0.4, 0)).norm(), 1e-12);  // bending_y: about y
-    EXPECT_LT((pose(2, 2.0).rotation().log() - V3(0, 0, 0.4)).norm(), 1e-12);  // bending_z: about z
-    EXPECT_LT((pose(3, 0.5).translation() - V3(0.3, 0, 0)).norm(),
-              1e-12);  // elongation: (1+e) L along x
-    EXPECT_LT((pose(4, 0.5).translation() - V3(0.2, 0.1, 0)).norm(), 1e-12);  // shear_y
-    EXPECT_LT((pose(5, 0.5).translation() - V3(0.2, 0, 0.1)).norm(), 1e-12);  // shear_z
-    // bending_z curves towards +y, bending_y towards -z (right-handed rotation of the x tangent)
-    EXPECT_GT(pose(2, 2.0).translation().y(), 0);
-    EXPECT_LT(pose(1, 2.0).translation().z(), 0);
-}
-
-TEST(ComponentOrderTest, BodyJacobianForwardMatchesFiniteDifference) {
-    const int N = 4;
-    const double L = 0.25;
-    std::vector<V6> xi(N);
-    for (auto& x : xi) x = rnd6(0.8);
-    auto tip = [&](const std::vector<V6>& X) {
-        SE3d g;
-        for (int k = 0; k < N; k++) g = g * SE3d::expCosserat(X[k], L);
-        return g;
-    };
-    CosseratBodyJacobian<double> J(N);
-    for (int k = 0; k < N; k++) {
-        V6 full = xi[k];
-        full[3] += 1.0;
-        J.pushSection(SE3d::expCosserat(xi[k], L), tangExp(L, full));
-    }
-    for (int dir = 0; dir < 6; dir++) {
-        for (int sec = 0; sec < N; sec++) {
-            std::vector<Twistd> rates(N, Twistd::Zero());
-            rates[sec].data()[dir] = 1.0;
-            const V6 pred = J.applyForward(rates).back().data();
-            const double h = 1e-6;
-            auto Xp = xi, Xm = xi;
-            Xp[sec][dir] += h;
-            Xm[sec][dir] -= h;
-            const V6 fd = (tip(Xm).inverse() * tip(Xp)).log() / (2 * h);
-            EXPECT_LT((pred - fd).norm(), 1e-7) << "dir=" << dir << " sec=" << sec;
-        }
-    }
 }
 
 // ------------------------------------------------------------------ ad / BCH / parallelTransport

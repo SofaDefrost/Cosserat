@@ -7,6 +7,7 @@ find_package(Eigen3 REQUIRED)
 set(HEADER_FILES
   src/liegroups/Types.h
   src/liegroups/LieGroup.h
+  src/liegroups/LieGroupIntegrator.h
   src/liegroups/Rn.h
   src/liegroups/SO2.h
   src/liegroups/SE2.h

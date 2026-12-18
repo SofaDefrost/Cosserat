@@ -94,41 +94,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
         : m_rotation(matrix.template block<3, 3>(0, 0)),
           m_translation(matrix.template block<3, 1>(0, 3)) {}
 
-    /**
-     * @brief Exponential map from se(3) to SE(3) using Cosserat-style approach.
-     *
-     * CONVENTION STRAIN COSSERAT:
-     * strain = [φx, φy, φz, ρx, ρy, ρz]ᵀ ∈ ℝ⁶
-     *   - φ = [φx, φy, φz] (head<3>) : Angular strain (rotation)
-     *     φx = torsion, φy = bending Y, φz = bending Z
-     *   - ρ = [ρx, ρy, ρz] (tail<3>) : Linear strain (translation)
-     *     ρx = elongation, ρy = shearing Y, ρz = shearing Z
-     *
-     * NOTE: ρx is a DEVIATION from nominal elongation 1.0 along X-axis.
-     * The actual translation in buildXiHat is [1+ρx, ρy, ρz].
-     * See STRAIN_CONVENTION.md for detailed explanation.
-     *
-     * For ξ = [φ, ρ]ᵀ ∈ se(3):
-     *
-     * T = exp(s·ξ̂) with ξ̂ = hat([φ ; ρ + e_x]) = I₄ + s·ξ̂ + α·ξ̂² + β·ξ̂³ (closed form, evaluated
-     * through computeExp for numerical stability at small ‖φ‖) where α = (1-cos(s‖φ‖))/‖φ‖², β =
-     * (s‖φ‖-sin(s‖φ‖))/‖φ‖³
-     *
-     * @param strain 6D strain vector [φ, ρ]ᵀ (angular and linear strain rates).
-     * @param length Arc length parameter for integration.
-     * @return The corresponding SE3 element.
-     */
-    static SE3 expCosserat(const TangentVector& strain, const Scalar& length) noexcept {
-        // exp(length * (strain + [0 ; e_x])): the rod is at unit stretch when rho = 0, hence the +1
-        // on the x component of the linear part. Going through the cancellation-free computeExp
-        // replaces the series I + sξ̂ + αξ̂² + βξ̂³ whose α = (1-cos(s‖φ‖))/‖φ‖² and β =
-        // (s‖φ‖-sin(s‖φ‖))/‖φ‖³ multiply matrices holding the O(1) unit stretch: with ‖φ‖ = 1e-9
-        // the translation was off by 4.6e-10.
-        TangentVector xi = strain;
-        xi[3] += Scalar(1);
-        return computeExp(length * xi);
-    }
-
     AdjointMatrix coAdjoint() const {
         AdjointMatrix coAd = AdjointMatrix::Zero();
         const Matrix3 R = m_rotation.matrix();

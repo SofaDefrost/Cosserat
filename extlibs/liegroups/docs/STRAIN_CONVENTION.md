@@ -2,7 +2,7 @@
 
 ## Vue d'Ensemble
 
-Dans la librairie liegroups, les strains Cosserat sont représentés par des vecteurs 6D appartenant à l'algèbre de Lie se(3). Ce document clarifie la convention utilisée et les subtilités importantes.
+Dans le plugin Cosserat, les strains Cosserat sont représentés par des vecteurs 6D appartenant à l'algèbre de Lie se(3). Ce document clarifie la convention utilisée et les subtilités importantes.
 
 ---
 
@@ -38,20 +38,21 @@ strain = [φx, φy, φz, ρx, ρy, ρz]ᵀ
 
 ⚠️ **Point Clé** : Dans la théorie de Cosserat, la configuration de repos a une **élongation nominale de 1.0** le long de l'axe X.
 
-### Implémentation dans `SE3::buildXiHat()` (lignes 686-688)
+### Implémentation dans `utils::toCosseratTangent()`
 
 ```cpp
-xi_hat(0, 3) = 1.0 + rho.x();  // Translation en X = 1 + strain_x
-xi_hat(1, 3) = rho.y();         // Translation en Y = strain_y  
-xi_hat(2, 3) = rho.z();         // Translation en Z = strain_z
+TangentVector xi = strain;
+xi[3] += 1.0;  // Translation en X = 1 + rho_x
 ```
+
+`utils::expCosserat(strain, length)` applique ensuite `SE3<Real>::exp(length * xi)`.
 
 Cela signifie :
 - **ρx = 0** → élongation nominale (poutre rectiligne naturelle)
 - **ρx > 0** → étirement (poutre plus longue)
 - **ρx < 0** → compression (poutre plus courte)
 
-La translation effective dans `buildXiHat` est donc `[1+ρx, ρy, ρz]`, pas simplement `[ρx, ρy, ρz]`.
+La tangente effective construite par `toCosseratTangent` est donc `[φx, φy, φz, 1+ρx, ρy, ρz]`, pas simplement `[φx, φy, φz, ρx, ρy, ρz]`.
 
 ### Pourquoi cette Convention ?
 
@@ -176,7 +177,7 @@ Pour calculer la pose finale d'une poutre avec N sections :
 ```cpp
 SE3d g = SE3d::Identity();
 for (int i = 0; i < n_sections; ++i) {
-    SE3d g_section = SE3d::expCosserat(strains[i], section_length);
+    SE3d g_section = sofa::component::cosserat::utils::expCosserat(strains[i], section_length);
     g = g * g_section;  // Composition
 }
 Vector3 tip_position = g.translation();
@@ -243,8 +244,8 @@ Voir :
 
 ### Dans le Code Source
 
-1. **SE3.h** lignes 86-100 : `expCosserat()` - Exponentielle avec convention Cosserat
-2. **SE3.h** lignes 644-692 : `buildXiHat()` - Construction de la matrice se(3) avec élongation nominale
+1. **src/Cosserat/utils/strain.h** : `expCosserat()` - Exponentielle avec convention Cosserat
+2. **src/Cosserat/utils/strain.h** : `toCosseratTangent()` - Ajout de l'élongation nominale dans la tangente se(3)
 3. **HookeSeratBaseForceField.inl** lignes 104-174 : Calcul des propriétés de section
 4. **CosseratTrajectoryOptimizer.h** : Optimisation utilisant les strains
 

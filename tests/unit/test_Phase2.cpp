@@ -1,7 +1,7 @@
 #include <Cosserat/mapping/BeamStateEstimator.h>
 #include <Cosserat/mapping/CosseratGeometryMapping.h>
 #include <gtest/gtest.h>
-#include <liegroups/GaussianOnManifold.h>
+#include <Cosserat/utils/GaussianOnManifold.h>
 #include <sofa/defaulttype/RigidTypes.h>
 #include <sofa/defaulttype/VecTypes.h>
 
@@ -60,7 +60,7 @@ TEST(BeamStateEstimatorTest, Prediction) {
 }
 
 // Test BeamTopology
-class ConcreteStrain2FramesCosseratMapping
+class ConcreteBeamTopologyMapping
     : public CosseratGeometryMapping<sofa::defaulttype::Vec3Types, sofa::defaulttype::Rigid3Types,
                                      sofa::defaulttype::Rigid3Types> {
    public:
@@ -104,7 +104,7 @@ class ConcreteStrain2FramesCosseratMapping
 };
 
 TEST(BeamTopologyTest, Structure) {
-    ConcreteStrain2FramesCosseratMapping mapping;
+    ConcreteBeamTopologyMapping mapping;
 
     // Create a Y-shape topology: 0 -> 1, 0 -> 2
     BeamTopology topology;
