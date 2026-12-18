@@ -144,7 +144,7 @@ class Bundle : public LieGroup<Bundle<Groups...>,
     explicit Bundle(const Groups&... groups) : m_groups(groups...) {}
     explicit Bundle(const GroupTuple& groups) : m_groups(groups) {}
     explicit Bundle(const TangentVector& algebra_element) : Bundle() {
-        *this = computeExp(algebra_element);
+        *this = Base::exp(algebra_element);
     }
 
     Bundle(const Bundle& other) = default;
@@ -196,7 +196,7 @@ class Bundle : public LieGroup<Bundle<Groups...>,
         if (t < 0 || t > 1) {
             throw std::invalid_argument("Interpolation parameter must be in [0,1]");
         }
-        const TangentVector delta = (computeInverse() * other).computeLog();
+        const TangentVector delta = (this->inverse() * other).log();
         return *this * exp(t * delta);
     }
 

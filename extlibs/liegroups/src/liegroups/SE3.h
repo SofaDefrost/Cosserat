@@ -161,7 +161,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
     std::pair<AdjointMatrix, AdjointMatrix> composeJacobians(const SE3& other) const noexcept {
         // For SE(3): g * h with right perturbation g exp(δ): g exp(δ) h = g h exp(Ad_{h⁻¹} δ)
         // ∂(g*h)/∂g = Ad_{h^{-1}}
-        AdjointMatrix J_left = other.computeInverse().computeAdjoint();
+        AdjointMatrix J_left = other.inverse().adjoint();
 
         // Right Jacobian: ∂(g*h)/∂h = I
         AdjointMatrix J_right = AdjointMatrix::Identity();
@@ -178,7 +178,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      */
     AdjointMatrix inverseJacobian() const noexcept {
         // right perturbation: (g exp(δ))^{-1} = g^{-1} exp(-Ad_g δ), so ∂g^{-1}/∂g = -Ad_g
-        return -computeAdjoint();
+        return -this->adjoint();
     }
 
     /**
@@ -292,7 +292,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
     static AdjointMatrix adTranslation(const ActionVector& point) {
         TangentVector v = TangentVector::Zero();
         v.template tail<3>() = point;
-        return computeAd(v);
+        return SE3::ad(v);
     }
 
    private:
@@ -448,12 +448,12 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
 
     /// Right Jacobian Jr(ξ) = Jl(-ξ) — CRTP hook.
     static AdjointMatrix computeRightJacobian(const TangentVector& xi) {
-        return computeLeftJacobian(-xi);
+        return SE3::leftJacobian(-xi);
     }
 
     /// Inverse right Jacobian Jr⁻¹(ξ) = Jl⁻¹(-ξ) — CRTP hook.
     static AdjointMatrix computeRightJacobianInverse(const TangentVector& xi) {
-        return computeLeftJacobianInverse(-xi);
+        return SE3::leftJacobianInverse(-xi);
     }
 
     /**

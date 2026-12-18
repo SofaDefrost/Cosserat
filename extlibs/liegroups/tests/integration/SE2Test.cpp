@@ -111,8 +111,8 @@ TYPED_TEST(SE2Test, ExpLog) {
     TangentVector twist;
     twist << 0.1, 0.2, 0.3;  // vx, vy, omega
 
-    SE2 g = SE2::computeExp(twist);
-    TangentVector log_g = g.computeLog();
+    SE2 g = SE2::exp(twist);
+    TangentVector log_g = g.log();
     EXPECT_TRUE(log_g.isApprox(twist, this->eps));
 }
 
@@ -175,8 +175,8 @@ TYPED_TEST(SE2Test, HatVee) {
     TangentVector twist;
     twist << 0.1, 0.2, 0.3;  // vx, vy, omega
 
-    Matrix hat_twist = SE2::computeHat(twist);
-    TangentVector vee_hat_twist = SE2::computeVee(hat_twist);
+    Matrix hat_twist = SE2::hat(twist);
+    TangentVector vee_hat_twist = SE2::vee(hat_twist);
     EXPECT_TRUE(vee_hat_twist.isApprox(twist, this->eps));
 }
 
@@ -198,8 +198,8 @@ TYPED_TEST(SE2Test, Adjoint) {
     TangentVector twist;
     twist << 0.1, 0.2, 0.3;
 
-    AdjointMatrix Ad_g = g.computeAdjoint();
-    AdjointMatrix ad_twist = SE2::computeAd(twist);
+    AdjointMatrix Ad_g = g.adjoint();
+    AdjointMatrix ad_twist = SE2::ad(twist);
 
     // For SE(2), Ad_g * twist should be equal to ad_twist
     // This test might need refinement based on the exact definition of Ad_g and ad
@@ -215,7 +215,7 @@ TYPED_TEST(SE2Test, Adjoint) {
 TYPED_TEST(SE2Test, Random) {
     using SE2 = typename TestFixture::SE2;
     std::mt19937 gen(0);
-    SE2 r = SE2::computeRandom(gen);
+    SE2 r = SE2::Random(gen);
     EXPECT_TRUE(r.isValid());
 }
 
@@ -262,7 +262,7 @@ TYPED_TEST(SE2Test, Normalize) {
     SO2<Scalar> rot(Scalar(M_PI / 4.0));
     Vector2 trans(1.0, 2.0);
     SE2 g(rot, trans);
-    g.computeNormalize();
+    g.normalize();
     EXPECT_TRUE(g.rotation().isValid());
 }
 

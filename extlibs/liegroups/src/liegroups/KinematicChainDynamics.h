@@ -86,7 +86,7 @@ class KinematicChainDynamics {
 
     /// Spatial inertia of a segment in the world frame, I_w = Ad_{T^-1}^T I_b Ad_{T^-1}.
     Matrix6 worldInertia(int segment, const SE3Type& pose) const {
-        const Matrix6 A = pose.inverse().computeAdjoint();
+        const Matrix6 A = pose.inverse().adjoint();
         return A.transpose() * m_inertia[segment].matrix() * A;
     }
 

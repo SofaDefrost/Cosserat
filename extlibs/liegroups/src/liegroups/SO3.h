@@ -349,7 +349,7 @@ class SO3 : public LieGroup<SO3<_Scalar>, _Scalar, 3, 3, 3> {
         // For perturbation R_δ = R * exp(δ):
         // (R * exp(δ)) * p ≈ R*p + R (δ × p)
         // So: ∂(R*p)/∂δ = -R [p]×
-        Matrix J_wrt_rotation = -matrix() * computeHat(point);
+        Matrix J_wrt_rotation = -matrix() * SO3::hat(point);
 
         // ∂(R*p)/∂p = R
         Matrix J_wrt_point = matrix();
@@ -365,7 +365,7 @@ class SO3 : public LieGroup<SO3<_Scalar>, _Scalar, 3, 3, 3> {
      * @return Jacobian ∂(R*p)/∂R
      */
     Matrix actionJacobianRotation(const Vector& point) const noexcept {
-        return -matrix() * computeHat(point);
+        return -matrix() * SO3::hat(point);
     }
 
     /**
@@ -426,7 +426,7 @@ class SO3 : public LieGroup<SO3<_Scalar>, _Scalar, 3, 3, 3> {
         const Scalar scalar2 = (s_theta - std::sin(s_theta)) / theta3;
 
         // Build antisymmetric matrix [strain]×
-        Matrix strain_hat = computeHat(strain);
+        Matrix strain_hat = SO3::hat(strain);
 
         // Compute strain_hat²
         Matrix strain_hat2 = strain_hat * strain_hat;

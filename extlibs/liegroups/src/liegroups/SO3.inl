@@ -151,7 +151,7 @@ template<typename _Scalar>
 typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeAd(const TangentVector& v) {
     // For SO(3), ad(v) is the hat map. Do not call ad(v) here: LieGroup::ad
     // dispatches back to computeAd, which would recurse forever.
-    return computeHat(v);
+    return SO3::hat(v);
 }
 
 /**
@@ -163,7 +163,7 @@ typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeRightJacobian(
     const TangentVector& omega) noexcept {
     Scalar a, b, c;
     detail::so3JacobianCoefficients(omega.norm(), a, b, c);
-    const Matrix W = SO3::computeHat(omega);
+    const Matrix W = SO3::hat(omega);
     return Matrix::Identity() - a * W + b * (W * W);
 }
 
@@ -173,7 +173,7 @@ typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeRightJacobian(
 template<typename _Scalar>
 typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeLeftJacobian(
     const TangentVector& omega) noexcept {
-    return computeRightJacobian(-omega);
+    return SO3::rightJacobian(-omega);
 }
 
 /**
@@ -185,7 +185,7 @@ typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeRightJacobianInverse(
     const TangentVector& omega) noexcept {
     Scalar a, b, c;
     detail::so3JacobianCoefficients(omega.norm(), a, b, c);
-    const Matrix W = SO3::computeHat(omega);
+    const Matrix W = SO3::hat(omega);
     return Matrix::Identity() + Scalar(0.5) * W + c * (W * W);
 }
 
@@ -195,7 +195,7 @@ typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeRightJacobianInverse(
 template<typename _Scalar>
 typename SO3<_Scalar>::AdjointMatrix SO3<_Scalar>::computeLeftJacobianInverse(
     const TangentVector& omega) noexcept {
-    return computeRightJacobianInverse(-omega);
+    return SO3::rightJacobianInverse(-omega);
 }
 
 }  // namespace sofa::component::cosserat::liegroups
