@@ -1,13 +1,16 @@
 #include <gtest/gtest.h>
-#include <liegroups/LieGroupIntegrators.h>
+#include <Cosserat/utils/CosseratSE3Integrator.h>
+#include <Cosserat/utils/strain.h>
 #include <liegroups/SE3.h>
 
 #include <cmath>
 #include <vector>
 
 using namespace sofa::component::cosserat::liegroups;
+using sofa::component::cosserat::utils::CosseratSE3Integrator;
+using sofa::component::cosserat::utils::expCosserat;
 using SE3d = SE3<double>;
-using Integrator = SE3Integrator<double>;
+using Integrator = CosseratSE3Integrator<double>;
 using TangentVector = SE3d::TangentVector;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -27,6 +30,48 @@ static Integrator::StrainField linearField(const TangentVector& xi0, const Tange
     return [xi0, dxi](double s) { return xi0 + s * dxi; };
 }
 
+static Eigen::Matrix<double, 4, 4> matrixHat(const TangentVector& xi)
+{
+    Eigen::Matrix<double, 4, 4> result = Eigen::Matrix<double, 4, 4>::Zero();
+    result(0, 1) = -xi[2];
+    result(0, 2) = xi[1];
+    result(1, 0) = xi[2];
+    result(1, 2) = -xi[0];
+    result(2, 0) = -xi[1];
+    result(2, 1) = xi[0];
+    result(0, 3) = xi[3];
+    result(1, 3) = xi[4];
+    result(2, 3) = xi[5];
+    return result;
+}
+
+// Independent classical RK4 integration of g' = g * hat(xi(s)) on 4x4 matrices.
+// This reference does not use LieGroupIntegrator or its RKMK4 formula.
+template<typename Field>
+static SE3d matrixRK4Reference(const SE3d& initialGroup, Field&& strainField,
+                               double s0, double length, int stepCount)
+{
+    using Matrix4 = SE3d::Matrix4;
+    const double ds = length / static_cast<double>(stepCount);
+    Matrix4 group = initialGroup.matrix();
+    const auto tangentHat = [&strainField](double s)
+    {
+        return matrixHat(
+            sofa::component::cosserat::utils::toCosseratTangent(TangentVector(strainField(s))));
+    };
+
+    for (int i = 0; i < stepCount; ++i)
+    {
+        const double s = s0 + static_cast<double>(i) * ds;
+        const Matrix4 k1 = group * tangentHat(s);
+        const Matrix4 k2 = (group + (ds / 2.0) * k1) * tangentHat(s + ds / 2.0);
+        const Matrix4 k3 = (group + (ds / 2.0) * k2) * tangentHat(s + ds / 2.0);
+        const Matrix4 k4 = (group + ds * k3) * tangentHat(s + ds);
+        group += (ds / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+    }
+    return SE3d(group);
+}
+
 // ── Constant strain — all methods should give identical results ───────────────
 
 TEST(IntegratorTest, ConstantStrainEulerEqualsExpCosserat) {
@@ -37,7 +82,7 @@ TEST(IntegratorTest, ConstantStrainEulerEqualsExpCosserat) {
 
     SE3d g0 = SE3d::Identity();
     SE3d g_euler = Integrator::integrateEuler(g0, constantField(strain), 0.0, ds);
-    SE3d g_exp = g0.compose(SE3d::expCosserat(strain, ds));
+    SE3d g_exp = g0.compose(expCosserat(strain, ds));
 
     EXPECT_NEAR(poseError(g_exp, g_euler), 0.0, 1e-14);
 }
@@ -60,15 +105,15 @@ TEST(IntegratorTest, ConstantStrainAllMethodsAgree) {
 
 // ── Order verification — varying strain ──────────────────────────────────────
 //
-// Strategy: compute a "reference" solution with RKMK4 and many sub-steps,
-// then compare coarse single-step solutions. The error ratio between step
-// sizes h and 2h should be ~2^p for a p-th order method.
+// Strategy: compare coarse single-step solutions with an independent
+// classical matrix RK4 reference. The error ratio between step sizes h and 2h
+// should be ~2^(p+1) for the local error of a p-th order method.
 
 class IntegratorOrderTest : public ::testing::Test {
    protected:
-    // Linearly varying strain over [0, L]
+    // Linearly varying strain over [0, h]
     TangentVector xi0, dxi;
-    double L = 0.2;
+    static constexpr int referenceStepCount = 2000;
 
     void SetUp() override {
         xi0 << 0.3, 0.1, 0.05,  // angular strain at s=0
@@ -77,16 +122,14 @@ class IntegratorOrderTest : public ::testing::Test {
             0.01, 0.02, 0.0;
     }
 
-    // High-accuracy reference: RKMK4 with 1000 sub-steps
-    SE3d reference() {
-        return Integrator::integrate(SE3d::Identity(), linearField(xi0, dxi), 0.0, L, 1000,
-                                     Integrator::Method::RKMK4);
+    SE3d reference(double h) {
+        return matrixRK4Reference(SE3d::Identity(), linearField(xi0, dxi), 0.0, h,
+                                  referenceStepCount);
     }
 
     // Single-step error for a given method and step size h
     double singleStepError(Integrator::Method method, double h) {
-        SE3d g_ref = Integrator::integrate(SE3d::Identity(), linearField(xi0, dxi), 0.0, h, 1000,
-                                           Integrator::Method::RKMK4);
+        SE3d g_ref = reference(h);
         SE3d g_approx =
             Integrator::integrate(SE3d::Identity(), linearField(xi0, dxi), 0.0, h, 1, method);
         return poseError(g_ref, g_approx);
@@ -119,9 +162,9 @@ TEST_F(IntegratorOrderTest, RKMK4IsOrder4) {
     double e1 = singleStepError(Integrator::Method::RKMK4, h1);
     double e2 = singleStepError(Integrator::Method::RKMK4, h2);
     double observed_order = std::log(e1 / e2) / std::log(h1 / h2);
-    // Expect order ≈ 4
-    EXPECT_GT(observed_order, 3.0);
-    EXPECT_LT(observed_order, 5.5);
+    // Local error of an order-4 method: ~h^5.
+    EXPECT_GT(observed_order, 4.5) << e1 << " " << e2;
+    EXPECT_LT(observed_order, 5.5) << e1 << " " << e2;
 }
 
 TEST_F(IntegratorOrderTest, RKMK4MoreAccurateThanEuler) {
@@ -217,7 +260,7 @@ TEST(IntegratorTest, EulerMatchesExpCosseratWithNonzeroLinearStrain) {
 
     SE3d g0 = SE3d::Identity();
     SE3d g_euler = Integrator::integrateEuler(g0, constantField(strain), 0.0, ds);
-    SE3d g_exp = g0.compose(SE3d::expCosserat(strain, ds));
+    SE3d g_exp = g0.compose(expCosserat(strain, ds));
 
     EXPECT_NEAR(poseError(g_exp, g_euler), 0.0, 1e-14);
 }

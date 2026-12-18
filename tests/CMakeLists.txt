@@ -51,6 +51,25 @@ endif()
 
 add_test(NAME ${PROJECT_NAME} COMMAND ${PROJECT_NAME})
 
+# Cosserat-specific liegroups tests are kept separate from the generic liegroups target.
+set(COSSERAT_LIEGROUPS_TEST_FILES
+    unit/CosseratSE3IntegratorTest.cpp
+    unit/CosseratSE3IntegratorOrderTest.cpp
+    unit/CosseratComponentOrderTest.cpp
+    unit/CosseratBodyJacobianUncertaintyTest.cpp
+    unit/test_HookeSerat_Phase1.cpp
+    unit/test_HookeSerat_Comprehensive.cpp
+    unit/test_Phase2.cpp
+    unit/test_jacobian_verification.cpp
+)
+add_executable(CosseratLiegroupsTests ${COSSERAT_LIEGROUPS_TEST_FILES})
+target_link_libraries(CosseratLiegroupsTests Sofa.Testing Sofa.SimpleApi Cosserat liegroups)
+target_include_directories(CosseratLiegroupsTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../extlibs/liegroups/tests/unit
+)
+add_test(NAME CosseratLiegroupsTests COMMAND CosseratLiegroupsTests)
+
 # Add Python binding tests if Python is available
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/unit/test_cosserat_bindings.py")

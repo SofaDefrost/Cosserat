@@ -6,6 +6,7 @@
 #pragma once
 
 #include <Cosserat/config.h>
+#include <Cosserat/utils/strain.h>
 #include <liegroups/SE3.h>
 #include <liegroups/SO3.h>
 #include <liegroups/Types.h>
@@ -196,7 +197,7 @@ class SectionInfo {
 
         // Pose at arc length t * L from the section start gX_: exp(t L (strain + [0 ; e_x])),
         // in the [phi ; rho] layout and at unit stretch, as the mapping integrates a section.
-        return gX_ * SE3Type::expCosserat(strain_, t * sec_length_);
+        return gX_ * sofa::component::cosserat::utils::expCosserat(strain_, t * sec_length_);
     }
 
     TangentVector getTransformationDerivative(double /*t*/) const {
