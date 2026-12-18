@@ -32,8 +32,8 @@ namespace sofa::component::cosserat::liegroups {
  * This class implements the group of rigid body transformations in 3D space.
  * Elements are represented by an SO(3) rotation and a 3D translation vector.
  *
- * The Lie algebra se(3) consists of 6D vectors (vx, vy, vz, ωx, ωy, ωz),
- * representing translational and angular velocities.
+ * The Lie algebra se(3) consists of 6D tangent vectors ξ = [φ ; ρ],
+ * with the angular part φ in head<3>() and the linear part ρ in tail<3>().
  *
  * @tparam _Scalar The scalar type (must be a floating-point type)
  */
@@ -233,8 +233,8 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
 
     // ========== Exp-map Jacobians (exact closed form) ==========
     //
-    // Left/right Jacobians of the SE(3) exponential map, in the Cosserat
-    // convention ξ = [φ; ρ] (angular head, linear tail — same layout as
+    // Left/right Jacobians of the SE(3) exponential map, using the library
+    // tangent layout ξ = [φ; ρ] (angular head, linear tail — same layout as
     // computeExp / computeAdjoint).  Closed form from Barfoot §7.1.5 and
     // Solà et al., "A micro Lie theory for state estimation in robotics"
     // (2018); cross-checked against Sophus.
@@ -363,7 +363,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      * @brief Logarithmic map from SE(3) to se(3).
      *                  * Returns ξ = [φ(head<3>), ρ(tail<3>)] ∈ se(3) such that computeExp(ξ) ==
      * *this.
-     *                  * Convention (Cosserat, matches computeExp):
+     *                  * Tangent layout (matches computeExp):
      *   head<3>() = φ  — angular part  (rotation axis-angle)
      *   tail<3>() = ρ  — linear part   (V⁻¹ · t)
      *                  * V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²
@@ -589,9 +589,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      * (0-connection), which for a Lie group corresponds to: P_{I->g}(v) = g * v * g^-1 = Ad(g) * v
      * ? Or simply left translation?
      *
-     * In the context of Cosserat rods, parallel transport usually refers to transporting a frame
-     * without inducing twist (Bishop frame).
-     *
      * However, as a general Lie group operation, we might define it as:
      * v_transported = dL_g (v) (Left translation) -> moves v from Te to Tg
      * But TangentVector is usually defined at Identity (Lie Algebra).
@@ -618,38 +615,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
    private:
     SO3Type m_rotation;
     Vector3 m_translation;
-
-    /**
-     * @brief Build the se(3) matrix representation ξ̂ ∈ ℝ⁴ˣ⁴.
-     *
-     * ξ̂ = [φ×  ρ]  where φ× is the skew-symmetric matrix of φ
-     *     [0   0]
-     *
-     * @param rho Translation part (3D).
-     * @param phi Rotation part (3D).
-     * @return 4x4 se(3) matrix.
-     */
-    static Matrix4 buildXiHat(const Vector3& rho, const Vector3& phi) noexcept {
-        Matrix4 xi_hat = Matrix4::Zero();
-
-        // Top-left 3x3: skew-symmetric matrix [φ]×
-        xi_hat(0, 1) = -phi.z();
-        xi_hat(0, 2) = phi.y();
-        xi_hat(1, 0) = phi.z();
-        xi_hat(1, 2) = -phi.x();
-        xi_hat(2, 0) = -phi.y();
-        xi_hat(2, 1) = phi.x();
-
-        // Translation part: [1 + rho_x, rho_y, rho_z]. rho is the strain, i.e. the deviation from
-        // the rest configuration whose spatial derivative is the unit stretch e_x (see
-        // STRAIN_CONVENTION.md).
-        xi_hat(0, 3) = 1 + rho.x();
-        xi_hat(1, 3) = rho.y();
-        xi_hat(2, 3) = rho.z();
-
-        // The bottom row is already zero
-        return xi_hat;
-    }
 };
 
 // ========== Type Aliases ==========
