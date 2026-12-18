@@ -110,7 +110,7 @@ class SE2 : public LieGroup<SE2<_Scalar>, _Scalar, 3, 3, 2> {
      * @param tangent_vector 3D vector [vx, vy, ω] representing the Lie algebra
      * element.
      */
-    explicit SE2(const TangentVector& tangent_vector) { *this = computeExp(tangent_vector); }
+    explicit SE2(const TangentVector& tangent_vector) { *this = Base::exp(tangent_vector); }
 
     /**
      * @brief Copy constructor.
