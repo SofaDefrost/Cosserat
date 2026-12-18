@@ -42,7 +42,7 @@ namespace sofa::component::cosserat::liegroups {
  *   η_k = Ad_{g_k⁻¹} · (η_{k-1} + J_local_k · ξ̇_k)
  *
  * where:
- *   - g_k  = expCosserat(ξ_k, L_k)  is the local SE(3) transform for element k
+ *   - g_k  = utils::expCosserat(ξ_k, L_k)  is the local SE(3) transform for element k
  *   - J_local_k ∈ ℝ^{6×6} is the tangent-exponential matrix for element k,
  *     i.e. what computeTangExpImplementation() returns
  *
@@ -118,7 +118,7 @@ class CosseratBodyJacobian {
      * @brief Append one section to the rod, from root to tip.
      *
      * @param g_k        Local SE(3) transform for this element:
-     *                   SE3::expCosserat(strain, length)
+     *                   utils::expCosserat(strain, length)
      * @param J_local_k  6×6 tangent-exponential matrix for this element:
      *                   result of computeTangExpImplementation(length, strain)
      */
@@ -328,7 +328,7 @@ class CosseratBodyJacobian {
     [[nodiscard]] const Matrix6& getAdjointInverse(int k) const { return Ad_inv_[k]; }
 
    private:
-    std::vector<SE3Type> g_;        ///< Local SE3 transforms g_k = expCosserat(ξ_k, L_k)
+    std::vector<SE3Type> g_;        ///< Local SE3 transforms g_k = utils::expCosserat(ξ_k, L_k)
     std::vector<Matrix6> J_local_;  ///< Local tangent-exp matrices J_local_k
     std::vector<Matrix6> Ad_inv_;   ///< Precomputed Ad_{g_k⁻¹} for each section
 };

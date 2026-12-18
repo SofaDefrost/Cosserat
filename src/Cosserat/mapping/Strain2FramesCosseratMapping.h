@@ -24,16 +24,16 @@
 #include <sofa/helper/ColorMap.h>
 
 // NOTE (P2 cleanup): the following headers were previously included for
-// SE3Integrator / BezierSE3 / UncertaintyPropagator / GaussianOnManifold /
-// BeamStateEstimator typedefs and the matching computeSmoothedPath() /
-// computeUncertainties() / computeSectionSE3() methods. None of those were
-// implemented or called externally; the typedefs and methods were removed,
-// so their includes are no longer needed:
+// CosseratSE3Integrator / BezierSE3 / CosseratUncertaintyPropagator /
+// GaussianOnManifold / BeamStateEstimator typedefs and the matching
+// computeSmoothedPath() / computeUncertainties() / computeSectionSE3() methods.
+// None of those were implemented or called externally; the typedefs and methods
+// were removed, so their includes are no longer needed:
 //   #include <Cosserat/mapping/BeamStateEstimator.h>
 //   #include <liegroups/BezierSE3.h>
-//   #include <liegroups/CosseratUncertaintyPropagator.h>
-//   #include <liegroups/GaussianOnManifold.h>
-//   #include <liegroups/LieGroupIntegrators.h>
+//   #include <Cosserat/utils/CosseratUncertaintyPropagator.h>
+//   #include <Cosserat/utils/GaussianOnManifold.h>
+//   #include <Cosserat/utils/CosseratSE3Integrator.h>
 
 namespace Cosserat::mapping {
 /**

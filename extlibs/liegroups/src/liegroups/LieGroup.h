@@ -67,14 +67,15 @@ struct NumericalInstabilityException : public LieGroupException {
  *
  * Naming convention (do not break it, it prevents infinite recursion):
  *  - the PUBLIC API has no prefix and is defined here, once, for every group:
- *    exp, log, inverse, compose / operator*, adjoint, act, isApprox, Identity, hat, vee, ad, BCH,
- *    leftJacobian / rightJacobian (and inverses), dexp, dlog, plus / minus ...
+ *    exp, log, inverse, compose / operator*, adjoint, act, isApprox, Identity, hat, vee, ad,
+ *    lieBracket, BCH, leftJacobian / rightJacobian (and inverses), dexp, dlog, plus / minus ...
  *  - each group provides the matching CUSTOMIZATION POINT with the prefix `compute`:
  *    computeExp, computeLog, computeInverse, computeCompose, computeAdjoint, computeAction,
  *    computeIsApprox, computeIdentity, computeHat, computeVee, computeAd, computeRandom,
- * computeIsValid, computeNormalize (and optionally computeLeftJacobian / computeRightJacobian /
- * their inverses; when absent, the Jacobians fall back to the series sum ad^k/(k+1)!). print() and
- * getTypeName() are the only unprefixed hooks. A hook named like the public function would make
+ * computeIsValid, computeNormalize (and optionally computeLieBracket, computeLeftJacobian /
+ * computeRightJacobian / their inverses; when absent, the bracket uses ad(a)*b and the Jacobians
+ * fall back to the series sum ad^k/(k+1)!). print() and getTypeName() are the only unprefixed hooks.
+ * A hook named like the public function would make
  * Derived::exp resolve back to the base when a group forgets it, i.e. recurse forever (this is how
  * SO3::computeAd -> ad -> computeAd looped).
  *  - callers (plugin, tests of the maths) should use the public API; the hooks are public only for
@@ -174,16 +175,16 @@ class LieGroup {
         return derived().computeCompose(other);
     }
 
-    /**
-     * @brief Compute the inverse element
-     * @return The inverse element such that this * inverse() = identity()
-     * @throws InverseFailureException if the element is singular (not invertible)
-     */
     /// Group product this * other (same as operator*). Hook: Derived::computeCompose.
     [[nodiscard]] Derived compose(const Derived& other) const {
         return derived().computeCompose(other);
     }
 
+    /**
+     * @brief Compute the inverse element
+     * @return The inverse element such that this * inverse() = identity()
+     * @throws InverseFailureException if the element is singular (not invertible)
+     */
     [[nodiscard]] Derived inverse() const { return derived().computeInverse(); }
 
     /**
@@ -260,7 +261,7 @@ class LieGroup {
      *       a more intuitive notation consistent with Lie theory literature.
      */
     [[nodiscard]] Derived operator+(const TangentVector& tau) const noexcept {
-        return derived().compose(Derived::exp(tau));
+        return compose(exp(tau));
     }
 
     /**
@@ -276,7 +277,7 @@ class LieGroup {
      *       tangent vector τ such that Y = X.plus(τ)
      */
     [[nodiscard]] TangentVector operator-(const Derived& other) const noexcept {
-        return derived().inverse().compose(other).log();
+        return inverse().compose(other).log();
     }
 
     /**
@@ -363,7 +364,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeRightJacobian(tau); }) {
             return Derived::computeRightJacobian(tau);
         } else {
-            return jacobianFromAd(-Derived::ad(tau));  // generic fallback, see jacobianFromAd
+            return jacobianFromAd(-ad(tau));  // generic fallback, see jacobianFromAd
         }
     }
 
@@ -385,7 +386,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeLeftJacobian(tau); }) {
             return Derived::computeLeftJacobian(tau);
         } else {
-            return jacobianFromAd(Derived::ad(tau));
+            return jacobianFromAd(ad(tau));
         }
     }
 
@@ -402,7 +403,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeRightJacobianInverse(tau); }) {
             return Derived::computeRightJacobianInverse(tau);
         } else {
-            return jacobianFromAd(-Derived::ad(tau)).inverse();
+            return jacobianFromAd(-ad(tau)).inverse();
         }
     }
 
@@ -421,7 +422,7 @@ class LieGroup {
         if constexpr (requires { Derived::computeLeftJacobianInverse(tau); }) {
             return Derived::computeLeftJacobianInverse(tau);
         } else {
-            return jacobianFromAd(Derived::ad(tau)).inverse();
+            return jacobianFromAd(ad(tau)).inverse();
         }
     }
 
@@ -462,9 +463,10 @@ class LieGroup {
      * @return Lie bracket of a and b.
      */
     [[nodiscard]] static TangentVector lieBracket(const TangentVector& a, const TangentVector& b)
-        requires requires { Derived::computeLieBracket(a, b); }
     {
-        Derived::computeLieBracket(a, b);
+        if constexpr (requires { Derived::computeLieBracket(a, b); })
+            return Derived::computeLieBracket(a, b);
+        return TangentVector(ad(a) * b);
     }
 
     /**

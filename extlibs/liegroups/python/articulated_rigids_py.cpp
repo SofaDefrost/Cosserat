@@ -167,7 +167,7 @@ PYBIND11_MODULE(articulated_rigids, m) {
             SE3d::TangentVector xi;
             xi.head<3>() = toVec3(phi, "phi");
             xi.tail<3>() = toVec3(rho, "rho");
-            return toTuple(fromSE3(SE3d::computeExp(xi)));
+            return toTuple(fromSE3(SE3d::exp(xi)));
         },
         py::arg("phi"), py::arg("rho"),
         "Exponential map se(3) -> SE(3), twist ordered (phi angular, rho linear). Returns a pose "
@@ -175,7 +175,7 @@ PYBIND11_MODULE(articulated_rigids, m) {
     m.def(
         "se3_log",
         [](const py::object& pose) {
-            const SE3d::TangentVector xi = toSE3(pose, "pose").computeLog();
+            const SE3d::TangentVector xi = toSE3(pose, "pose").log();
             return py::make_tuple(toTuple3(xi.head<3>()), toTuple3(xi.tail<3>()));
         },
         py::arg("pose"), "Logarithm SE(3) -> se(3). Returns (phi, rho).");
@@ -205,13 +205,13 @@ PYBIND11_MODULE(articulated_rigids, m) {
     m.def(
         "se3_adjoint",
         [](const py::object& a) {
-            return Eigen::Matrix<double, 6, 6>(toSE3(a, "pose").computeAdjoint());
+            return Eigen::Matrix<double, 6, 6>(toSE3(a, "pose").adjoint());
         },
         py::arg("pose"), "6x6 adjoint Ad_g in the [phi; rho] layout.");
     m.def(
         "se3_ad",
         [](const Eigen::Matrix<double, 6, 1>& v) {
-            return Eigen::Matrix<double, 6, 6>(SE3d::computeAd(v));
+            return Eigen::Matrix<double, 6, 6>(SE3d::ad(v));
         },
         py::arg("twist"), "6x6 Lie-algebra adjoint ad_v, [phi; rho] layout.");
     m.def(
@@ -223,7 +223,7 @@ PYBIND11_MODULE(articulated_rigids, m) {
     m.def(
         "se3_left_jacobian_inverse",
         [](const Eigen::Matrix<double, 6, 1>& xi) {
-            return Eigen::Matrix<double, 6, 6>(SE3d::computeLeftJacobianInverse(xi));
+            return Eigen::Matrix<double, 6, 6>(SE3d::leftJacobianInverse(xi));
         },
         py::arg("twist"));
 

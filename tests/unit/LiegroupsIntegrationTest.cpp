@@ -22,7 +22,7 @@
  * Unit tests for the six liegroups → production integrations:
  *
  *  1. CosseratBodyJacobian  — virtual power duality (applyJ / applyJT)
- *  2. SE3Integrator         — all modes coincide for constant strain
+ *  2. CosseratSE3Integrator — all modes coincide for constant strain
  *  3. Twist / Wrench        — semantic wrapper round-trips
  *  4. BezierSE3             — computeSmoothedPath geometry
  *  5. BeamStateEstimator    — predict/update Kalman cycle
@@ -35,9 +35,10 @@
 // ── liegroups (header-only) ───────────────────────────────────────────────────
 #include <liegroups/BezierSE3.h>
 #include <liegroups/CosseratBodyJacobian.h>
-#include <liegroups/CosseratUncertaintyPropagator.h>
-#include <liegroups/GaussianOnManifold.h>
-#include <liegroups/LieGroupIntegrators.h>
+#include <Cosserat/utils/CosseratSE3Integrator.h>
+#include <Cosserat/utils/CosseratUncertaintyPropagator.h>
+#include <Cosserat/utils/GaussianOnManifold.h>
+#include <Cosserat/utils/strain.h>
 #include <liegroups/SE3.h>
 #include <liegroups/Twist.h>
 #include <liegroups/Wrench.h>
@@ -65,6 +66,8 @@
 #include <sofa/simulation/graph/init.h>
 
 using namespace sofa::component::cosserat::liegroups;
+using sofa::component::cosserat::utils::CosseratSE3Integrator;
+using sofa::component::cosserat::utils::expCosserat;
 using namespace sofa::defaulttype;
 using namespace sofa::type;
 
@@ -88,7 +91,7 @@ static BodyJacD buildJacobian(int N, const EigVec6d& strain) {
     BodyJacD bj;
     bj.reserve(N);
     for (int k = 0; k < N; ++k) {
-        const SE3d g = SE3d::expCosserat(strain, 1.0);
+        const SE3d g = expCosserat(strain, 1.0);
         // Tangent-exp matrix T = I₆ for zero strain (small-angle approx)
         const EigMat6d T = EigMat6d::Identity();
         bj.pushSection(g, T);
@@ -183,12 +186,12 @@ TEST_F(BodyJacobianTest, Size) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// Integration 2 — SE3Integrator
+// Integration 2 — CosseratSE3Integrator
 // ═════════════════════════════════════════════════════════════════════════════
 
-class SE3IntegratorTest : public ::testing::Test {
+class CosseratSE3IntegratorTest : public ::testing::Test {
    protected:
-    using Integrator = SE3Integrator<double>;
+    using Integrator = CosseratSE3Integrator<double>;
     using SE3Type = SE3<double>;
     using TangentVector = SE3Type::TangentVector;
 
@@ -197,9 +200,9 @@ class SE3IntegratorTest : public ::testing::Test {
 
 /**
  * For piecewise-constant strain, all three integration methods must produce
- * the same result as SE3::expCosserat().
+ * the same result as utils::expCosserat().
  */
-TEST_F(SE3IntegratorTest, AllMethodsEqualForConstantStrain) {
+TEST_F(CosseratSE3IntegratorTest, AllMethodsEqualForConstantStrain) {
     TangentVector strain;
     strain << 0.1, 0.0, 0.0, 0.0, 0.0, 0.0;  // pure bending
     const auto strain_field = [&strain](double) -> TangentVector { return strain; };
@@ -208,7 +211,7 @@ TEST_F(SE3IntegratorTest, AllMethodsEqualForConstantStrain) {
     const SE3Type g_euler = Integrator::integrateEuler(g0, strain_field, 0.0, L);
     const SE3Type g_midpoint = Integrator::integrateMidpoint(g0, strain_field, 0.0, L);
     const SE3Type g_rkmk4 = Integrator::integrateRKMK4(g0, strain_field, 0.0, L);
-    const SE3Type g_ref = SE3Type::expCosserat(strain, L);
+    const SE3Type g_ref = expCosserat(strain, L);
 
     // All methods should agree with expCosserat for constant strain
     const double tol = 1e-10;
@@ -228,7 +231,7 @@ TEST_F(SE3IntegratorTest, AllMethodsEqualForConstantStrain) {
  * Identity integration: zero strain over any length gives
  * a pure translation of L along x (Cosserat elongation correction +1 in ρx).
  */
-TEST_F(SE3IntegratorTest, ZeroStrainGivesPureTranslation) {
+TEST_F(CosseratSE3IntegratorTest, ZeroStrainGivesPureTranslation) {
     TangentVector zero_strain = TangentVector::Zero();
     const auto strain_field = [&zero_strain](double) -> TangentVector { return zero_strain; };
 
@@ -246,7 +249,7 @@ TEST_F(SE3IntegratorTest, ZeroStrainGivesPureTranslation) {
 /**
  * integrate() (multi-step) converges to integrateEuler for N=1.
  */
-TEST_F(SE3IntegratorTest, MultiStepMatchesSingleStep) {
+TEST_F(CosseratSE3IntegratorTest, MultiStepMatchesSingleStep) {
     TangentVector strain;
     strain << 0.2, 0.1, 0.0, 0.0, 0.0, 0.0;
     const auto sf = [&strain](double) -> TangentVector { return strain; };

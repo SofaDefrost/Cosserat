@@ -20,8 +20,9 @@
 #include <cmath>
 #include <vector>
 
-#include "GaussianOnManifold.h"
-#include "SE3.h"
+#include <Cosserat/utils/GaussianOnManifold.h>
+#include <Cosserat/utils/strain.h>
+#include <liegroups/SE3.h>
 
 namespace sofa::component::cosserat::liegroups {
 
@@ -104,7 +105,7 @@ class CosseratUncertaintyPropagator {
      * Σ_{k+1} = Ad_{g⁻¹} · Σ_k · Ad_{g⁻¹}ᵀ  +  T · Σ_ξ · Tᵀ
      *
      * where:
-     *   g = SE3::expCosserat(section.strain, section.length)
+     *   g = sofa::component::cosserat::utils::expCosserat(section.strain, section.length)
      *   T = tangentExp(section.length, section.strain)  [6×6]
      *
      * @param prior    Gaussian pose distribution at the start of the section.
@@ -114,7 +115,7 @@ class CosseratUncertaintyPropagator {
     [[nodiscard]] static GaussianSE3 propagateStep(const GaussianSE3& prior,
                                                    const Section& section) {
         // ── Mean propagation ─────────────────────────────────────────────────
-        const SE3Type g = SE3Type::expCosserat(section.strain, section.length);
+        const SE3Type g = sofa::component::cosserat::utils::expCosserat(section.strain, section.length);
         const SE3Type new_mean = prior.getMean().compose(g);
 
         // ── Covariance propagation ───────────────────────────────────────────

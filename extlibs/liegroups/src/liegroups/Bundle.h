@@ -144,7 +144,7 @@ class Bundle : public LieGroup<Bundle<Groups...>,
     explicit Bundle(const Groups&... groups) : m_groups(groups...) {}
     explicit Bundle(const GroupTuple& groups) : m_groups(groups) {}
     explicit Bundle(const TangentVector& algebra_element) : Bundle() {
-        *this = computeExp(algebra_element);
+        *this = Base::exp(algebra_element);
     }
 
     Bundle(const Bundle& other) = default;
@@ -154,13 +154,8 @@ class Bundle : public LieGroup<Bundle<Groups...>,
 
     // ---- group operations (also the CRTP hooks of LieGroup) ----
 
-    Bundle operator*(const Bundle& other) const { return computeCompose(other); }
     Bundle computeCompose(const Bundle& other) const {
         return multiply_impl(other, std::index_sequence_for<Groups...>());
-    }
-    Bundle& operator*=(const Bundle& other) {
-        multiply_assign_impl(other, std::index_sequence_for<Groups...>());
-        return *this;
     }
 
     Bundle computeInverse() const { return inverse_impl(std::index_sequence_for<Groups...>()); }
@@ -173,37 +168,36 @@ class Bundle : public LieGroup<Bundle<Groups...>,
 
     AdjointMatrix adjoint() const { return adjoint_impl(std::index_sequence_for<Groups...>()); }
 
-    ActionVector act(const ActionVector& point) const { return computeAction(point); }
     ActionVector computeAction(const ActionVector& point) const {
         return act_impl(point, std::index_sequence_for<Groups...>());
     }
 
-    template<int N>
-    Eigen::Matrix<Scalar, Eigen::Dynamic, N> act(
-        const Eigen::Matrix<Scalar, Eigen::Dynamic, N>& points) const {
-        if (points.rows() != ActionDim) {
-            throw std::invalid_argument("Point matrix has wrong dimension");
-        }
-        Eigen::Matrix<Scalar, Eigen::Dynamic, N> result(ActionDim, N);
-        for (int i = 0; i < N; ++i) {
-            result.col(i) = act(ActionVector(points.col(i)));
-        }
-        return result;
-    }
+    // template<int N>
+    // Eigen::Matrix<Scalar, Eigen::Dynamic, N> act(
+    //     const Eigen::Matrix<Scalar, Eigen::Dynamic, N>& points) const {
+    //     if (points.rows() != ActionDim) {
+    //         throw std::invalid_argument("Point matrix has wrong dimension");
+    //     }
+    //     Eigen::Matrix<Scalar, Eigen::Dynamic, N> result(ActionDim, N);
+    //     for (int i = 0; i < N; ++i) {
+    //         result.col(i) = act(ActionVector(points.col(i)));
+    //     }
+    //     return result;
+    // }
 
     bool computeIsApprox(const Bundle& other,
                          const Scalar& eps = Types<Scalar>::tolerance()) const {
         return isApprox_impl(other, eps, std::index_sequence_for<Groups...>());
     }
-    bool operator==(const Bundle& other) const { return computeIsApprox(other); }
+    bool operator==(const Bundle& other) const { return Base::isApprox(other); }
     bool operator!=(const Bundle& other) const { return !(*this == other); }
 
     Bundle interpolate(const Bundle& other, const Scalar& t) const {
         if (t < 0 || t > 1) {
             throw std::invalid_argument("Interpolation parameter must be in [0,1]");
         }
-        const TangentVector delta = (computeInverse() * other).computeLog();
-        return *this * computeExp(t * delta);
+        const TangentVector delta = (this->inverse() * other).log();
+        return *this * exp(t * delta);
     }
 
     template<typename Generator>
@@ -229,7 +223,8 @@ class Bundle : public LieGroup<Bundle<Groups...>,
         vee_impl(result, X, std::index_sequence_for<Groups...>());
         return result;
     }
-    static AdjointMatrix ad(const TangentVector& v) {
+
+    static AdjointMatrix computeAd(const TangentVector& v) {
         AdjointMatrix result = AdjointMatrix::Zero();
         ad_impl(result, v, std::index_sequence_for<Groups...>());
         return result;

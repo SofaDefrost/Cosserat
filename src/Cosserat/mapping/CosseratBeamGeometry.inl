@@ -92,7 +92,7 @@ void CosseratBeamGeometry<TStrain>::updateTangExpSE3() {
     m_section_properties[0].setTanAdjointMatrix(tang_matrix);
 
     // The tangent operator needs the full generator of the section, xi + [0 ; e_x], the same one as
-    // SE3::expCosserat integrates: the strain state is measured from the straight rod at unit
+    // utils::expCosserat integrates: the strain state is measured from the straight rod at unit
     // stretch.
     const auto fullStrain = [](TangentVector strain) {
         strain(3) += 1.0;

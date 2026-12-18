@@ -32,7 +32,6 @@ set(LIEGROUPS_TEST_FILES
         integration/LieGroupIntegrationTest.cpp
     
         # Unit tests
-        unit/test_jacobian_verification.cpp
         unit/test_SO3_Jacobians.cpp
         unit/test_LieGroup_Instantiation.cpp
         unit/test_LieGroup_Generic.cpp
@@ -43,15 +42,12 @@ set(LIEGROUPS_TEST_FILES
         unit/test_Bundle_Audit.cpp
         unit/test_Types_Numerics.cpp
         unit/test_SO3_SE3_Audit.cpp
-        unit/test_HookeSerat_Phase1.cpp
-        unit/test_Phase2.cpp
-        unit/test_HookeSerat_Comprehensive.cpp
         unit/test_TwistWrench.cpp
         unit/test_RevoluteJoint.cpp
         unit/test_MultiDofJoints.cpp
         unit/test_ComponentOrder.cpp
-        unit/test_LieGroupIntegrators.cpp
-        unit/test_BodyJacobianUncertaintyBezier.cpp
+        unit/test_LieGroupIntegrator.cpp
+        unit/test_BezierSE3.cpp
         
         # Differentiation tests
         differentiation/test_finite_differences.cpp
@@ -81,7 +77,6 @@ message("=======> Buildin lieGroup test", ${UNIT_TEST})
     # Link against required libraries
     target_link_libraries(${PROJECT_NAME} PUBLIC
         Sofa.Testing
-        Cosserat
         Sofa.SimpleApi)
 
     target_link_libraries(${PROJECT_NAME} PRIVATE liegroups)

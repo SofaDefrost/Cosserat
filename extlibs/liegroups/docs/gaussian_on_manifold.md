@@ -66,7 +66,7 @@ For Y = X⁻¹ where X ~ N(μ, Σ):
 ### Basic Usage
 
 ```cpp
-#include <Cosserat/liegroups/GaussianOnManifold.h>
+#include <Cosserat/utils/GaussianOnManifold.h>
 #include <iostream>
 
 int main() {
@@ -95,7 +95,7 @@ int main() {
 ### Uncertainty Propagation
 
 ```cpp
-#include <Cosserat/liegroups/GaussianOnManifold.h>
+#include <Cosserat/utils/GaussianOnManifold.h>
 
 int main() {
     // Initial pose distribution
@@ -122,7 +122,7 @@ int main() {
 ### Sensor Fusion
 
 ```cpp
-#include <Cosserat/liegroups/GaussianOnManifold.h>
+#include <Cosserat/utils/GaussianOnManifold.h>
 
 int main() {
     // Prior distribution
@@ -151,7 +151,7 @@ int main() {
 ### Kalman Filter Prediction
 
 ```cpp
-#include <Cosserat/liegroups/GaussianOnManifold.h>
+#include <Cosserat/utils/GaussianOnManifold.h>
 
 class LieGroupKalmanFilter {
 private:

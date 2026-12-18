@@ -32,8 +32,8 @@ namespace sofa::component::cosserat::liegroups {
  * This class implements the group of rigid body transformations in 3D space.
  * Elements are represented by an SO(3) rotation and a 3D translation vector.
  *
- * The Lie algebra se(3) consists of 6D vectors (vx, vy, vz, ωx, ωy, ωz),
- * representing translational and angular velocities.
+ * The Lie algebra se(3) consists of 6D tangent vectors ξ = [φ ; ρ],
+ * with the angular part φ in head<3>() and the linear part ρ in tail<3>().
  *
  * @tparam _Scalar The scalar type (must be a floating-point type)
  */
@@ -94,41 +94,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
         : m_rotation(matrix.template block<3, 3>(0, 0)),
           m_translation(matrix.template block<3, 1>(0, 3)) {}
 
-    /**
-     * @brief Exponential map from se(3) to SE(3) using Cosserat-style approach.
-     *
-     * CONVENTION STRAIN COSSERAT:
-     * strain = [φx, φy, φz, ρx, ρy, ρz]ᵀ ∈ ℝ⁶
-     *   - φ = [φx, φy, φz] (head<3>) : Angular strain (rotation)
-     *     φx = torsion, φy = bending Y, φz = bending Z
-     *   - ρ = [ρx, ρy, ρz] (tail<3>) : Linear strain (translation)
-     *     ρx = elongation, ρy = shearing Y, ρz = shearing Z
-     *
-     * NOTE: ρx is a DEVIATION from nominal elongation 1.0 along X-axis.
-     * The actual translation in buildXiHat is [1+ρx, ρy, ρz].
-     * See STRAIN_CONVENTION.md for detailed explanation.
-     *
-     * For ξ = [φ, ρ]ᵀ ∈ se(3):
-     *
-     * T = exp(s·ξ̂) with ξ̂ = hat([φ ; ρ + e_x]) = I₄ + s·ξ̂ + α·ξ̂² + β·ξ̂³ (closed form, evaluated
-     * through computeExp for numerical stability at small ‖φ‖) where α = (1-cos(s‖φ‖))/‖φ‖², β =
-     * (s‖φ‖-sin(s‖φ‖))/‖φ‖³
-     *
-     * @param strain 6D strain vector [φ, ρ]ᵀ (angular and linear strain rates).
-     * @param length Arc length parameter for integration.
-     * @return The corresponding SE3 element.
-     */
-    static SE3 expCosserat(const TangentVector& strain, const Scalar& length) noexcept {
-        // exp(length * (strain + [0 ; e_x])): the rod is at unit stretch when rho = 0, hence the +1
-        // on the x component of the linear part. Going through the cancellation-free computeExp
-        // replaces the series I + sξ̂ + αξ̂² + βξ̂³ whose α = (1-cos(s‖φ‖))/‖φ‖² and β =
-        // (s‖φ‖-sin(s‖φ‖))/‖φ‖³ multiply matrices holding the O(1) unit stretch: with ‖φ‖ = 1e-9
-        // the translation was off by 4.6e-10.
-        TangentVector xi = strain;
-        xi[3] += Scalar(1);
-        return computeExp(length * xi);
-    }
-
     AdjointMatrix coAdjoint() const {
         AdjointMatrix coAd = AdjointMatrix::Zero();
         const Matrix3 R = m_rotation.matrix();
@@ -137,24 +102,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
 
         coAd.template block<3, 3>(0, 3) = SO3Type::hat(m_translation) * R;
         return coAd;
-    }
-
-    /**
-     * @brief Lie bracket [v, w] of se(3) in the [phi ; rho] layout (angular first).
-     *
-     * With v = [phi_v ; rho_v], w = [phi_w ; rho_w]:
-     *   [v, w] = [ phi_v x phi_w ;  phi_v x rho_w - phi_w x rho_v ] = vee(hat(v) hat(w) - hat(w)
-     * hat(v)).
-     */
-    static TangentVector lieBracket(const TangentVector& v, const TangentVector& w) {
-        const Vector3 phi_v = v.template head<3>();
-        const Vector3 rho_v = v.template tail<3>();
-        const Vector3 phi_w = w.template head<3>();
-        const Vector3 rho_w = w.template tail<3>();
-        TangentVector result;
-        result.template head<3>() = phi_v.cross(phi_w);
-        result.template tail<3>() = phi_v.cross(rho_w) - phi_w.cross(rho_v);
-        return result;
     }
 
     // ========== New Integrated Functions ==========
@@ -214,7 +161,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
     std::pair<AdjointMatrix, AdjointMatrix> composeJacobians(const SE3& other) const noexcept {
         // For SE(3): g * h with right perturbation g exp(δ): g exp(δ) h = g h exp(Ad_{h⁻¹} δ)
         // ∂(g*h)/∂g = Ad_{h^{-1}}
-        AdjointMatrix J_left = other.computeInverse().computeAdjoint();
+        AdjointMatrix J_left = other.inverse().adjoint();
 
         // Right Jacobian: ∂(g*h)/∂h = I
         AdjointMatrix J_right = AdjointMatrix::Identity();
@@ -231,7 +178,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      */
     AdjointMatrix inverseJacobian() const noexcept {
         // right perturbation: (g exp(δ))^{-1} = g^{-1} exp(-Ad_g δ), so ∂g^{-1}/∂g = -Ad_g
-        return -computeAdjoint();
+        return -this->adjoint();
     }
 
     /**
@@ -286,8 +233,8 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
 
     // ========== Exp-map Jacobians (exact closed form) ==========
     //
-    // Left/right Jacobians of the SE(3) exponential map, in the Cosserat
-    // convention ξ = [φ; ρ] (angular head, linear tail — same layout as
+    // Left/right Jacobians of the SE(3) exponential map, using the library
+    // tangent layout ξ = [φ; ρ] (angular head, linear tail — same layout as
     // computeExp / computeAdjoint).  Closed form from Barfoot §7.1.5 and
     // Solà et al., "A micro Lie theory for state estimation in robotics"
     // (2018); cross-checked against Sophus.
@@ -345,12 +292,31 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
     static AdjointMatrix adTranslation(const ActionVector& point) {
         TangentVector v = TangentVector::Zero();
         v.template tail<3>() = point;
-        return computeAd(v);
+        return SE3::ad(v);
     }
 
    private:
     // ========== Base::CRTP Interface Implementations ==========
     friend Base;
+
+    /**
+     * @brief Lie bracket [v, w] of se(3) in the [phi ; rho] layout (angular first).
+     *
+     * With v = [phi_v ; rho_v], w = [phi_w ; rho_w]:
+     *   [v, w] = [ phi_v x phi_w ;  phi_v x rho_w - phi_w x rho_v ] = vee(hat(v) hat(w) - hat(w)
+     * hat(v)).
+     */
+    static TangentVector computeLieBracket(const TangentVector& v, const TangentVector& w) {
+        const Vector3 phi_v = v.template head<3>();
+        const Vector3 rho_v = v.template tail<3>();
+        const Vector3 phi_w = w.template head<3>();
+        const Vector3 rho_w = w.template tail<3>();
+        TangentVector result;
+        result.template head<3>() = phi_v.cross(phi_w);
+        result.template tail<3>() = phi_v.cross(rho_w) - phi_w.cross(rho_v);
+        return result;
+    }
+
     static SE3 computeIdentity() noexcept { return SE3(); }
 
     SE3 computeInverse() const {
@@ -397,7 +363,7 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      * @brief Logarithmic map from SE(3) to se(3).
      *                  * Returns ξ = [φ(head<3>), ρ(tail<3>)] ∈ se(3) such that computeExp(ξ) ==
      * *this.
-     *                  * Convention (Cosserat, matches computeExp):
+     *                  * Tangent layout (matches computeExp):
      *   head<3>() = φ  — angular part  (rotation axis-angle)
      *   tail<3>() = ρ  — linear part   (V⁻¹ · t)
      *                  * V(φ) = I + (1-cos θ)/θ² · [φ]× + (θ-sin θ)/θ³ · [φ]×²
@@ -482,12 +448,12 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
 
     /// Right Jacobian Jr(ξ) = Jl(-ξ) — CRTP hook.
     static AdjointMatrix computeRightJacobian(const TangentVector& xi) {
-        return computeLeftJacobian(-xi);
+        return SE3::leftJacobian(-xi);
     }
 
     /// Inverse right Jacobian Jr⁻¹(ξ) = Jl⁻¹(-ξ) — CRTP hook.
     static AdjointMatrix computeRightJacobianInverse(const TangentVector& xi) {
-        return computeLeftJacobianInverse(-xi);
+        return SE3::leftJacobianInverse(-xi);
     }
 
     /**
@@ -623,9 +589,6 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      * (0-connection), which for a Lie group corresponds to: P_{I->g}(v) = g * v * g^-1 = Ad(g) * v
      * ? Or simply left translation?
      *
-     * In the context of Cosserat rods, parallel transport usually refers to transporting a frame
-     * without inducing twist (Bishop frame).
-     *
      * However, as a general Lie group operation, we might define it as:
      * v_transported = dL_g (v) (Left translation) -> moves v from Te to Tg
      * But TangentVector is usually defined at Identity (Lie Algebra).
@@ -646,44 +609,12 @@ class SE3 : public LieGroup<SE3<_Scalar>, _Scalar, 4, 6, 3> {
      */
     TangentVector parallelTransport(const TangentVector& v) const {
         const TangentVector u = this->log();
-        return v - Scalar(0.5) * lieBracket(u, v);
+        return v - Scalar(0.5) * Base::lieBracket(u, v);
     }
 
    private:
     SO3Type m_rotation;
     Vector3 m_translation;
-
-    /**
-     * @brief Build the se(3) matrix representation ξ̂ ∈ ℝ⁴ˣ⁴.
-     *
-     * ξ̂ = [φ×  ρ]  where φ× is the skew-symmetric matrix of φ
-     *     [0   0]
-     *
-     * @param rho Translation part (3D).
-     * @param phi Rotation part (3D).
-     * @return 4x4 se(3) matrix.
-     */
-    static Matrix4 buildXiHat(const Vector3& rho, const Vector3& phi) noexcept {
-        Matrix4 xi_hat = Matrix4::Zero();
-
-        // Top-left 3x3: skew-symmetric matrix [φ]×
-        xi_hat(0, 1) = -phi.z();
-        xi_hat(0, 2) = phi.y();
-        xi_hat(1, 0) = phi.z();
-        xi_hat(1, 2) = -phi.x();
-        xi_hat(2, 0) = -phi.y();
-        xi_hat(2, 1) = phi.x();
-
-        // Translation part: [1 + rho_x, rho_y, rho_z]. rho is the strain, i.e. the deviation from
-        // the rest configuration whose spatial derivative is the unit stretch e_x (see
-        // STRAIN_CONVENTION.md).
-        xi_hat(0, 3) = 1 + rho.x();
-        xi_hat(1, 3) = rho.y();
-        xi_hat(2, 3) = rho.z();
-
-        // The bottom row is already zero
-        return xi_hat;
-    }
 };
 
 // ========== Type Aliases ==========

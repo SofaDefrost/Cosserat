@@ -1,8 +1,8 @@
 #pragma once
 
 #include <Cosserat/config.h>
-#include <liegroups/CosseratUncertaintyPropagator.h>
-#include <liegroups/GaussianOnManifold.h>
+#include <Cosserat/utils/CosseratUncertaintyPropagator.h>
+#include <Cosserat/utils/GaussianOnManifold.h>
 #include <liegroups/SE3.h>
 
 #include <Eigen/Dense>

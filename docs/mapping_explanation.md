@@ -34,7 +34,7 @@ $$\xi = \underbrace{[\varphi_x,\varphi_y,\varphi_z]}_{\text{head}\langle 3\rangl
 | `expCosserat(ξ, L)` | $\exp\!\bigl(\hat\xi_{\text{Cos}}\bigr)$, ajoute $+1$ à $\rho_x$ | mapping géométrique (`apply`) |
 | `computeExp(ξ)` | $\exp(\hat\xi)$ standard $SE(3)$ | intégrateurs, log/exp purs |
 
-> `expCosserat` encode l'**élongation nominale** $+1$ selon l'axe $x$ via `buildXiHat`. Ne pas mélanger les deux.
+> `sofa::component::cosserat::utils::expCosserat` encode l'**élongation nominale** $+1$ selon l'axe $x$ via `toCosseratTangent`. Ne pas mélanger les deux.
 
 ### 1.3 Matrice tangente-exponentielle $J_{local}$
 
@@ -61,7 +61,7 @@ $$\boxed{G_k = G_{k-1} \cdot g_k^{\text{loc}}, \qquad g_k^{\text{loc}} = \exp_{\
 ```cpp
 G[0] = G_base;
 for k = 1 to N:
-    g_loc[k] = SE3::expCosserat(xi[k], L[k]);
+    g_loc[k] = sofa::component::cosserat::utils::expCosserat(xi[k], L[k]);
     G[k]     = G[k-1].compose(g_loc[k]);
 ```
 
@@ -461,7 +461,7 @@ $J_{local,k}$ est la matrice $T(L_k, \xi_k)$ issue de `computeTangExpImplementat
 - **Simo & Vu-Quoc (1988)** — formulation Cosserat originale pour les poutres 3D
 - **Murray, Li & Sastry (1994)** — *A Mathematical Introduction to Robotic Manipulation*, ch. 2-3 (adjoint, twists, wrenches)
 - **Munthe-Kaas (1998)** — intégrateurs géométriques RKMK sur les groupes de Lie
-- Code source : `src/liegroups/CosseratBodyJacobian.h`, `src/liegroups/LieGroupIntegrators.h`
+- Code source : `extlibs/liegroups/src/liegroups/CosseratBodyJacobian.h`, `extlibs/liegroups/src/liegroups/LieGroupIntegrator.h`, `src/Cosserat/utils/CosseratSE3Integrator.h`
 
 ---
 
@@ -575,7 +575,7 @@ Fichiers :
 
 ```cpp
 // Mise à jour des transformations locales (section par section)
-SE3Types _gx = SE3Types::expCosserat(strain, section_length);
+SE3Types _gx = sofa::component::cosserat::utils::expCosserat(strain, section_length);
 m_section_properties[i+1].setTransformation(_gx);
 
 // Composition pour obtenir la pose globale de la frame i
