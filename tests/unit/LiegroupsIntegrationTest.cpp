@@ -654,10 +654,10 @@ TEST_F(ILQRControllerTest, ZeroErrorZeroCorrection) {
 }
 
 /**
- * Gauss-Newton mode reduces the predicted residual compared to no update.
+ * One Gauss-Newton step, applied to the strains, reduces the tip error.
  */
 TEST_F(ILQRControllerTest, GaussNewtonReducesPredictedResidual) {
-    // Target: 1m offset in y from the tip
+    // Target: 0.5 m offset in y from the tip
     const auto& frames = outputFrames->read(sofa::core::vec_id::read_access::position)->getValue();
     Rigid3Types::Coord target = frames.back();
     target.getCenter()[1] += 0.5;
@@ -665,14 +665,26 @@ TEST_F(ILQRControllerTest, GaussNewtonReducesPredictedResidual) {
     controller->d_mode.setValue(1);
     controller->d_maxIterations.setValue(1);
 
+    const auto corrections = controller->computeControl();  // sets d_tipError to the current error
     const double err_before = controller->d_tipError.getValue();
-    controller->computeControl();  // runs one GN step, updates d_tipError
+    ASSERT_EQ(static_cast<int>(corrections.size()), N);
+
+    // Apply the correction to the strains and update the frames
+    {
+        sofa::helper::WriteAccessor<sofa::Data<Vec3Types::VecCoord>> w =
+            *strainState->write(sofa::core::vec_id::write_access::position);
+        for (int k = 0; k < N; ++k) w[k] += corrections[k];
+    }
+    sofa::core::MechanicalParams mp;
+    mapping->apply(&mp, {outputFrames->write(sofa::core::vec_id::write_access::position)},
+                   {strainState->read(sofa::core::vec_id::read_access::position)},
+                   {rigidBase->read(sofa::core::vec_id::read_access::position)});
+
+    controller->computeControl();
     const double err_after = controller->d_tipError.getValue();
 
-    // After one Gauss-Newton step the predicted error (linearised) should be ≤ initial
-    // (d_tipError is updated inside computeControl with the predicted residual)
-    EXPECT_LE(err_after, err_before + 1e-10)
-        << "Gauss-Newton step should not increase the predicted tip error";
+    EXPECT_GT(err_before, 0.4);
+    EXPECT_LT(err_after, err_before) << "Gauss-Newton step should reduce the tip error";
 }
 
 /**

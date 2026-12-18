@@ -139,7 +139,10 @@ TEST(SE3Numerics, ExpCosseratIsExpOfTheStrainPlusUnitStretch) {
             V6 effective = strain;
             effective[3] += 1.0;
             const MatL<4> T = expm<4>(hatSE3((effective * L).cast<LD>()));
-            EXPECT_LT(maxAbsDiff(SE3d::expCosserat(strain, L).matrix(), T), 4e-15)
+            // The tolerance grows with the generator: where long double is double (MSVC), the
+            // reference expm itself rounds in proportion to |L xi| (5.1e-15 at kappa 5, L 1).
+            const double tol = 4e-15 * std::max(1.0, (effective * L).norm());
+            EXPECT_LT(maxAbsDiff(SE3d::expCosserat(strain, L).matrix(), T), tol)
                 << "kappa " << kappa << " L " << L;
         }
     }

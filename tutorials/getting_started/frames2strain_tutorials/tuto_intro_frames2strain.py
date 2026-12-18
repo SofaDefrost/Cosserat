@@ -3,7 +3,7 @@ Initially curved beam:
 
 The frame positions are obtained using the Strain2FramesCosseratMapping with strain of section i equal to [0, 0, i*0.1, 0, 0, 0].
 Remark that in this mapping (same for the DiscreteCosseratMapping) the default elongation is 0
-but for the force field (BeamHookeLawForceField or HookeSeratPCSForceField) the default elongation is fixed to 1.
+but for the force field (BeamHookeLawForceField) the default elongation is fixed to 1.
 """
 
 beam_mass: float = 0
@@ -37,7 +37,7 @@ def createScene(root):
     ## solver node
     solver = root.addChild("solver_node")
     solver.addObject(
-        "EulerImplicitSolver", firstOrder="0", rayleighMass=0.1, rayleighStiffness=0.1
+        "EulerImplicitIntegrationScheme", firstOrder="0", rayleighMass=0.1, rayleighStiffness=0.1
     )
     solver.addObject("CGLinearSolver", iterations=100, tolerance=1e-7, threshold=1e-7)
 

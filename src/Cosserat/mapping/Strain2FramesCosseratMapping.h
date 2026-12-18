@@ -244,11 +244,8 @@ class Strain2FramesCosseratMapping : public CosseratGeometryMapping<TIn1, TIn2, 
     /**
      * @brief Body Jacobian of the rod — accessor for external consumers.
      *
-     * TODO (P3): currently never populated by updateFrameTransformations().
-     * `CosseratILQRController` reads it via getBodyJacobian() but receives a
-     * default-constructed (size 0) BodyJacobian, which it interprets as a
-     * "no-op" sentinel. Populate this member once applyJ() is migrated to
-     * the body-Jacobian propagation API.
+     * Rebuilt by updateFrameTransformations() (i.e. on each apply()), one block per
+     * section. `CosseratILQRController` reads it via getBodyJacobian().
      */
     BodyJacobian m_bodyJacobian;
 

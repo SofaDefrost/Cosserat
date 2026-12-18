@@ -30,8 +30,8 @@ def _add_cosserat_state(p_node, bending_states, list_sections_length, _radius=2.
     cosserat_coordinate_node.addObject('MechanicalObject', template='Vec6d', name='cosserat_state',
                                        position=bending_states)
     cosserat_coordinate_node.addObject('BeamHookeLawForceField', crossSectionShape='circular',
-                                       length=list_sections_length, radius=2., youngModulus=1.e3,
-                                       poissonRatio=0.4)
+                                       length=list_sections_length, radius=2., youngModuluses=[1.e3],
+                                       poissonRatios=[0.4])
     return cosserat_coordinate_node
 
 
