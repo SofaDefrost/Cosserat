@@ -8,6 +8,7 @@
  * your option) any later version.                                             *
  ******************************************************************************/
 #define SOFA_COSSERAT_CPP_Frames2StrainCosseratMapping
+#include <Cosserat/config.h>
 #include <sofa/core/ObjectFactory.h>
 #include <sofa/defaulttype/VecTypes.h>
 

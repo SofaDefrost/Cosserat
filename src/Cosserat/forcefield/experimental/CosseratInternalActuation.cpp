@@ -28,6 +28,7 @@
  *                                                                             *
  ******************************************************************************/
 #define SOFA_COSSERAT_CPP_CosseratInternalActuation
+#include <Cosserat/config.h>
 #include <sofa/core/ObjectFactory.h>
 
 #include <Cosserat/forcefield/experimental/CosseratInternalActuation.inl>

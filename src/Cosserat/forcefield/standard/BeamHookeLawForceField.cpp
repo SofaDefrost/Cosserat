@@ -29,6 +29,7 @@
  ******************************************************************************/
 #define SOFA_COSSERAT_CPP_BeamHookeLawForceField
 
+#include <Cosserat/config.h>
 #include <Cosserat/forcefield/standard/BeamHookeLawForceField.h>
 #include <sofa/core/ObjectFactory.h>
 

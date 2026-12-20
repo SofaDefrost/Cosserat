@@ -1,4 +1,5 @@
 #define SOFA_COSSERAT_CPP_KinematicChainMapping
+#include <Cosserat/config.h>
 #include <Cosserat/mapping/KinematicChainBiasForceField.h>
 #include <Cosserat/mapping/RigidBodyMass.h>
 #include <sofa/core/ObjectFactory.h>

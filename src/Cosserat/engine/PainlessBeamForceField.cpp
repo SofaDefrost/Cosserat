@@ -1,3 +1,4 @@
+#include <Cosserat/config.h>
 #include <Cosserat/engine/PainlessBeamForceField.h>
 #include <sofa/core/ObjectFactory.h>
 #include <sofa/helper/logging/Messaging.h>

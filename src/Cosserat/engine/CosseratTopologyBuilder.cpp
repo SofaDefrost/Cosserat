@@ -1,3 +1,4 @@
+#include <Cosserat/config.h>
 #include <Cosserat/engine/CosseratTopologyBuilder.h>
 #include <sofa/core/ObjectFactory.h>
 #include <sofa/core/topology/BaseMeshTopology.h>

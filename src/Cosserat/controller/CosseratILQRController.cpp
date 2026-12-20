@@ -17,6 +17,7 @@
  ******************************************************************************/
 #define SOFA_COSSERAT_CPP_CosseratILQRController
 
+#include <Cosserat/config.h>
 #include <sofa/core/ObjectFactory.h>
 
 #include <Cosserat/controller/CosseratILQRController.inl>

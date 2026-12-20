@@ -19,6 +19,7 @@
  *                                                                             *
  * Contact information: contact@sofa-framework.org                             *
  ******************************************************************************/
+#include <Cosserat/config.h>
 #include <sofa/core/ObjectFactory.h>
 
 #include <Cosserat/engine/PointsManager.inl>
