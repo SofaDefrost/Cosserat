@@ -24,6 +24,7 @@
  ******************************************************************************/
 
 #define SOFA_COMPONENT_CONTAINER_TEMPERATURESTATE_CPP
+#include <Cosserat/config.h>
 #include <SofaBaseMechanics/MechanicalObject.h>
 #include <sofa/core/ObjectFactory.h>
 

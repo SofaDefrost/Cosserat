@@ -1,3 +1,4 @@
+#include <Cosserat/config.h>
 #include <Cosserat/mapping/StaggeredCosseratMapping.h>
 #include <sofa/core/ObjectFactory.h>
 #include <sofa/core/objectmodel/Event.h>

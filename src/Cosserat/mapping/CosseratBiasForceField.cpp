@@ -1,3 +1,4 @@
+#include <Cosserat/config.h>
 #include <Cosserat/mapping/CosseratBiasForceField.h>
 #include <sofa/core/ObjectFactory.h>
 #include <sofa/core/objectmodel/BaseContext.h>
