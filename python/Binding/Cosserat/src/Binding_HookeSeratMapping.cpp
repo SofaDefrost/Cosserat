@@ -54,8 +54,9 @@ void moduleAddHookeSeratMapping(py::module& m) {
     // Explicit instantiation for Vec3Types
     using Strain2FramesCosseratMapping =
         Strain2FramesCosseratMapping<Vec3Types, Rigid3Types, Rigid3Types>;
-    py::class_<Strain2FramesCosseratMapping,
-               CosseratGeometryMapping<Vec3Types, Rigid3Types, Rigid3Types>,
+    // The Python base must be a type pybind11 knows: CosseratGeometryMapping has no binding,
+    // and naming it here made every import of this module fail.
+    py::class_<Strain2FramesCosseratMapping, sofa::core::objectmodel::BaseObject,
                py_shared_ptr<Strain2FramesCosseratMapping>>
         c3(m, "HookeSeratDiscretMapping3");
 
