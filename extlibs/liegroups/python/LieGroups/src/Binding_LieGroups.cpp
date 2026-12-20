@@ -16,7 +16,7 @@
 
 #include "Binding_LieGroups.h"
 
-#include <liegroups/LieGroupBase.h>
+#include <liegroups/LieGroup.h>
 #include <liegroups/SO2.h>
 #include <liegroups/SO3.h>
 #include <pybind11/eigen.h>  // Eigen <-> numpy automatic conversions
@@ -24,7 +24,7 @@
 #include <pybind11/stl.h>  // std::vector <-> Python list
 
 #include <array>
-#include <liegroups/LieGroupBase.inl>
+#include <liegroups/LieGroup.inl>
 #include <random>
 #include <sstream>
 
@@ -71,7 +71,7 @@ void moduleAddSO2(py::module& m) {
                 static std::random_device rd;
                 static std::mt19937 gen(rd());
                 if (!seed.is_none()) gen.seed(seed.cast<unsigned>());
-                return lg::SO2<double>::computeRandom(gen);
+                return lg::SO2<double>::Random(gen);
             },
             py::arg("seed") = py::none());
 }
@@ -182,7 +182,7 @@ R.quaternion()        → 4-numpy  [qx, qy, qz, qw]  (SOFA convention)
                 static std::random_device rd;
                 static std::mt19937 gen(rd());
                 if (!seed.is_none()) gen.seed(seed.cast<unsigned>());
-                return lg::SO3<double>::computeRandom(gen);
+                return lg::SO3<double>::Random(gen);
             },
             py::arg("seed") = py::none(), "Uniformly random SO(3) element (Shoemake method).");
 }

@@ -21,10 +21,11 @@ SP3_add_python_module(
     TARGET       ${PROJECT_NAME}
     PACKAGE      LieGroups.Python
     MODULE       LieGroups
-    DESTINATION  sofa
+    DESTINATION  Sofa
     SOURCES      ${SOURCE_FILES}
     HEADERS      ${HEADER_FILES}
     DEPENDS      Cosserat SofaPython3::Plugin SofaPython3::Bindings.Sofa
 )
 
-message("-- SofaPython3 binding for the Cosserat plugin will be created.")
+target_link_libraries(${PROJECT_NAME} PRIVATE liegroups)
+message("-- SofaPython3 binding for the Lie groups will be created.")
